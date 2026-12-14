@@ -2,7 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#183321">
+<meta name="color-scheme" content="only light">
 <title>雾溪县寻人信息网（虚构解谜演示）</title>
 <style>
   :root{
@@ -526,6 +528,340 @@
     th,td{padding:5px 4px;word-break:break-all}
     .wrap{padding-left:8px;padding-right:8px}
   }
+
+  /* ===== 通用触控与防溢出 ===== */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{overflow-x:clip}
+  img{max-width:100%}
+  button,input,textarea,select{touch-action:manipulation;-webkit-tap-highlight-color:rgba(24,51,33,.18)}
+  .btn{min-height:44px}
+  .nav button{min-height:44px}
+  .filter-btn,.up-filter-btn{min-height:40px}
+  .delete-btn,.status-btn{min-height:36px}
+
+  /* ===== 雾溪桥实时画面入口 ===== */
+  .bridge-cam-entry{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:#111812;color:#cfe3cf;border:2px inset #46604a;
+    padding:12px 14px;margin-bottom:14px;
+    font-family:"Courier New","SimSun","宋体",monospace;
+  }
+  .bridge-cam-entry .cam-entry-text{flex:1 1 220px;min-width:0}
+  .bridge-cam-entry b{display:block;font-size:15px;letter-spacing:1px;color:#e6f2e2}
+  .bridge-cam-entry .cam-entry-sub{display:block;margin-top:3px;font-size:12.5px;line-height:1.55;color:#9db8a0}
+  .bridge-cam-btn{
+    flex:none;min-height:52px;padding:12px 18px;cursor:pointer;
+    border:2px outset #8a4a4a;background:#5d1d1d;color:#f6e7e2;
+    font-family:inherit;font-size:15px;letter-spacing:1px;
+  }
+  .bridge-cam-btn:active{border-style:inset;background:#4a1616}
+
+  /* ===== 雾溪桥摄像头全屏画面 ===== */
+  .cam-mask{
+    position:fixed;inset:0;z-index:300;background:#040605;color:#d8e8d4;
+    display:flex;flex-direction:column;
+    padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(10px + env(safe-area-inset-left,0px));
+    font-family:"Courier New","SimSun","宋体",monospace;
+  }
+  .cam-mask.hidden{display:none}
+  .cam-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .cam-title{flex:1;min-width:0;font-size:15px;letter-spacing:1px;line-height:1.45}
+  .cam-title small{display:block;font-size:11.5px;color:#8fa894;letter-spacing:0}
+  .cam-close{
+    flex:none;min-height:52px;padding:12px 18px;cursor:pointer;
+    border:2px outset #8d856d;background:#2a2417;color:#f3ead0;
+    font-family:inherit;font-size:15px;
+  }
+  .cam-close:active{border-style:inset}
+  .cam-stage{
+    position:relative;flex:1;min-height:0;overflow:hidden;
+    background:radial-gradient(ellipse at 50% 42%,#1a241c 0%,#0a0f0b 58%,#030504 100%);
+    border:1px solid #314633;
+  }
+  .cam-video{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    transform:scaleX(-1);
+    filter:grayscale(.55) contrast(1.18) brightness(.72) sepia(.22);
+  }
+  .cam-noise{
+    position:absolute;inset:0;width:100%;height:100%;
+    image-rendering:pixelated;opacity:.16;mix-blend-mode:screen;pointer-events:none;
+  }
+  .cam-scanlines{
+    position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 1px,transparent 1px 4px);
+  }
+  .cam-vignette{
+    position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 46%,rgba(0,0,0,.38) 76%,rgba(0,0,0,.88) 100%);
+  }
+  .cam-hud{
+    position:absolute;top:12px;left:12px;right:12px;pointer-events:none;
+    display:flex;justify-content:space-between;gap:10px;align-items:flex-start;
+    font-size:13px;letter-spacing:1px;color:#cfe8c8;text-shadow:0 0 6px rgba(110,240,150,.45),1px 0 rgba(255,60,60,.5);
+  }
+  .cam-rec{color:#ffb3ab;white-space:nowrap}
+  .cam-rec i{
+    display:inline-block;width:9px;height:9px;border-radius:50%;background:#e33;
+    margin-right:6px;vertical-align:baseline;animation:camRecBlink 1.1s steps(1,end) infinite;
+  }
+  @keyframes camRecBlink{0%,58%{opacity:1}59%,100%{opacity:.12}}
+  .cam-figure{
+    position:absolute;right:4%;bottom:-2%;width:min(30vw,170px);pointer-events:none;
+    opacity:.58;filter:blur(5px) brightness(0);
+    animation:camFigureCreep 16s ease-in-out infinite alternate;
+  }
+  .cam-figure svg{display:block;width:100%;height:auto}
+  @keyframes camFigureCreep{
+    0%{transform:translateX(0) scale(1);opacity:.5}
+    55%{transform:translateX(-16px) scale(1.05);opacity:.62}
+    100%{transform:translateX(-34px) scale(1.12);opacity:.72}
+  }
+  .cam-status{
+    position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none;
+    font-size:13.5px;line-height:1.6;color:#d8e8d4;text-shadow:0 1px 4px #000;
+  }
+  .cam-denied{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:24px;text-align:center;font-size:16px;line-height:1.9;color:#e8d8d2;
+    text-shadow:0 0 8px rgba(255,80,80,.35);
+  }
+  .cam-denied.hidden{display:none}
+  .cam-foot{margin-top:10px;font-size:12.5px;line-height:1.6;color:#8fa894;text-align:center}
+  @media (prefers-reduced-motion:reduce){
+    .cam-figure,.cam-rec i{animation:none}
+  }
+
+  /* ===== 切回页面：乱码闪屏 + 复古提示 ===== */
+  .return-glitch{
+    position:fixed;inset:0;z-index:400;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;
+    padding:20px calc(16px + env(safe-area-inset-right,0px)) calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(16px + env(safe-area-inset-left,0px));
+    background:rgba(6,10,7,.34);
+  }
+  .return-glitch.hidden{display:none}
+  .return-noise{
+    position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;word-break:break-all;
+    font-family:"Courier New",monospace;font-size:15px;line-height:1.5;letter-spacing:2px;
+    color:rgba(150,230,170,.5);text-shadow:2px 0 rgba(255,60,60,.55),-2px 0 rgba(80,160,255,.5);
+    animation:returnFlicker .16s steps(2,end) infinite;
+  }
+  @keyframes returnFlicker{
+    0%{opacity:.95;transform:translate(0,0)}
+    50%{opacity:.45;transform:translate(-3px,1px)}
+    100%{opacity:.85;transform:translate(3px,-1px)}
+  }
+  .return-box{
+    position:relative;width:100%;max-width:400px;
+    background:#fffdf5;border:2px solid #5a5138;box-shadow:6px 6px 0 rgba(0,0,0,.45);
+    padding:16px 18px 14px;color:#2b2618;
+    animation:returnBoxShake .32s steps(2,end) 3;
+  }
+  @keyframes returnBoxShake{
+    0%{transform:translate(0,0)}50%{transform:translate(-2px,1px)}100%{transform:translate(2px,-1px)}
+  }
+  .return-box h3{margin:0 0 8px;font-size:16px;color:#6e1d1d;letter-spacing:1px}
+  .return-box p{margin:0;font-size:16.5px;line-height:1.75}
+  .return-box .return-sign{margin-top:10px;font-size:12px;color:#6d6652;text-align:right}
+  @media (prefers-reduced-motion:reduce){
+    .return-noise,.return-box{animation:none}
+  }
+
+  /* ===== 手机端全面适配（主要群体在手机） ===== */
+  @media (max-width:640px){
+    body{font-size:15px;line-height:1.65}
+    .wrap{
+      max-width:none;width:100%;min-height:100dvh;
+      padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);
+      border-left:none;border-right:none;
+    }
+    .topbar{padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}
+    .topbar b{font-size:15px}
+    .topbar span{font-size:12px;line-height:1.55}
+    .header{padding:16px 12px 14px}
+    .header h1{font-size:25px;letter-spacing:3px}
+    .header p{font-size:12.5px;line-height:1.6}
+    .counter-box{font-size:14px;justify-content:center;text-align:center;padding:10px}
+    .counter-digits{font-size:20px}
+    .counter-note{font-size:12.5px;flex-basis:100%}
+    .random-tip{font-size:14px;padding:10px 12px}
+    .random-tip button{min-height:44px;padding:10px 16px;font-size:14px;margin-left:auto}
+    .nav{grid-template-columns:repeat(4,1fr);gap:4px;padding:6px}
+    .nav button{min-height:52px;padding:8px 2px;font-size:14px;line-height:1.35}
+    .panel{margin:10px 8px;padding:14px 12px}
+    .panel h2{font-size:19px;margin-bottom:11px}
+    .panel h3{font-size:16.5px}
+    .notice{font-size:13.5px;line-height:1.65;padding:10px 11px}
+    .small{font-size:12.5px;line-height:1.65}
+    .meta{font-size:13px;line-height:1.65}
+    .card{padding:13px 12px}
+    .card h3{font-size:17px;line-height:1.45}
+    .card p{font-size:15px}
+    .searchbar{gap:8px}
+    .searchbar input{flex:1 1 100%;min-height:52px;font-size:16px;padding:12px}
+    .searchbar button{flex:1 1 100%;min-height:52px;font-size:15.5px;padding:12px}
+    label{font-size:14px;margin-bottom:6px}
+    input,textarea,select{font-size:16px;min-height:52px;padding:12px}
+    textarea{min-height:112px;line-height:1.6}
+    select{min-height:52px;background-position:calc(100% - 18px) 23px,calc(100% - 12px) 23px}
+    input[type="file"]{padding:12px;font-size:14px}
+    .btn{min-height:52px;padding:12px 16px;font-size:15.5px;margin:0 6px 8px 0}
+    .small-btn{min-height:48px;padding:10px 14px;font-size:14px}
+    .filter-btn,.up-filter-btn{min-height:48px;padding:10px 15px;font-size:14.5px}
+    .delete-btn,.status-btn{min-height:48px;padding:10px 13px;font-size:13.5px}
+    .bridge-cam-entry{flex-direction:column;align-items:stretch;padding:13px}
+    .bridge-cam-entry b{font-size:15.5px}
+    .bridge-cam-entry .cam-entry-sub{font-size:13px}
+    .bridge-cam-btn{width:100%;min-height:56px;font-size:16px}
+    /* 名单表格改卡片：一人一张，不横滑、不挤字 */
+    #page-home table{display:block;width:100%;border:none;background:transparent;font-size:15px;white-space:normal}
+    #page-home thead{display:none}
+    #page-home tbody{display:block;min-width:0}
+    #page-home tr{
+      display:block;background:#fffdf5;border:1px solid #aaa184;
+      box-shadow:2px 2px 0 rgba(0,0,0,.12);padding:10px 12px;margin-bottom:10px;
+    }
+    #page-home tr.cloud-upload-row{background:#fff8df}
+    #page-home td{
+      display:flex;align-items:baseline;gap:10px;
+      border:none;padding:4px 0;word-break:normal;overflow-wrap:anywhere;
+    }
+    #page-home td::before{
+      flex:none;width:64px;font-size:12.5px;color:#6d6652;letter-spacing:1px;
+    }
+    #page-home td:nth-child(1)::before{content:"姓名"}
+    #page-home td:nth-child(2)::before{content:"失踪时间"}
+    #page-home td:nth-child(3)::before{content:"登记地点"}
+    #page-home td:nth-child(4)::before{content:"状态"}
+    #page-home td:nth-child(5)::before{content:"详情"}
+    #page-home td[colspan]::before{content:none;width:0}
+    #page-home td a{padding:6px 2px}
+    #page-home td:nth-child(1) a{font-size:17.5px;font-weight:bold}
+    #page-home td:nth-child(5) a{
+      display:inline-block;min-height:44px;padding:10px 16px;
+      border:2px outset #55503e;background:#d8cfb4;color:#1d241f;text-decoration:none;
+    }
+    #page-home .status{font-size:15px}
+    #page-home .cloud-contact{flex-basis:100%;font-size:12.5px}
+    /* 寻人启事公告板 */
+    .notice-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .notice-paper{padding:13px 10px 11px}
+    .notice-paper h3{font-size:16.5px}
+    .notice-paper .paper-row{font-size:12.5px;line-height:1.6;overflow-wrap:anywhere}
+    .notice-paper .paper-status{font-size:14px}
+    .notice-paper .paper-link{min-height:44px;padding:11px 4px;font-size:13.5px}
+    /* 照片与档案卡 */
+    .photo{
+      float:none;width:min(58vw,210px);height:auto;aspect-ratio:11/14;
+      margin:0 auto 13px;font-size:13px;
+    }
+    .photo-zoom{font-size:12px;padding:6px 0}
+    .team-grid{font-size:13.5px;line-height:1.65;padding:10px;gap:6px}
+    .team-note{font-size:13.5px;line-height:1.65;padding:10px 11px}
+    .upload-record{padding:13px 12px}
+    .upload-record img{
+      float:none;width:100%;height:auto;max-height:340px;object-fit:cover;margin:0 0 11px;
+    }
+    .upload-record .record-meta{font-size:13px;line-height:1.65}
+    .upload-record .record-desc{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+    .upload-preview img{width:84px;height:112px}
+    .upload-file-item{font-size:13px;padding:8px 10px;overflow-wrap:anywhere}
+    /* 论坛与留言 */
+    .forum-post{padding:12px 0}
+    .forum-post .title{font-size:16px;line-height:1.55;padding:6px 0}
+    .forum-post .info{font-size:12.5px;line-height:1.6}
+    .reply{margin-left:8px;font-size:14.5px;line-height:1.7;overflow-wrap:anywhere}
+    .forum-floor{margin-left:4px;padding:10px}
+    .forum-floor-head{font-size:13px}
+    .forum-floor .record-desc,.forum-floor-omen .record-desc{font-size:14.5px;line-height:1.75;overflow-wrap:anywhere}
+    .backlink{display:inline-block;min-height:44px;padding:10px 4px;font-size:14.5px}
+    /* 终端 */
+    .clue{font-size:13.5px;line-height:1.65;padding:12px;overflow-wrap:anywhere;max-height:52dvh;overflow-y:auto}
+    /* 弹窗 */
+    .modal-mask{padding:14px;align-items:center}
+    .modal-box{max-width:440px;max-height:calc(100dvh - 28px);overflow-y:auto;padding:19px 17px}
+    .modal-box h3{font-size:18px;line-height:1.5}
+    .modal-box p{font-size:15px;line-height:1.75}
+    .visitor-input{min-height:54px;font-size:16px;padding:13px 12px;margin-bottom:16px}
+    .modal-actions{gap:10px}
+    .modal-actions .btn{flex:1 1 0;min-height:54px;margin:0;font-size:16px}
+    /* 照片放大 */
+    .lb-mask{padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .lb-bar{max-width:100%}
+    .lb-title{font-size:15px}
+    .lb-close{min-height:52px;padding:12px 18px;font-size:15px}
+    .lb-stage,.lb-img{max-width:calc(100vw - 20px);max-height:66dvh}
+    .lb-hint{font-size:13px;line-height:1.65;padding:9px 14px}
+    /* 摄像头与提示 */
+    .cam-title{font-size:14.5px}
+    .cam-hud{font-size:12px;top:10px;left:10px;right:10px}
+    .cam-status{font-size:13px;left:10px;right:10px;bottom:10px}
+    .cam-denied{font-size:15.5px;padding:20px}
+    .cam-figure{width:min(38vw,160px)}
+    .toast{
+      left:16px;right:16px;transform:none;max-width:none;text-align:center;
+      bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      font-size:14.5px;line-height:1.6;padding:13px 14px;
+    }
+    .footer{font-size:12.5px;line-height:1.7;padding:4px 14px calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media (max-width:380px){
+    .header h1{font-size:22px;letter-spacing:2px}
+    .nav button{font-size:13px}
+    .panel{margin:8px 6px;padding:13px 10px}
+    .notice-board{gap:8px}
+    .notice-paper h3{font-size:15.5px}
+    #page-home td::before{width:58px}
+  }
+
+  /* ===== 拍照登记与隐藏相册 ===== */
+  .toast{z-index:500}
+  #confirmModal{z-index:600}
+  #siteTitle{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .cam-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+  .cam-capture{
+    flex:none;min-height:56px;padding:13px 22px;cursor:pointer;
+    border:2px outset #8a4a4a;background:#5d1d1d;color:#f6e7e2;
+    font-family:inherit;font-size:16px;letter-spacing:2px;
+  }
+  .cam-capture:active{border-style:inset;background:#4a1616}
+  .cam-capture:disabled{opacity:.42;cursor:not-allowed}
+  .cam-actions-note{flex:1 1 200px;font-size:12.5px;line-height:1.6;color:#8fa894}
+  .cam-flash{
+    position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;
+  }
+  .cam-flash.on{animation:camFlash .38s ease-out}
+  @keyframes camFlash{0%{opacity:.92}100%{opacity:0}}
+  .album-mask{z-index:350;padding:14px}
+  .album-box{max-width:560px;max-height:calc(100dvh - 28px);overflow-y:auto}
+  .album-note{font-size:13.5px !important;color:#5d5540}
+  .album-viewer{margin-bottom:12px;border:1px solid #8d856d;background:#111812;padding:8px}
+  .album-viewer.hidden{display:none}
+  .album-viewer img{display:block;width:100%;height:auto;max-height:52dvh;object-fit:contain;background:#000}
+  .album-viewer .album-viewer-time{margin-top:7px;font-size:12.5px;color:#b8e0b8;font-family:"Courier New",monospace;text-align:center}
+  .album-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .album-item{border:1px solid #aaa184;background:#f7f1df;padding:6px}
+  .album-item img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#111812;cursor:zoom-in}
+  .album-item .album-time{margin:6px 0;font-size:11.5px;line-height:1.45;color:#6d6652;font-family:"Courier New",monospace;word-break:break-all}
+  .album-item .album-del{
+    width:100%;min-height:44px;padding:9px 6px;cursor:pointer;
+    border:1px solid #8a2424;background:#fffdf5;color:#8a2424;
+    font-family:inherit;font-size:13.5px;
+  }
+  .album-empty{
+    grid-column:1/-1;border:1px dashed #8a2424;background:#f6e7e2;color:#6e1d1d;
+    padding:16px 14px;font-size:14.5px;line-height:1.75;text-align:center;
+  }
+  @media (max-width:640px){
+    .cam-actions{flex-direction:column;align-items:stretch;gap:8px}
+    .cam-capture{width:100%;min-height:58px;font-size:16.5px}
+    .cam-actions-note{text-align:center;font-size:12.5px}
+    .album-mask{padding:10px}
+    .album-box{max-height:calc(100dvh - 20px);padding:17px 14px}
+    .album-grid{grid-template-columns:repeat(2,1fr);gap:9px}
+    .album-item .album-del{min-height:48px;font-size:14px}
+    .album-viewer img{max-height:46dvh}
+  }
 </style>
 </head>
 <body>
@@ -536,7 +872,7 @@
   </div>
 
   <div class="header">
-    <h1>雾溪县寻人信息网</h1>
+    <h1 id="siteTitle">雾溪县寻人信息网</h1>
     <p>建立日期：2008-11-05 ｜ 最后更新：2008-11-29 ｜ 页面编号：WX-2008-11</p>
     <div class="counter-box" aria-label="本站访问计数">
       <span>本站访问计数：</span>
@@ -566,6 +902,14 @@
     <h2>失踪人员登记</h2>
     <div class="notice">
       声明：本页面所有人物、地点、时间、状态均为虚构剧情设定，仅用于网页解谜演示。现实中如遇人员失踪，请立即联系公安机关或正规寻人平台。
+    </div>
+
+    <div class="bridge-cam-entry">
+      <span class="cam-entry-text">
+        <b>雾溪桥监控 · CAM 03</b>
+        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。点击后浏览器会请求摄像头权限，实时画面只在本机显示、不录制；只有点「拍照登记」时，那一帧才会上传到云端相册。</span>
+      </span>
+      <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
 
     <div class="searchbar">
@@ -771,7 +1115,15 @@
       <button onclick="runTerminal()">执行</button>
     </div>
 
-    <p class="small">可尝试：HELP、LIST、TEAM、调查团、TIP、UPLOAD、NOTICE、陈志强、苏雨、刘秀英、李华、苏婷国、林晓东、周润康、彭凯、梁嘉豪、谭守一、11月14日、3:14、晒谷场、雾溪吧。</p>
+    <div class="bridge-cam-entry" style="margin-top:14px">
+      <span class="cam-entry-text">
+        <b>雾溪桥监控 · CAM 03</b>
+        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。实时画面只在本机显示；点「拍照登记」才会上传那一帧。</span>
+      </span>
+      <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
+    </div>
+
+    <p class="small">可尝试：HELP、LIST、TEAM、调查团、TIP、UPLOAD、NOTICE、CAMERA、雾溪桥、陈志强、苏雨、刘秀英、李华、苏婷国、林晓东、周润康、彭凯、梁嘉豪、谭守一、11月14日、3:14、晒谷场、雾溪吧。</p>
   </section>
 
   <div class="footer">
@@ -811,6 +1163,55 @@
   </div>
   <div class="lb-stage" id="lbStage"></div>
   <div class="lb-hint" id="lbHint">点击照片或空白处退出</div>
+</div>
+
+<div class="cam-mask hidden" id="bridgeCam" role="dialog" aria-modal="true" aria-label="雾溪桥实时画面">
+  <div class="cam-bar">
+    <span class="cam-title">雾溪桥监控 · CAM 03<small>实时画面只在本机显示、不录制；点「拍照登记」才会上传那一帧。关闭即停止摄像头。</small></span>
+    <button type="button" class="cam-close" id="camClose">关闭画面 ✕</button>
+  </div>
+  <div class="cam-stage">
+    <video class="cam-video" id="camVideo" autoplay playsinline muted></video>
+    <canvas class="cam-noise" id="camNoise" width="160" height="90" aria-hidden="true"></canvas>
+    <div class="cam-scanlines" aria-hidden="true"></div>
+    <div class="cam-vignette" aria-hidden="true"></div>
+    <div class="cam-flash" id="camFlash" aria-hidden="true"></div>
+    <div class="cam-figure" aria-hidden="true">
+      <svg viewBox="0 0 120 260" xmlns="http://www.w3.org/2000/svg"><path fill="#000" d="M60 6c13 0 22 11 22 25 0 10-4 18-10 23 14 5 24 16 27 34l7 62c1 9-11 11-14 3l-9-38-3 128c0 10-15 10-16 0l-4-82-4 82c-1 10-16 10-16 0l-3-128-9 38c-3 8-15 6-14-3l7-62c3-18 13-29 27-34-6-5-10-13-10-23 0-14 9-25 22-25z"/></svg>
+    </div>
+    <div class="cam-hud" aria-hidden="true">
+      <span id="camTimestamp">2008-11-29 03:14:00</span>
+      <span class="cam-rec"><i></i>REC · 雾溪桥下</span>
+    </div>
+    <div class="cam-status" id="camStatus">正在连接雾溪桥摄像头……</div>
+    <div class="cam-denied hidden" id="camDenied">摄像头被拒绝。<br>桥下的人说：没关系，我看得见你。</div>
+  </div>
+  <div class="cam-actions">
+    <button type="button" class="cam-capture" id="camCapture" disabled>拍照登记</button>
+    <span class="cam-actions-note">拍下的照片会上传到云端「桥下登记照片」相册；上传失败时自动保留一份本机备份。</span>
+  </div>
+  <div class="cam-foot">如果画面里只有你一个人，右下角那个不算。</div>
+</div>
+
+<div class="modal-mask hidden album-mask" id="bridgeAlbum" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
+  <div class="modal-box album-box">
+    <h3 id="albumTitle">桥下登记照片</h3>
+    <p class="album-note">照片保存在云端存储桶的 bridge/ 目录下，相册入口已隐藏；但知道图片链接的人仍可能看到，请不要拍敏感内容。标「本机备份」的是上传失败时留在这台设备里的照片。</p>
+    <div class="album-viewer hidden" id="albumViewer"></div>
+    <div class="album-grid" id="albumGrid"></div>
+    <div class="modal-actions" style="margin-top:14px">
+      <button type="button" class="btn" id="albumClose">关闭相册</button>
+    </div>
+  </div>
+</div>
+
+<div class="return-glitch hidden" id="returnGlitch" aria-live="polite">
+  <div class="return-noise" id="returnNoise" aria-hidden="true"></div>
+  <div class="return-box">
+    <h3>系统提示</h3>
+    <p id="returnMessage">你回来了。</p>
+    <div class="return-sign">雾溪县寻人信息网 · 03:14</div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1068,16 +1469,19 @@ document.addEventListener("keydown", e=>{
   if(e.key === "Escape" && modal && !modal.classList.contains("hidden")) closeVisitorModal();
 });
 
-// 离开标签页低语：隐藏时标题轮换，回来恢复
+// 离开低语：隐藏时标题轮换（电脑可见）；切回页面时闪乱码并弹复古提示（手机可见）
 (function initTitleWhisper(){
   const originalTitle = document.title;
   const whispers = ["你去哪了", "回来", "03:14", "不要关掉我"];
   let timer = null;
   let index = 0;
+  let hiddenAt = null;
   document.addEventListener("visibilitychange", ()=>{
     if(document.hidden){
+      hiddenAt = Date.now();
       index = 0;
       document.title = whispers[index];
+      if(timer) clearInterval(timer);
       timer = setInterval(()=>{
         index = (index + 1) % whispers.length;
         document.title = whispers[index];
@@ -1086,9 +1490,436 @@ document.addEventListener("keydown", e=>{
       if(timer) clearInterval(timer);
       timer = null;
       document.title = originalTitle;
+      if(hiddenAt){
+        const awayMs = Date.now() - hiddenAt;
+        hiddenAt = null;
+        if(awayMs > 3000) showReturnWhisper(awayMs);
+      }
     }
   });
 })();
+
+let returnGlitchTimers = [];
+function showReturnWhisper(awayMs){
+  const overlay = document.getElementById("returnGlitch");
+  const noise = document.getElementById("returnNoise");
+  const message = document.getElementById("returnMessage");
+  if(!overlay || !noise || !message) return;
+  const awaySec = Math.floor(awayMs / 1000);
+  const awayMin = Math.floor(awaySec / 60);
+  let text;
+  if(awaySec < 15){
+    text = "你回来了。";
+  }else if(awaySec < 60){
+    text = "你回来了。刚才有人替你看着这个页面。";
+  }else if(awayMin < 10){
+    text = "你走了" + awayMin + "分钟。祁钰年一直在看着这个页面。";
+  }else if(awayMin < 60){
+    text = "你走了" + awayMin + "分钟。祁钰年数过你离开的每一秒，一秒都没少。";
+  }else{
+    const hours = Math.floor(awayMin / 60);
+    const mins = awayMin % 60;
+    text = "你走了" + hours + "小时" + (mins ? mins + "分钟" : "") + "。桥下的人以为你不会回来了。";
+  }
+  message.textContent = text;
+  returnGlitchTimers.forEach(t=>{ clearInterval(t); clearTimeout(t); });
+  returnGlitchTimers = [];
+  overlay.classList.remove("hidden");
+  try{ if(navigator.vibrate) navigator.vibrate(25); }catch(e){}
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced){
+    noise.textContent = "";
+  }else{
+    const chars = "雾溪桥下回来名单祁钰年0314▓▒░█╳∎";
+    const scramble = ()=>{
+      let out = "";
+      for(let i = 0; i < 900; i++){
+        out += Math.random() < 0.12 ? " " : chars[Math.floor(Math.random() * chars.length)];
+        if(i % 46 === 45) out += "\n";
+      }
+      noise.textContent = out;
+    };
+    scramble();
+    returnGlitchTimers.push(setInterval(scramble, 110));
+  }
+  const stayMs = awayMin >= 1 ? 3400 : 2600;
+  returnGlitchTimers.push(setTimeout(()=>{
+    overlay.classList.add("hidden");
+    noise.textContent = "";
+    returnGlitchTimers.forEach(t=>{ clearInterval(t); clearTimeout(t); });
+    returnGlitchTimers = [];
+  }, stayMs));
+}
+
+// 雾溪桥实时画面：前置摄像头只在本机显示，不上传、不录制
+let bridgeCamStream = null;
+let bridgeCamTimers = [];
+let bridgeCamOpening = false;
+async function openBridgeCam(){
+  const mask = document.getElementById("bridgeCam");
+  const video = document.getElementById("camVideo");
+  const status = document.getElementById("camStatus");
+  const denied = document.getElementById("camDenied");
+  if(!mask || bridgeCamOpening) return;
+  bridgeCamOpening = true;
+  mask.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  denied.classList.add("hidden");
+  video.style.display = "";
+  document.getElementById("camCapture").disabled = true;
+  status.textContent = "正在连接雾溪桥摄像头……请允许浏览器使用摄像头。";
+  startBridgeCamEffects();
+  try{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      throw new Error("getUserMedia unavailable");
+    }
+    bridgeCamStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+    if(mask.classList.contains("hidden")){
+      bridgeCamStream.getTracks().forEach(t=>t.stop());
+      bridgeCamStream = null;
+      return;
+    }
+    video.srcObject = bridgeCamStream;
+    await video.play().catch(()=>{});
+    document.getElementById("camCapture").disabled = false;
+    status.textContent = "CAM 03 · 信号正常。不要回头确认右下角。";
+  }catch(err){
+    video.style.display = "none";
+    status.textContent = "";
+    denied.classList.remove("hidden");
+  }finally{
+    bridgeCamOpening = false;
+  }
+}
+function startBridgeCamEffects(){
+  stopBridgeCamEffects();
+  const stamp = document.getElementById("camTimestamp");
+  let sec = 0;
+  const tickStamp = ()=>{
+    if(stamp) stamp.textContent = "2008-11-29 03:14:" + String(sec).padStart(2, "0");
+    sec = (sec + 1) % 60; // 永远到不了 03:15
+  };
+  tickStamp();
+  bridgeCamTimers.push(setInterval(tickStamp, 1000));
+  const canvas = document.getElementById("camNoise");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(canvas && !reduced){
+    const ctx = canvas.getContext("2d");
+    const drawNoise = ()=>{
+      const img = ctx.createImageData(canvas.width, canvas.height);
+      const data = img.data;
+      for(let i = 0; i < data.length; i += 4){
+        const v = Math.floor(Math.random() * 255);
+        data[i] = v; data[i + 1] = v; data[i + 2] = v;
+        data[i + 3] = Math.floor(Math.random() * 90);
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+    drawNoise();
+    bridgeCamTimers.push(setInterval(drawNoise, 110));
+  }
+}
+function stopBridgeCamEffects(){
+  bridgeCamTimers.forEach(t=>clearInterval(t));
+  bridgeCamTimers = [];
+}
+function closeBridgeCam(){
+  const mask = document.getElementById("bridgeCam");
+  const video = document.getElementById("camVideo");
+  if(bridgeCamStream){
+    bridgeCamStream.getTracks().forEach(t=>t.stop());
+    bridgeCamStream = null;
+  }
+  if(video) video.srcObject = null;
+  const captureBtn = document.getElementById("camCapture");
+  if(captureBtn) captureBtn.disabled = true;
+  stopBridgeCamEffects();
+  if(mask) mask.classList.add("hidden");
+  document.body.style.overflow = "";
+}
+document.getElementById("camClose").addEventListener("click", closeBridgeCam);
+document.addEventListener("keydown", e=>{
+  const mask = document.getElementById("bridgeCam");
+  if(e.key === "Escape" && mask && !mask.classList.contains("hidden")) closeBridgeCam();
+});
+
+// 拍照登记：合成当前帧（含噪点/时间戳/人影）上传云端存储桶 bridge/，失败留本机备份
+const BRIDGE_LOCAL_KEY = "wuxi_bridge_local_photos";
+let bridgeCapturing = false;
+
+function getBridgeLocalPhotos(){
+  try{
+    const list = JSON.parse(localStorage.getItem(BRIDGE_LOCAL_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  }catch(e){ return []; }
+}
+function saveBridgeLocalPhoto(dataUrl){
+  const list = getBridgeLocalPhotos();
+  list.unshift({ id: "local-" + Date.now(), time: new Date().toISOString(), dataUrl });
+  try{
+    localStorage.setItem(BRIDGE_LOCAL_KEY, JSON.stringify(list.slice(0, 12)));
+    return true;
+  }catch(e){
+    try{
+      localStorage.setItem(BRIDGE_LOCAL_KEY, JSON.stringify(list.slice(0, 3)));
+      return true;
+    }catch(e2){ return false; }
+  }
+}
+
+function composeBridgeFrame(){
+  const video = document.getElementById("camVideo");
+  const vw = video.videoWidth || 720;
+  const vh = video.videoHeight || 960;
+  const scale = Math.min(1, 800 / vw);
+  const w = Math.round(vw * scale);
+  const h = Math.round(vh * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#0a0f0b";
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w, 0);
+  ctx.scale(-1, 1); // 与预览一致的镜像
+  try{ ctx.filter = "grayscale(55%) contrast(118%) brightness(72%) sepia(22%)"; }catch(e){}
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+  try{ ctx.filter = "none"; }catch(e){}
+  // 噪点
+  const noiseCanvas = document.createElement("canvas");
+  noiseCanvas.width = 200; noiseCanvas.height = Math.max(60, Math.round(200 * h / w));
+  const nctx = noiseCanvas.getContext("2d");
+  const img = nctx.createImageData(noiseCanvas.width, noiseCanvas.height);
+  for(let i = 0; i < img.data.length; i += 4){
+    const v = Math.floor(Math.random() * 255);
+    img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v;
+    img.data[i + 3] = Math.floor(Math.random() * 70);
+  }
+  nctx.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(noiseCanvas, 0, 0, w, h);
+  ctx.restore();
+  // 扫描线
+  ctx.fillStyle = "rgba(0,0,0,0.30)";
+  for(let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+  // 右下角人影
+  try{
+    const figure = new Path2D("M60 6c13 0 22 11 22 25 0 10-4 18-10 23 14 5 24 16 27 34l7 62c1 9-11 11-14 3l-9-38-3 128c0 10-15 10-16 0l-4-82-4 82c-1 10-16 10-16 0l-3-128-9 38c-3 8-15 6-14-3l7-62c3-18 13-29 27-34-6-5-10-13-10-23 0-14 9-25 22-25z");
+    const fw = Math.min(w * 0.30, 190);
+    const fs = fw / 120;
+    ctx.save();
+    ctx.translate(w - fw - w * 0.05, h - 260 * fs + h * 0.02);
+    ctx.scale(fs, fs);
+    ctx.globalAlpha = 0.62;
+    try{ ctx.filter = "blur(5px)"; }catch(e){}
+    ctx.fillStyle = "#000";
+    ctx.fill(figure);
+    ctx.restore();
+  }catch(e){}
+  // 暗角
+  const grad = ctx.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.32, w / 2, h * 0.52, Math.max(w, h) * 0.78);
+  grad.addColorStop(0, "rgba(0,0,0,0)");
+  grad.addColorStop(0.72, "rgba(0,0,0,0.36)");
+  grad.addColorStop(1, "rgba(0,0,0,0.88)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  // 时间戳与 REC
+  const stamp = (document.getElementById("camTimestamp") || {}).textContent || "2008-11-29 03:14:00";
+  const fontSize = Math.max(15, Math.round(w * 0.032));
+  ctx.font = "bold " + fontSize + "px 'Courier New', monospace";
+  ctx.shadowColor = "rgba(110,240,150,0.6)";
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = "#cfe8c8";
+  ctx.textAlign = "left";
+  ctx.fillText(stamp, 14, 14 + fontSize);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ffb3ab";
+  ctx.fillText("● REC · 雾溪桥下", w - 14, 14 + fontSize);
+  ctx.shadowBlur = 0;
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(216,232,212,0.92)";
+  ctx.font = Math.max(13, Math.round(w * 0.027)) + "px 'Courier New', monospace";
+  ctx.fillText("CAM 03 · 桥下登记", 14, h - 16);
+  return canvas;
+}
+
+async function captureBridgePhoto(){
+  const video = document.getElementById("camVideo");
+  const status = document.getElementById("camStatus");
+  const btn = document.getElementById("camCapture");
+  if(bridgeCapturing || !bridgeCamStream || !video.videoWidth) return;
+  bridgeCapturing = true;
+  btn.disabled = true;
+  const flash = document.getElementById("camFlash");
+  if(flash){
+    flash.classList.remove("on");
+    void flash.offsetWidth;
+    flash.classList.add("on");
+  }
+  try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
+  try{
+    const canvas = composeBridgeFrame();
+    const blob = await new Promise(resolve=>canvas.toBlob(resolve, "image/jpeg", 0.78));
+    if(!blob) throw new Error("拍照失败");
+    const now = new Date();
+    const pad = n=>String(n).padStart(2, "0");
+    const name = "bridge-" + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+      + "-" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds())
+      + "-" + Math.random().toString(36).slice(2, 6) + ".jpg";
+    const path = "bridge/" + name;
+    status.textContent = "正在登记照片……不要动，桥下的人在看镜头。";
+    let uploaded = false;
+    let uploadError = "";
+    if(supabase){
+      const { error } = await supabase.storage.from(SUPABASE_BUCKET)
+        .upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if(error) uploadError = error.message || String(error);
+      else uploaded = true;
+    }else{
+      uploadError = "云端客户端未加载";
+    }
+    if(uploaded){
+      status.textContent = "照片已登记到云端相册。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
+      showToast("照片已登记到云端相册。");
+    }else{
+      const savedLocal = saveBridgeLocalPhoto(canvas.toDataURL("image/jpeg", 0.62));
+      status.textContent = "上传失败（" + uploadError + "）。" + (savedLocal
+        ? "已保留一份本机备份，连点页面标题五下可在相册里看到。"
+        : "本机备份也未能保存，这张照片消失了。");
+      showToast("上传失败，已保留本机备份。");
+    }
+  }catch(err){
+    status.textContent = "拍照失败：" + (err.message || String(err));
+  }finally{
+    bridgeCapturing = false;
+    btn.disabled = !bridgeCamStream;
+  }
+}
+document.getElementById("camCapture").addEventListener("click", captureBridgePhoto);
+
+// 隐藏相册：连点页面标题 5 下打开
+let titleTapCount = 0;
+let titleTapTimer = null;
+document.getElementById("siteTitle").addEventListener("click", ()=>{
+  titleTapCount += 1;
+  if(titleTapTimer) clearTimeout(titleTapTimer);
+  titleTapTimer = setTimeout(()=>{ titleTapCount = 0; }, 2600);
+  if(titleTapCount >= 5){
+    titleTapCount = 0;
+    clearTimeout(titleTapTimer);
+    openBridgeAlbum();
+  }
+});
+
+async function openBridgeAlbum(){
+  const mask = document.getElementById("bridgeAlbum");
+  const grid = document.getElementById("albumGrid");
+  const viewer = document.getElementById("albumViewer");
+  viewer.classList.add("hidden");
+  viewer.innerHTML = "";
+  mask.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  grid.innerHTML = `<div class="album-empty">正在读取桥下登记照片……</div>`;
+  const items = [];
+  getBridgeLocalPhotos().forEach(p=>{
+    items.push({ kind: "local", id: p.id, url: p.dataUrl, label: "本机备份 · " + formatBridgePhotoTime(p.time) });
+  });
+  let cloudError = "";
+  if(supabase){
+    try{
+      const { data, error } = await supabase.storage.from(SUPABASE_BUCKET)
+        .list("bridge", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+      if(error) throw error;
+      (data || [])
+        .filter(f=>f && f.name && /\.(jpe?g|png|webp)$/i.test(f.name))
+        .forEach(f=>{
+          const path = "bridge/" + f.name;
+          const { data: pub } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(path);
+          items.push({
+            kind: "cloud",
+            path,
+            url: pub ? pub.publicUrl : "",
+            label: formatBridgePhotoTime(f.created_at || f.updated_at || "") || f.name
+          });
+        });
+    }catch(err){
+      cloudError = err.message || String(err);
+    }
+  }else{
+    cloudError = "云端客户端未加载";
+  }
+  if(!items.length){
+    grid.innerHTML = `<div class="album-empty">还没有登记照片。<br>去雾溪桥实时画面拍一张，桥下的人会替你保管。${cloudError ? "<br>（云端读取失败：" + escapeHtml(cloudError) + "）" : ""}</div>`;
+    return;
+  }
+  grid.innerHTML = (cloudError ? `<div class="album-empty">云端照片读取失败：${escapeHtml(cloudError)}<br>以下只显示本机备份。</div>` : "")
+    + items.map((item, i)=>`
+    <div class="album-item">
+      <img src="${escapeHtml(item.url)}" alt="桥下登记照片" loading="lazy" onclick="viewBridgePhoto(${i})">
+      <div class="album-time">${escapeHtml(item.label)}</div>
+      <button type="button" class="album-del" onclick="deleteBridgePhoto(${i})">删除这张</button>
+    </div>`).join("");
+  window._bridgeAlbumItems = items;
+}
+function formatBridgePhotoTime(value){
+  if(!value) return "";
+  const d = new Date(value);
+  if(Number.isNaN(d.getTime())) return String(value);
+  const pad = n=>String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())
+    + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+}
+function viewBridgePhoto(index){
+  const items = window._bridgeAlbumItems || [];
+  const item = items[index];
+  if(!item) return;
+  const viewer = document.getElementById("albumViewer");
+  viewer.innerHTML = `<img src="${escapeHtml(item.url)}" alt="桥下登记照片大图"><div class="album-viewer-time">${escapeHtml(item.label)} · 03:14</div>`;
+  viewer.classList.remove("hidden");
+  viewer.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function deleteBridgePhoto(index){
+  const items = window._bridgeAlbumItems || [];
+  const item = items[index];
+  if(!item) return;
+  const ok = await wuxiConfirm(
+    item.kind === "cloud" ? "确定删除这张云端登记照片吗？删除后无法恢复。" : "确定删除这张本机备份照片吗？删除后无法恢复。",
+    "删除登记照片", "确定删除"
+  );
+  if(!ok) return;
+  try{
+    if(item.kind === "cloud"){
+      if(!supabase) throw new Error("云端客户端未加载");
+      const { error } = await supabase.storage.from(SUPABASE_BUCKET).remove([item.path]);
+      if(error) throw error;
+    }else{
+      const list = getBridgeLocalPhotos().filter(p=>p.id !== item.id);
+      localStorage.setItem(BRIDGE_LOCAL_KEY, JSON.stringify(list));
+    }
+    showToast("照片已删除。桥下的人说他没看过。");
+    openBridgeAlbum();
+  }catch(err){
+    showToast("删除失败：" + (err.message || String(err)));
+  }
+}
+function closeBridgeAlbum(){
+  document.getElementById("bridgeAlbum").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+document.getElementById("albumClose").addEventListener("click", closeBridgeAlbum);
+document.getElementById("bridgeAlbum").addEventListener("click", e=>{
+  if(e.target.id === "bridgeAlbum") closeBridgeAlbum();
+});
+document.addEventListener("keydown", e=>{
+  const mask = document.getElementById("bridgeAlbum");
+  if(e.key === "Escape" && mask && !mask.classList.contains("hidden")) closeBridgeAlbum();
+});
 
 function uploadToPerson(r){
   const status = r.status || "待审核";
@@ -2346,6 +3177,7 @@ LIST            列出全部寻人档案
 TEAM            列出雾溪调查团档案
 UPLOAD          查看本地已登记资料数量
 TIP             随机抽取一条雾溪提示
+CAMERA          查看雾溪桥实时画面（需摄像头权限）
 姓名            查看对应人物，例如：陈志强
 日期            查看当天登记人员，例如：11月14日
 3:14           查看时间线索
@@ -2369,6 +3201,11 @@ CLEAR           清空终端`;
     out.innerHTML = "雾溪寻人档案终端 v0.8\n输入 HELP 查看可用命令。\n&gt; ";
     input.value = "";
     return;
+  } else if(cmd === "camera" || cmd === "cam" || cmd.includes("雾溪桥") || cmd.includes("监控")){
+    reply = `正在连接雾溪桥监控 CAM 03……
+实时画面只在本机显示；点「拍照登记」才会上传那一帧。
+03:14 之后，不要盯着右下角看。`;
+    setTimeout(openBridgeCam, 450);
   } else if(cmd.includes("3:14") || cmd.includes("3：14")){
     reply = `时间线索：3:14
 旧帖多次在 03:14 出现。
