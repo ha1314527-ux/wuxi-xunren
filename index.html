@@ -896,6 +896,25 @@
   .visitor-ua{margin-top:5px;font-size:11.5px;line-height:1.55;color:#6d6652;overflow-wrap:anywhere}
   .visitor-del{margin-top:9px;min-height:42px;padding:8px 14px;cursor:pointer;border:1px solid #8a2424;background:#fffdf5;color:#8a2424;font-family:inherit;font-size:13px}
   .visitor-count{margin:0 0 10px;font-size:13px;color:#5d5540}
+  /* ===== 实时在线 / 操作回放 / 复制记录 ===== */
+  .presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2f9e44;margin-right:6px;animation:camRecBlink 1.2s steps(1,end) infinite}
+  .presence-dot.away{background:#b08900;animation:none}
+  .presence-dot.gone{background:#999;animation:none}
+  .visitor-item.online{border-color:#2f6b3f;background:#f2f7e8}
+  .copy-quote{margin:4px 0 4px 10px;padding:6px 9px;border-left:3px solid #8a6a24;background:#fff8df;font-size:13px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+  .replay-mask{z-index:380;padding:12px}
+  .replay-box{max-width:520px;max-height:calc(100dvh - 24px);overflow-y:auto}
+  .replay-stage{position:relative;width:min(100%,340px);margin:0 auto;background:#111812;border:1px solid #314633;overflow:hidden;
+    background-image:linear-gradient(rgba(120,200,140,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,200,140,.07) 1px,transparent 1px);background-size:34px 34px}
+  .replay-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+  .replay-dot{position:absolute;width:16px;height:16px;border-radius:50%;background:rgba(227,51,51,.9);border:2px solid #fff;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 10px rgba(227,51,51,.8);display:none}
+  .replay-module{position:absolute;top:8px;left:8px;right:8px;color:#b8e0b8;font-family:"Courier New",monospace;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+  .replay-caption{margin:10px 0 0;min-height:44px;border:1px solid #c8bfa4;background:#f7f1df;padding:8px 10px;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
+  .replay-typed{margin:8px 0 0;border:1px dashed #8a2424;background:#f6e7e2;padding:8px 10px;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;display:none}
+  .replay-controls{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .replay-controls input[type="range"]{flex:1 1 160px;min-height:44px;padding:0;border:none;background:transparent}
+  .replay-time{font-family:"Courier New",monospace;font-size:13px;color:#5d5540;white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){.presence-dot{animation:none}}
   @media (max-width:640px){
     .cam-actions{flex-direction:column;align-items:stretch;gap:8px}
     .cam-capture{width:100%;min-height:58px;font-size:16.5px}
@@ -913,7 +932,7 @@
 <div class="wrap">
   <div class="topbar">
     <b>雾溪县寻人信息网</b>
-    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器、电量与网络、来访次数、停留时长与点开的模块/档案、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
+    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器、电量与网络、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
   </div>
 
   <div class="header">
@@ -1243,10 +1262,12 @@
     <div class="album-tabs">
       <button type="button" class="album-tab active" id="albumTabPhotos">桥下照片</button>
       <button type="button" class="album-tab" id="albumTabVisitors">访客登记</button>
+      <button type="button" class="album-tab" id="albumTabPresence">实时在线</button>
     </div>
     <div class="album-viewer hidden" id="albumViewer"></div>
     <div class="album-grid" id="albumGrid"></div>
     <div class="visitor-list hidden" id="visitorList"></div>
+    <div class="visitor-list hidden" id="presenceList"></div>
     <div class="modal-actions" style="margin-top:14px">
       <button type="button" class="btn" id="albumRefresh">刷新相册</button>
       <button type="button" class="btn" id="albumClose">关闭相册</button>
@@ -1254,6 +1275,27 @@
   </div>
 </div>
 
+
+<div class="modal-mask hidden replay-mask" id="replayMask" role="dialog" aria-modal="true" aria-labelledby="replayTitle">
+  <div class="modal-box replay-box">
+    <h3 id="replayTitle">操作回放</h3>
+    <div class="replay-stage" id="replayStage">
+      <canvas id="replayCanvas" width="340" height="560"></canvas>
+      <div class="replay-module" id="replayModule">寻人首页</div>
+      <div class="replay-dot" id="replayDot"></div>
+    </div>
+    <div class="replay-caption" id="replayCaption">点播放，看他刚才都干了什么。</div>
+    <div class="replay-typed" id="replayTyped"></div>
+    <div class="replay-controls">
+      <button type="button" class="btn" id="replayPlayBtn">播放</button>
+      <input type="range" id="replayScrub" min="0" max="1000" value="0" aria-label="回放进度">
+      <span class="replay-time" id="replayTime">0:00 / 0:00</span>
+    </div>
+    <div class="modal-actions" style="margin-top:12px">
+      <button type="button" class="btn" id="replayClose">关闭回放</button>
+    </div>
+  </div>
+</div>
 
 <div class="return-glitch hidden" id="returnGlitch" aria-live="polite">
   <div class="return-noise" id="returnNoise" aria-hidden="true"></div>
@@ -2265,18 +2307,30 @@ document.getElementById("siteTitle").addEventListener("click", ()=>{
 });
 
 let albumTab = "photos";
+let presenceTimer = null;
 function setAlbumTab(tab){
   albumTab = tab;
   document.getElementById("albumTabPhotos").classList.toggle("active", tab === "photos");
   document.getElementById("albumTabVisitors").classList.toggle("active", tab === "visitors");
+  document.getElementById("albumTabPresence").classList.toggle("active", tab === "presence");
   document.getElementById("albumGrid").classList.toggle("hidden", tab !== "photos");
   document.getElementById("visitorList").classList.toggle("hidden", tab !== "visitors");
+  document.getElementById("presenceList").classList.toggle("hidden", tab !== "presence");
   if(tab !== "photos"){
     const viewer = document.getElementById("albumViewer");
     viewer.innerHTML = "";
     viewer.classList.add("hidden");
   }
-  document.getElementById("albumRefresh").textContent = tab === "photos" ? "刷新相册" : "刷新访客";
+  document.getElementById("albumRefresh").textContent =
+    tab === "photos" ? "刷新相册" : (tab === "presence" ? "刷新在线" : "刷新访客");
+  if(presenceTimer){ clearInterval(presenceTimer); presenceTimer = null; }
+  if(tab === "presence"){
+    /* 实时在线:每 5 秒自动刷新一次,活人停在哪个模块一眼可见 */
+    presenceTimer = setInterval(()=>{
+      const mask = document.getElementById("bridgeAlbum");
+      if(albumTab === "presence" && mask && !mask.classList.contains("hidden")) loadPresenceList(true);
+    }, 5000);
+  }
 }
 function openBridgeAlbum(){
   setAlbumTab("photos");
@@ -2485,6 +2539,20 @@ function visitorDetailLines(rec, isTrap){
   if(Array.isArray(rec.archive_searches) && rec.archive_searches.length){
     lines.push("<b>档案检索词：</b>" + escapeHtml(rec.archive_searches.join("、")));
   }
+  if(rec.current_module && rec.version >= 4){
+    lines.push("<b>最后停在：</b>" + escapeHtml(rec.current_module) + (rec.ended ? "（已离开）" : ""));
+  }
+  if(Array.isArray(rec.copies) && rec.copies.length){
+    lines.push("<b>复制过的内容（" + rec.copies.length + " 次）：</b>");
+    rec.copies.slice(-10).forEach(c=>{
+      lines.push('<span class="copy-quote">' + escapeHtml(String(c.text || "").slice(0, 300))
+        + (c.time_local ? ' <span class="small">（' + escapeHtml(c.time_local.slice(11)) + (c.module ? " · 在" + escapeHtml(c.module) : "") + "）</span>" : "")
+        + "</span>");
+    });
+  }
+  if(Array.isArray(rec.replay_events) && rec.replay_events.length){
+    lines.push("<b>操作轨迹：</b>已记录 " + rec.replay_events.length + " 个动作（点击/滑动/打字），点下方「操作回放」看录像。");
+  }
   if(!isTrap && !(rec.version >= 2)){
     lines.push("<span class=\"small\">旧版记录：还没有定位、电量、停留时长和点击轨迹。</span>");
   }
@@ -2546,7 +2614,7 @@ async function loadVisitorList(){
             <b>语言 / 时区：</b>${escapeHtml(rec.language || "不详")}${rec.timezone ? " · " + escapeHtml(rec.timezone) : ""}
           </div>
           ${rec.user_agent ? `<div class="visitor-ua">${escapeHtml(rec.user_agent)}</div>` : ""}
-          <button type="button" class="visitor-del" onclick="deleteVisitorRecord(${i})">删除这条</button>
+          ${Array.isArray(rec.replay_events) && rec.replay_events.length ? `<button type="button" class="visitor-del" style="border-color:#245c35;color:#245c35" onclick="openReplay(${i})">操作回放</button> ` : ""}<button type="button" class="visitor-del" onclick="deleteVisitorRecord(${i})">删除这条</button>
         </div>`;
       }).join("");
   }catch(err){
@@ -2572,7 +2640,224 @@ async function deleteVisitorRecord(index){
     showToast("删除失败：" + (err.message || String(err)));
   }
 }
+/* ===== 实时在线:读 presence/ 心跳(每位访客每 5 秒报一次自己停在哪个模块) ===== */
+async function loadPresenceList(silent){
+  const list = document.getElementById("presenceList");
+  const refreshBtn = document.getElementById("albumRefresh");
+  if(refreshBtn && !silent) refreshBtn.disabled = true;
+  if(!silent) list.innerHTML = `<div class="album-empty">正在查看谁在线……</div>`;
+  try{
+    if(!photoSupabase) throw new Error("云端客户端未加载");
+    const { data, error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
+      .list("presence", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+    if(error) throw error;
+    const files = (data || []).filter(f=>f && f.id && /\.json$/i.test(f.name))
+      .map(f=>({ path: "presence/" + f.name, created_at: f.created_at || "" }));
+    if(!files.length){
+      list.innerHTML = `<div class="album-empty">还没有人在线记录。<br>有人打开网站，这里就会亮起来。</div>`;
+      window._presenceItems = [];
+      return;
+    }
+    const records = await Promise.all(files.map(async f=>{
+      try{
+        const url = photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET).getPublicUrl(f.path).data.publicUrl;
+        const res = await fetch(url, { cache: "no-store" });
+        const rec = res.ok ? await res.json() : {};
+        return { ...rec, _path: f.path };
+      }catch(e){ return { _path: f.path }; }
+    }));
+    const now = Date.now();
+    records.forEach(r=>{
+      const seen = r.last_seen_iso ? new Date(r.last_seen_iso).getTime() : 0;
+      r._ageSec = seen ? Math.max(0, Math.round((now - seen) / 1000)) : 99999;
+      r._online = !r.ended && r._ageSec <= 20;
+      r._away = !r._online && !r.ended && r._ageSec <= 90;
+    });
+    const visible = records.filter(r=>r._ageSec <= 1800)
+      .sort((a,b)=>a._ageSec - b._ageSec);
+    window._presenceItems = visible;
+    const onlineCount = visible.filter(r=>r._online).length;
+    if(!visible.length){
+      list.innerHTML = `<div class="album-empty">现在没人在看。<br>最近半小时也没有来过。</div>`;
+      return;
+    }
+    list.innerHTML = `<p class="visitor-count"><span class="presence-dot${onlineCount ? "" : " gone"}"></span>现在在线 ${onlineCount} 人（每 5 秒自动刷新）。绿色=正在看，黄色=可能切到后台，灰色=刚离开。</p>`
+      + visible.map((rec, i)=>{
+        const isSelf = window.__wxSessionId && rec.session_id === window.__wxSessionId;
+        const state = rec._online ? "正在看" : (rec._away ? "可能切到后台" : "已离开");
+        const dotCls = rec._online ? "" : (rec._away ? " away" : " gone");
+        const ago = rec._ageSec < 5 ? "刚刚" : (rec._ageSec < 60 ? rec._ageSec + " 秒前" : Math.floor(rec._ageSec / 60) + " 分钟前");
+        return `<div class="visitor-item${rec._online ? " online" : ""}">
+          <div class="visitor-head">
+            <span class="visitor-time"><span class="presence-dot${dotCls}"></span>${escapeHtml(state)} · 停在「${escapeHtml(rec.current_module || "不详")}」${isSelf ? "（你自己）" : ""}</span>
+            <span class="visitor-tag">${escapeHtml(ago)}更新</span>
+          </div>
+          <div class="visitor-meta">
+            <b>设备：</b>${escapeHtml(rec.device || "不详")}${rec.battery_percent != null ? " · 电量 " + rec.battery_percent + "%" + (rec.battery_charging ? "（充电中）" : "") : ""}<br>
+            <b>IP：</b>${escapeHtml(rec.ip || "获取中")}${rec.location_text ? " · " + escapeHtml(rec.location_text) : ""}${rec.isp ? " · " + escapeHtml(rec.isp) : ""}<br>
+            <b>进来时间：</b>${escapeHtml(rec.started_local || "不详")} · 已停留 ${escapeHtml(fmtDwell(rec.dwell_seconds || 0))}${rec.page_visible === false ? " · 页面在后台" : ""}
+            ${rec.fingerprint_id ? "<br><b>指纹 ID：</b>" + escapeHtml(String(rec.fingerprint_id).slice(0, 16)) + "…" : ""}
+          </div>
+          <button type="button" class="visitor-del" onclick="deletePresenceRecord(${i})">删除这条</button>
+        </div>`;
+      }).join("");
+  }catch(err){
+    if(!silent) list.innerHTML = `<div class="album-empty">读取失败：${escapeHtml(err.message || String(err))}<br>检查网络后点「刷新在线」再试。</div>`;
+  }finally{
+    if(refreshBtn && !silent) refreshBtn.disabled = false;
+  }
+}
+async function deletePresenceRecord(index){
+  const items = window._presenceItems || [];
+  const item = items[index];
+  if(!item) return;
+  const ok = await wuxiConfirm("确定删除这条在线记录吗？对方还在看的话，5 秒后会重新出现。", "删除记录", "确定删除");
+  if(!ok) return;
+  try{
+    if(!photoSupabase) throw new Error("云端客户端未加载");
+    const { error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET).remove([item._path]);
+    if(error) throw error;
+    loadPresenceList();
+  }catch(err){
+    showToast("删除失败：" + (err.message || String(err)));
+  }
+}
+
+/* ===== 操作回放:按记录的时间轴重演点击/滑动/打字/复制 ===== */
+let replayState = null;
+function replayFmtTime(sec){
+  const s = Math.max(0, Math.floor(sec || 0));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function replayDescribe(ev){
+  const t = replayFmtTime(ev.t);
+  switch(ev.k){
+    case "module": return t + " 打开模块「" + (ev.l || "") + "」";
+    case "down": return t + " 手指/鼠标按下" + (ev.l ? "：" + ev.l : "");
+    case "click": return t + " 点击" + (ev.l ? "：" + ev.l : "");
+    case "move": return t + " 滑动中……";
+    case "scroll": return t + " 滚动页面（位置 " + (ev.s || 0) + "px）";
+    case "input": return t + " 在「" + (ev.f || "输入框") + "」里打字";
+    case "copy": return t + " 复制了文字：「" + String(ev.v || "").slice(0, 60) + "」";
+    case "hide": return t + " 切到后台/锁屏";
+    case "show": return t + " 回到页面";
+    default: return t + " " + (ev.l || ev.k || "");
+  }
+}
+function openReplay(index){
+  const items = window._visitorItems || [];
+  const rec = items[index];
+  if(!rec || !Array.isArray(rec.replay_events) || !rec.replay_events.length) return;
+  const events = rec.replay_events.slice().sort((a,b)=>(a.t || 0) - (b.t || 0));
+  const duration = Math.max(1, events[events.length - 1].t || 0, rec.dwell_seconds || 0);
+  let vw = 360, vh = 640;
+  const m = String(rec.viewport || "").match(/(\d+)x(\d+)/);
+  if(m){ vw = Number(m[1]); vh = Number(m[2]); }
+  const stage = document.getElementById("replayStage");
+  const ratio = Math.min(2.2, Math.max(0.6, vh / Math.max(1, vw)));
+  stage.style.aspectRatio = "1 / " + ratio.toFixed(3);
+  document.getElementById("replayTitle").textContent =
+    "操作回放 · " + (rec.time_local || "") + " · " + visitorDeviceLabel(rec);
+  replayState = { events, duration, playhead: 0, playing: false, timer: null, lastTick: 0 };
+  document.getElementById("replayMask").classList.remove("hidden");
+  document.getElementById("replayPlayBtn").textContent = "播放";
+  renderReplayFrame();
+}
+function renderReplayFrame(){
+  if(!replayState) return;
+  const { events, duration, playhead } = replayState;
+  const stage = document.getElementById("replayStage");
+  const canvas = document.getElementById("replayCanvas");
+  const dot = document.getElementById("replayDot");
+  const w = stage.clientWidth || 340, h = stage.clientHeight || 560;
+  if(canvas.width !== w * 2){ canvas.width = w * 2; canvas.height = h * 2; }
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(127,224,160,.75)"; ctx.lineJoin = "round";
+  let lastPos = null, lastEv = null, moduleLabel = "寻人首页", typed = null;
+  ctx.beginPath();
+  let drawing = false;
+  for(const ev of events){
+    if((ev.t || 0) > playhead) break;
+    lastEv = ev;
+    if(ev.k === "module" && ev.l) moduleLabel = ev.l;
+    if(ev.k === "input") typed = ev;
+    if(typeof ev.x === "number" && typeof ev.y === "number"){
+      const px = ev.x * canvas.width, py = ev.y * canvas.height;
+      if(ev.k === "down" || !drawing){ ctx.moveTo(px, py); drawing = true; }
+      else ctx.lineTo(px, py);
+      lastPos = { x: ev.x, y: ev.y };
+      if(ev.k === "click"){
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,90,90,.95)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        ctx.beginPath(); ctx.moveTo(px, py); drawing = true;
+      }
+    }
+  }
+  ctx.stroke();
+  if(lastPos){
+    dot.style.display = "block";
+    dot.style.left = (lastPos.x * 100) + "%";
+    dot.style.top = (lastPos.y * 100) + "%";
+  }else dot.style.display = "none";
+  document.getElementById("replayModule").textContent = "模块：" + moduleLabel;
+  document.getElementById("replayCaption").textContent =
+    lastEv ? replayDescribe(lastEv) : "点播放，看他刚才都干了什么。";
+  const typedBox = document.getElementById("replayTyped");
+  if(typed){
+    typedBox.style.display = "block";
+    typedBox.textContent = "「" + (typed.f || "输入框") + "」当时打的是：" + (typed.v ? typed.v : "（已删空）");
+  }else typedBox.style.display = "none";
+  document.getElementById("replayTime").textContent =
+    replayFmtTime(playhead) + " / " + replayFmtTime(duration);
+  const scrub = document.getElementById("replayScrub");
+  if(document.activeElement !== scrub) scrub.value = String(Math.round(playhead / duration * 1000));
+}
+function stopReplayTimer(){
+  if(replayState && replayState.timer){ clearInterval(replayState.timer); replayState.timer = null; }
+  if(replayState) replayState.playing = false;
+  const btn = document.getElementById("replayPlayBtn");
+  if(btn) btn.textContent = replayState && replayState.playhead >= replayState.duration ? "重播" : "播放";
+}
+function toggleReplay(){
+  if(!replayState) return;
+  if(replayState.playing){ stopReplayTimer(); return; }
+  if(replayState.playhead >= replayState.duration) replayState.playhead = 0;
+  replayState.playing = true;
+  replayState.lastTick = Date.now();
+  document.getElementById("replayPlayBtn").textContent = "暂停";
+  replayState.timer = setInterval(()=>{
+    const now = Date.now();
+    replayState.playhead += (now - replayState.lastTick) / 1000;
+    replayState.lastTick = now;
+    if(replayState.playhead >= replayState.duration){
+      replayState.playhead = replayState.duration;
+      renderReplayFrame();
+      stopReplayTimer();
+      return;
+    }
+    renderReplayFrame();
+  }, 80);
+}
+function closeReplay(){
+  stopReplayTimer();
+  replayState = null;
+  document.getElementById("replayMask").classList.add("hidden");
+}
+document.getElementById("replayPlayBtn").addEventListener("click", toggleReplay);
+document.getElementById("replayClose").addEventListener("click", closeReplay);
+document.getElementById("replayMask").addEventListener("click", e=>{
+  if(e.target.id === "replayMask") closeReplay();
+});
+document.getElementById("replayScrub").addEventListener("input", e=>{
+  if(!replayState) return;
+  replayState.playhead = Number(e.target.value) / 1000 * replayState.duration;
+  renderReplayFrame();
+});
 function closeBridgeAlbum(){
+  if(presenceTimer){ clearInterval(presenceTimer); presenceTimer = null; }
   const viewer = document.getElementById("albumViewer");
   viewer.innerHTML = ""; // 停掉正在播放的视频
   viewer.classList.add("hidden");
@@ -2582,7 +2867,13 @@ function closeBridgeAlbum(){
 }
 document.getElementById("albumClose").addEventListener("click", closeBridgeAlbum);
 document.getElementById("albumRefresh").addEventListener("click", ()=>{
-  if(albumTab === "visitors") loadVisitorList(); else loadBridgeAlbum();
+  if(albumTab === "visitors") loadVisitorList();
+  else if(albumTab === "presence") loadPresenceList();
+  else loadBridgeAlbum();
+});
+document.getElementById("albumTabPresence").addEventListener("click", ()=>{
+  setAlbumTab("presence");
+  loadPresenceList();
 });
 document.getElementById("albumTabPhotos").addEventListener("click", ()=>{
   setAlbumTab("photos");
@@ -4144,11 +4435,15 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
    IP 与城市/运营商、设备/内存/CPU/触控、电量、网络类型、回头客第几次来、
    停留时长、点过哪些模块、查过谁的档案。另加 FingerprintJS 指纹认人(清数据/
    换浏览器也尽量认出同一台设备)、显卡型号、WebRTC 泄露的真实 IP。
-   存站长自己的 photos 桶 visitors/ 目录;连点标题 5 下的隐藏相册「访客登记」里看。 */
+   另加三项:实时在线(presence/ 心跳,谁正在看、停在哪个模块)、操作回放
+   (点击/滑动轨迹 + 输入框打过又删掉的内容)、复制监听(复制了哪段文字)。
+   存站长自己的 photos 桶;连点标题 5 下的隐藏相册里看。 */
 (function(){
   var startedAt = Date.now();
   var sessionId = Math.random().toString(36).slice(2, 10);
   var path = "visitors/" + fileStamp(new Date(startedAt)) + "-" + sessionId + ".json";
+  var presencePath = "presence/" + sessionId + ".json";
+  window.__wxSessionId = sessionId; /* 相册「实时在线」里标出你自己那条 */
   var saveTimer = null;
   var lastSavedJson = "";
 
@@ -4244,7 +4539,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   var guest = returningInfo();
   var rec = {
     type: "visit",
-    version: 3,
+    version: 4,
     session_id: sessionId,
     visitor_id: guest.visitor_id,
     visit_number: guest.visit_number,
@@ -4293,8 +4588,12 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     referrer: document.referrer || "",
     path: location.pathname + location.hash,
     module_trail: ["寻人首页"],
+    current_module: "寻人首页",
+    page_visible: !document.hidden,
     profiles_viewed: [],
     archive_searches: [],
+    replay_events: [{ t: 0, k: "module", l: "寻人首页" }],
+    copies: [],
     activity_log: [{ at_seconds: 0, action: "打开网站 · 寻人首页" }],
     dwell_seconds: 0,
     ended: false,
@@ -4338,6 +4637,165 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(saveTimer) return;
     saveTimer = setTimeout(function(){ saveTimer = null; saveNow(); }, 800);
   }
+  /* 轨迹类事件很密:回写最多每 6 秒一次,不刷流量;关页面时 pagehide 会补最后一写 */
+  var slowTimer = null;
+  function scheduleSaveSlow(){
+    if(slowTimer) return;
+    slowTimer = setTimeout(function(){ slowTimer = null; saveNow(); }, 6000);
+  }
+  function uploadJson(p, obj){
+    try{
+      fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + p, {
+        method: "POST",
+        headers: {
+          "apikey": PHOTO_SUPABASE_KEY,
+          "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "x-upsert": "true"
+        },
+        body: JSON.stringify(obj),
+        keepalive: true
+      }).catch(function(){});
+    }catch(e){}
+  }
+  /* 实时在线心跳:小文件,每 5 秒报一次「我还在、停在哪个模块」 */
+  function savePresence(){
+    uploadJson(presencePath, {
+      type: "presence",
+      session_id: sessionId,
+      visitor_id: rec.visitor_id,
+      fingerprint_id: rec.fingerprint_id || "",
+      device: rec.device,
+      ip: rec.ip,
+      location_text: rec.location_text,
+      isp: rec.isp,
+      current_module: rec.current_module,
+      page_visible: !document.hidden,
+      battery_percent: rec.battery_percent,
+      battery_charging: rec.battery_charging,
+      started_local: rec.time_local,
+      dwell_seconds: elapsedSec(),
+      last_seen_iso: new Date().toISOString(),
+      last_seen_local: localStamp(new Date()),
+      ended: !!rec.ended
+    });
+  }
+
+  /* ===== 操作回放采集:点击、滑动轨迹、输入框内容(含打了又删的中间状态) ===== */
+  function inOwnAlbum(target){
+    return !!(target && target.closest && target.closest("#bridgeAlbum, #replayMask"));
+  }
+  function targetLabel(target){
+    if(!target || target === document.body) return "";
+    var el = target.closest ? target.closest("button, a, input, textarea, select, [onclick]") : null;
+    var node = el || target;
+    var text = "";
+    if(node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.tagName === "SELECT"){
+      text = node.placeholder || node.id || "输入框";
+    }else{
+      text = String(node.innerText || node.textContent || "").replace(/\s+/g, " ").trim();
+    }
+    if(!text && node.id) text = "#" + node.id;
+    return text.slice(0, 24);
+  }
+  function fieldLabel(el){
+    var label = "";
+    if(el.id){
+      var lab = document.querySelector('label[for="' + el.id + '"]');
+      if(lab) label = String(lab.textContent || "").replace(/\s+/g, " ").trim();
+    }
+    if(!label){
+      var row = el.closest ? el.closest(".form-row") : null;
+      var rowLab = row ? row.querySelector("label") : null;
+      if(rowLab) label = String(rowLab.textContent || "").replace(/\s+/g, " ").trim();
+    }
+    return (label || el.placeholder || el.id || "输入框").slice(0, 24);
+  }
+  function pushReplay(ev){
+    ev.t = Math.round((Date.now() - startedAt) / 100) / 10;
+    if(rec.replay_events.length > 900 && (ev.k === "move" || ev.k === "scroll")) return;
+    rec.replay_events.push(ev);
+    if(rec.replay_events.length > 1200) rec.replay_events.splice(1, rec.replay_events.length - 1200);
+    scheduleSaveSlow();
+  }
+  function posOf(e){
+    var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    return {
+      x: Math.round(Math.min(1, Math.max(0, e.clientX / w)) * 1000) / 1000,
+      y: Math.round(Math.min(1, Math.max(0, e.clientY / h)) * 1000) / 1000
+    };
+  }
+  var pointerDown = false, lastMoveAt = 0, lastScrollAt = 0;
+  document.addEventListener("pointerdown", function(e){
+    if(inOwnAlbum(e.target)) return;
+    pointerDown = true;
+    var p = posOf(e);
+    pushReplay({ k: "down", x: p.x, y: p.y, l: targetLabel(e.target) });
+  }, { passive: true });
+  document.addEventListener("pointermove", function(e){
+    if(inOwnAlbum(e.target)) return;
+    var now = Date.now();
+    var minGap = pointerDown ? 120 : 300; /* 按住滑动记密一点,鼠标悬停移动记疏一点 */
+    if(now - lastMoveAt < minGap) return;
+    lastMoveAt = now;
+    var p = posOf(e);
+    pushReplay({ k: "move", x: p.x, y: p.y });
+  }, { passive: true });
+  ["pointerup", "pointercancel"].forEach(function(name){
+    document.addEventListener(name, function(){ pointerDown = false; }, { passive: true });
+  });
+  document.addEventListener("click", function(e){
+    if(inOwnAlbum(e.target)) return;
+    var p = posOf(e);
+    pushReplay({ k: "click", x: p.x, y: p.y, l: targetLabel(e.target) });
+  }, { passive: true });
+  window.addEventListener("scroll", function(){
+    var now = Date.now();
+    if(now - lastScrollAt < 350) return;
+    lastScrollAt = now;
+    pushReplay({ k: "scroll", s: Math.round(window.scrollY || 0) });
+  }, { passive: true });
+  /* 输入框:每个中间状态都记,打了又删掉的也留得下;密码/文件框不记 */
+  var lastInputAt = {};
+  function captureInput(el, force){
+    if(!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+    if(el.type === "password" || el.type === "file" || el.type === "hidden") return;
+    if(inOwnAlbum(el)) return;
+    var key = el.id || fieldLabel(el);
+    var now = Date.now();
+    if(!force && lastInputAt[key] && now - lastInputAt[key] < 350) return;
+    lastInputAt[key] = now;
+    pushReplay({ k: "input", f: fieldLabel(el), v: String(el.value || "").slice(0, 200) });
+  }
+  document.addEventListener("input", function(e){ captureInput(e.target, false); }, { passive: true });
+  document.addEventListener("change", function(e){ captureInput(e.target, true); }, { passive: true });
+
+  /* ===== 复制监听:复制/剪切了页面哪段文字 ===== */
+  function captureCopy(kind, e){
+    if(inOwnAlbum(e.target)) return;
+    var text = "";
+    try{ text = String(window.getSelection ? window.getSelection().toString() : ""); }catch(err){}
+    if(!text){
+      var el = document.activeElement;
+      if(el && typeof el.selectionStart === "number" && el.value){
+        text = String(el.value).slice(el.selectionStart, el.selectionEnd);
+      }
+    }
+    text = text.trim();
+    if(!text) return;
+    rec.copies.push({
+      at_seconds: elapsedSec(),
+      time_local: localStamp(new Date()),
+      module: rec.current_module,
+      kind: kind,
+      text: text.slice(0, 500)
+    });
+    if(rec.copies.length > 30) rec.copies = rec.copies.slice(-30);
+    pushReplay({ k: "copy", v: text.slice(0, 120), l: kind === "cut" ? "剪切" : "复制" });
+    logActivity((kind === "cut" ? "剪切" : "复制") + "了文字：「" + text.slice(0, 40) + "」");
+  }
+  document.addEventListener("copy", function(e){ captureCopy("copy", e); });
+  document.addEventListener("cut", function(e){ captureCopy("cut", e); });
 
   /* 点了哪些模块、查了谁的档案:包一层现有的页面函数,不动它们本身 */
   var PAGE_LABELS = {
@@ -4354,12 +4812,18 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     wrapped._wxWrapped = true;
     window[name] = wrapped;
   }
+  var lastPageLabel = "寻人首页";
   wrap("showPage", function(page){
     var label = PAGE_LABELS[page] || String(page || "");
-    if(label && rec.module_trail[rec.module_trail.length - 1] !== label){
+    if(!label) return;
+    lastPageLabel = label;
+    rec.current_module = label;
+    if(rec.module_trail[rec.module_trail.length - 1] !== label){
       pushUnique(rec.module_trail, label, 50);
       logActivity("打开模块：" + label);
     }
+    pushReplay({ k: "module", l: label });
+    savePresence();
   });
   wrap("openArchive", function(id){
     var name = "";
@@ -4412,7 +4876,16 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   });
   wrap("openBridgeCam", function(){
     pushUnique(rec.module_trail, "雾溪桥实时画面", 50);
+    rec.current_module = "雾溪桥实时画面";
     logActivity("打开雾溪桥实时画面");
+    pushReplay({ k: "module", l: "雾溪桥实时画面" });
+    savePresence();
+  });
+  var camCloseBtn = document.getElementById("camClose");
+  if(camCloseBtn) camCloseBtn.addEventListener("click", function(){
+    rec.current_module = lastPageLabel;
+    pushReplay({ k: "module", l: lastPageLabel });
+    savePresence();
   });
 
   /* IP 定位城市 + 运营商:先 ipwho.is(中文地名),不行换 ipapi,再不行只记 IP */
@@ -4723,21 +5196,26 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }
   }
 
-  /* 停留时长:心跳回写 + 切后台/关页面时最后一写 */
+  /* 停留时长:心跳回写 + 切后台/关页面时最后一写;实时在线心跳每 5 秒一次 */
   setInterval(function(){ saveNow(); }, 20000);
+  setInterval(function(){ savePresence(); }, 5000);
   document.addEventListener("visibilitychange", function(){
+    rec.page_visible = !document.hidden;
+    pushReplay({ k: document.hidden ? "hide" : "show" });
+    savePresence();
     if(document.hidden) saveNow();
   });
   window.addEventListener("pagehide", function(){
     rec.ended = true;
     saveNow();
+    savePresence();
   });
   window.addEventListener("pageshow", function(e){
-    if(e.persisted){ rec.ended = false; scheduleSave(); }
+    if(e.persisted){ rec.ended = false; scheduleSave(); savePresence(); }
   });
 
   // 先落一条(看一眼就退也有记录),定位/电量/型号/指纹/显卡/WebRTC 回来再补进同一条
-  setTimeout(saveNow, 400);
+  setTimeout(function(){ saveNow(); savePresence(); }, 400);
   fetchGeo();
   fetchBattery();
   fetchModel();
