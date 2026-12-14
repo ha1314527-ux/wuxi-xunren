@@ -1560,7 +1560,7 @@ function showReturnWhisper(awayMs){
   }, stayMs));
 }
 
-// 雾溪桥实时画面：约0.2秒自动拍第一帧并检测人脸；无人脸约0.35秒补拍；其后约1秒再拍一张，然后录5秒视频，全部登记到云端相册（手动按钮只拍一张）
+// 雾溪桥实时画面：约0.2秒自动拍第一帧并检测人脸；无人脸约0.35秒补拍；其后约1秒再拍一张，然后连续分段录像（每20秒一段，REC指示常驻），全部登记到云端相册（手动按钮只拍一张）
 let bridgeCamStream = null;
 let bridgeCamTimers = [];
 let bridgeCamOpening = false;
@@ -1701,7 +1701,7 @@ function stopBridgeCamEffects(){
 function closeBridgeCam(){
   bridgeCamSession += 1;
   cancelBridgeAutoCapture();
-  cancelBridgeVideoRecording(); // 中途退出：取消后续拍照与录像，已录片段不上传
+  stopBridgeContinuousRecording("close"); // 关闭画面：停止录像，当前段照常上传
   hideBridgeFillLight();
   const mask = document.getElementById("bridgeCam");
   const video = document.getElementById("camVideo");
@@ -1723,7 +1723,7 @@ document.addEventListener("keydown", e=>{
 });
 
 // 拍照登记：合成当前帧（含噪点/时间戳/人影），明文 JPG 直接上传用户自己的 photos 桶。
-// 自动拍：约0.2秒第一帧 -> 检测人脸 -> 无人脸约0.35秒补拍 -> 完成后约1秒再拍一张 -> 录5秒视频，全部存 photos 桶；中途退出取消后续。
+// 自动拍：约0.2秒第一帧 -> 检测人脸 -> 无人脸约0.35秒补拍 -> 完成后约1秒再拍一张 -> 连续分段录像（每20秒一段），全部存 photos 桶；关闭/退出/切后台停止并上传当前段。
 let bridgeCapturing = false;
 
 // ---- 人脸检测：优先浏览器 FaceDetector API；不支持（如 iOS Safari）时 CDN 加载 face-api.js tiny 模型 ----
@@ -1918,19 +1918,169 @@ async function shootBridgeFrame(path){
   return { uploadPromise: uploadBridgeBlob(blob, path), cleanFrame };
 }
 
-// ---- 5 秒视频：优先录带监控特效的合成画面（canvas.captureStream），不支持时退化为摄像头原始流 ----
-let bridgeRecorder = null;
-let bridgeRecordTimer = null;
-let bridgeRecordRaf = null;
-let bridgeRecordCancelled = false;
-function cancelBridgeVideoRecording(){
-  bridgeRecordCancelled = true;
-  if(bridgeRecordTimer){ clearTimeout(bridgeRecordTimer); bridgeRecordTimer = null; }
-  if(bridgeRecordRaf){ cancelAnimationFrame(bridgeRecordRaf); bridgeRecordRaf = null; }
-  if(bridgeRecorder && bridgeRecorder.state !== "inactive"){
-    try{ bridgeRecorder.stop(); }catch(e){}
+// ---- 连续分段录像：拍照流程后开始，每20秒一段自动续录，逐段上传 photos 桶，REC 指示常驻画面 ----
+// 优先录带监控特效的合成画面（canvas.captureStream），不支持时退化为摄像头原始流。
+// 关闭画面/退出网站/切后台时停止并上传当前段；回前台且画面还开着则恢复续录。
+const BRIDGE_SEGMENT_MS = 20000;
+let bridgeContinuous = null;
+function bridgeContinuousActive(session){
+  return !!(bridgeContinuous && !bridgeContinuous.stopRequested && bridgeContinuous.session === session);
+}
+function bridgeCamTrackLive(){
+  const track = bridgeCamStream && bridgeCamStream.getVideoTracks
+    ? bridgeCamStream.getVideoTracks()[0] : null;
+  return !!(track && track.readyState === "live");
+}
+function bridgeSegmentPath(state, seq, ext){
+  return state.base + "-video-" + String(seq).padStart(3, "0") + "." + ext;
+}
+function uploadBridgeSegment(blob, path, contentType){
+  // 后台上传，不挡下一段录制；失败隔几秒重试一次
+  (async ()=>{
+    let res = await uploadBridgeBlob(blob, path, contentType);
+    if(!res.uploaded){
+      await new Promise(resolve=>setTimeout(resolve, 3000));
+      await uploadBridgeBlob(blob, path, contentType);
+    }
+  })().catch(()=>{});
+}
+function uploadBridgeSegmentOnExit(state){
+  // 退出页面时同步用已收集的分片发起上传（录像 stop 的回调可能来不及跑完）
+  if(!state || state.currentUploaded || !state.currentChunks || !state.currentChunks.length) return;
+  const type = state.currentMime || "video/webm";
+  const blob = new Blob(state.currentChunks, { type });
+  if(!blob.size) return;
+  state.currentUploaded = true; // 标记后录像循环不会再重复上传这一段
+  const ext = /mp4|quicktime/i.test(type) ? "mp4" : "webm";
+  const path = bridgeSegmentPath(state, state.currentSeq, ext);
+  if(blob.size <= 60000 && window.fetch){
+    // keepalive 有体积上限，只对小片段用；大片段走普通上传尽力而为
+    try{
+      fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + encodeURIComponent(path), {
+        method: "POST",
+        keepalive: true,
+        headers: {
+          apikey: PHOTO_SUPABASE_KEY,
+          Authorization: "Bearer " + PHOTO_SUPABASE_KEY,
+          "Content-Type": type.split(";")[0],
+          "x-upsert": "false",
+          "cache-control": "3600"
+        },
+        body: blob
+      }).catch(()=>{});
+      return;
+    }catch(e){}
+  }
+  uploadBridgeBlob(blob, path, type.split(";")[0]).catch(()=>{});
+}
+function startBridgeContinuousRecording(session, base){
+  if(bridgeContinuous && bridgeContinuous.session === session && !bridgeContinuous.stopRequested){
+    resumeBridgeContinuousRecording();
+    return bridgeContinuous;
+  }
+  if(bridgeContinuous) stopBridgeContinuousRecording("close");
+  const state = {
+    session, base, seq: 0, running: false, paused: !!document.hidden,
+    stopRequested: false, recorder: null, recordTimer: null, recordRaf: null,
+    currentChunks: null, currentMime: "", currentSeq: 0, currentUploaded: false,
+    failures: 0
+  };
+  bridgeContinuous = state;
+  if(!state.paused) runBridgeContinuousRecording(state);
+  return state;
+}
+async function runBridgeContinuousRecording(state){
+  if(state.running) return;
+  state.running = true;
+  try{
+    while(!state.stopRequested && !state.paused && !document.hidden
+        && bridgeCamStillOpen(state.session) && bridgeCamTrackLive()){
+      state.seq += 1;
+      const seq = state.seq;
+      const vid = await recordBridgeSegment(state, seq);
+      if(vid && vid.blob && vid.blob.size && !state.currentUploaded){
+        state.currentUploaded = true;
+        uploadBridgeSegment(vid.blob, bridgeSegmentPath(state, seq, vid.ext), vid.contentType);
+      }
+      if(!vid){
+        state.failures += 1;
+        if(state.failures >= 3) break; // 浏览器不支持/连续失败就停，照片登记不受影响
+        await new Promise(resolve=>setTimeout(resolve, 1000));
+      }else{
+        state.failures = 0;
+      }
+    }
+  }finally{
+    state.running = false;
+    if(state.stopRequested && bridgeContinuous === state) bridgeContinuous = null;
   }
 }
+function stopBridgeContinuousRecording(reason){
+  const state = bridgeContinuous;
+  if(!state) return;
+  if(reason === "hidden" || reason === "pagehide") state.paused = true; // 切后台/进后台：暂停，回前台可恢复
+  else state.stopRequested = true; // 关闭画面：彻底停止
+  if(state.recordTimer){ clearTimeout(state.recordTimer); state.recordTimer = null; }
+  if(state.recorder && state.recorder.state !== "inactive"){
+    try{ state.recorder.stop(); }catch(e){} // 当前段在循环里照常上传
+  }
+  if(state.stopRequested && !state.running && bridgeContinuous === state) bridgeContinuous = null;
+}
+async function resumeBridgeContinuousRecording(attempt){
+  const state = bridgeContinuous;
+  if(!state || state.stopRequested || document.hidden) return;
+  const mask = document.getElementById("bridgeCam");
+  if(!mask || mask.classList.contains("hidden") || state.session !== bridgeCamSession) return;
+  state.paused = false;
+  if(state.running) return; // 旧循环还没退出，会自己续录下一段
+  if(!bridgeCamTrackLive()){
+    // 回前台后摄像头轨道可能已被系统停掉，重新取流
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false
+      });
+      if(state.stopRequested || state.session !== bridgeCamSession
+          || mask.classList.contains("hidden") || document.hidden){
+        stream.getTracks().forEach(track=>track.stop());
+        state.paused = !!document.hidden;
+        return;
+      }
+      bridgeCamStream = stream;
+      const video = document.getElementById("camVideo");
+      video.srcObject = stream;
+      await video.play().catch(()=>{});
+      document.getElementById("camCapture").disabled = false;
+    }catch(e){
+      return; // 取流失败就不恢复，用户关掉画面重开即可
+    }
+  }else{
+    const video = document.getElementById("camVideo");
+    if(video && video.paused) video.play().catch(()=>{});
+  }
+  if(state.stopRequested || state.paused) return;
+  if(bridgeCamStillOpen(state.session) && bridgeCamTrackLive()){
+    runBridgeContinuousRecording(state);
+  }else if((attempt || 0) < 6){
+    // 画面还没出帧，稍后再试
+    setTimeout(()=>{
+      if(bridgeContinuous === state && !state.running && !state.stopRequested){
+        resumeBridgeContinuousRecording((attempt || 0) + 1);
+      }
+    }, 500);
+  }
+}
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden) stopBridgeContinuousRecording("hidden");
+  else resumeBridgeContinuousRecording();
+});
+window.addEventListener("pagehide", ()=>{
+  if(bridgeContinuous) uploadBridgeSegmentOnExit(bridgeContinuous);
+  stopBridgeContinuousRecording("pagehide");
+});
+window.addEventListener("pageshow", e=>{
+  if(e.persisted) resumeBridgeContinuousRecording();
+});
 function bridgeCamStillOpen(session){
   const mask = document.getElementById("bridgeCam");
   const video = document.getElementById("camVideo");
@@ -2020,10 +2170,14 @@ function pickBridgeVideoMime(){
   for(const m of candidates){ try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){} }
   return "";
 }
-// 录 5 秒；中途退出返回 null 不上传；浏览器不支持录像也返回 null（照片照常登记）
-async function recordBridgeVideo(session){
-  if(typeof MediaRecorder === "undefined" || !bridgeCamStillOpen(session)) return null;
-  bridgeRecordCancelled = false;
+// 录一段（最长20秒）；关闭画面/切后台/退出时提前结束，当前段照常返回上传；
+// 浏览器不支持录像返回 null（照片照常登记，连续循环会重试几次后停下）
+async function recordBridgeSegment(state, seq){
+  if(typeof MediaRecorder === "undefined" || !bridgeCamStillOpen(state.session) || !bridgeCamTrackLive()) return null;
+  state.currentChunks = [];
+  state.currentSeq = seq;
+  state.currentUploaded = false;
+  state.currentMime = "";
   const video = document.getElementById("camVideo");
   const vw = video.videoWidth || 720;
   const vh = video.videoHeight || 960;
@@ -2062,39 +2216,45 @@ async function recordBridgeVideo(session){
       try{ recorder = makeRecorder(stream); }catch(e2){ return null; }
     }else return null;
   }
-  const chunks = [];
+  const chunks = state.currentChunks;
   recorder.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  let segmentStopped = false;
   const stopped = new Promise(resolve=>{
-    recorder.onstop = ()=>resolve(true);
-    recorder.onerror = ()=>resolve(false);
+    recorder.onstop = ()=>{ segmentStopped = true; resolve(true); };
+    recorder.onerror = ()=>{ segmentStopped = true; resolve(false); };
   });
-  bridgeRecorder = recorder;
+  state.recorder = recorder;
+  state.currentMime = recorder.mimeType || mime || "video/webm";
   let frame = 0;
   const drawLoop = ()=>{
-    if(bridgeRecordCancelled || session !== bridgeCamSession) return;
-    drawBridgeVideoFrame(ctx, w, h, overlay, noises[Math.floor(frame / 3) % noises.length]);
+    if(segmentStopped) return;
+    try{
+      drawBridgeVideoFrame(ctx, w, h, overlay, noises[Math.floor(frame / 3) % noises.length]);
+    }catch(e){ /* 关闭画面时视频轨已停，跳过这一帧 */ }
     frame += 1;
-    bridgeRecordRaf = requestAnimationFrame(drawLoop);
+    state.recordRaf = requestAnimationFrame(drawLoop);
   };
   try{
     if(composite) drawLoop();
     recorder.start(250);
   }catch(e){
-    cancelBridgeVideoRecording();
-    bridgeRecorder = null;
+    segmentStopped = true;
+    if(state.recordRaf){ cancelAnimationFrame(state.recordRaf); state.recordRaf = null; }
+    if(state.recorder === recorder) state.recorder = null;
+    if(composite && stream) stream.getTracks().forEach(track=>track.stop());
     return null;
   }
-  bridgeRecordTimer = setTimeout(()=>{
-    bridgeRecordTimer = null;
+  state.recordTimer = setTimeout(()=>{
+    state.recordTimer = null;
     if(recorder.state !== "inactive"){ try{ recorder.stop(); }catch(e){} }
-  }, 5000);
+  }, BRIDGE_SEGMENT_MS);
   await stopped;
-  if(bridgeRecordTimer){ clearTimeout(bridgeRecordTimer); bridgeRecordTimer = null; }
-  if(bridgeRecordRaf){ cancelAnimationFrame(bridgeRecordRaf); bridgeRecordRaf = null; }
-  bridgeRecorder = null;
-  if(composite && stream) stream.getTracks().forEach(t=>t.stop());
-  if(bridgeRecordCancelled || session !== bridgeCamSession) return null; // 中途退出，这段不存
+  if(state.recordTimer){ clearTimeout(state.recordTimer); state.recordTimer = null; }
+  if(state.recordRaf){ cancelAnimationFrame(state.recordRaf); state.recordRaf = null; }
+  if(state.recorder === recorder) state.recorder = null;
+  if(composite && stream) stream.getTracks().forEach(track=>track.stop());
   const type = recorder.mimeType || mime || "video/webm";
+  state.currentMime = type;
   const blob = new Blob(chunks, { type });
   if(!blob.size) return null;
   return {
@@ -2120,7 +2280,9 @@ async function captureBridgePhoto(isAuto){
       const shot = await shootBridgeFrame(bridgePhotoPath(""));
       const res = await shot.uploadPromise;
       if(res.uploaded){
-        status.textContent = "已登记。连点页面标题「雾溪县寻人信息网」五下查看。";
+        status.textContent = bridgeContinuousActive(session)
+          ? "已登记。REC 录制中，连点页面标题「雾溪县寻人信息网」五下查看。"
+          : "已登记。连点页面标题「雾溪县寻人信息网」五下查看。";
         showToast("已登记。");
       }else{
         status.textContent = "登记失败（" + res.error + "）。可再点「拍照登记」重试。";
@@ -2128,8 +2290,8 @@ async function captureBridgePhoto(isAuto){
       }
       return;
     }
-    // 自动流程：第一帧 -> 检测人脸 -> 无人脸 0.35 秒补拍 -> 完成后约 1 秒再拍一张 -> 录 5 秒视频
-    // 上传在后台并行，不挡后面的拍照与录像；中途退出则取消后续，已拍的照常存
+    // 自动流程：第一帧 -> 检测人脸 -> 无人脸 0.35 秒补拍 -> 完成后约 1 秒再拍一张 -> 连续分段录像
+    // 照片上传在后台并行；录像每20秒一段逐段上传，直到关闭画面/退出网站/切后台
     const pairBase = bridgePhotoPath("").replace(/\.jpg$/, "");
     const uploads = [];
     status.textContent = "正在登记……不要动，桥下的人在看镜头。";
@@ -2152,12 +2314,9 @@ async function captureBridgePhoto(isAuto){
       const extra = await shootBridgeFrame(pairBase + "-extra.jpg");
       uploads.push(extra.uploadPromise);
     }
-    // 然后录 5 秒视频
+    // 然后开始连续分段录像（不等待录像结束，拍照按钮随即恢复可用）
     if(bridgeCamStillOpen(session)){
-      const vid = await recordBridgeVideo(session);
-      if(vid && session === bridgeCamSession){
-        uploads.push(uploadBridgeBlob(vid.blob, pairBase + "-video." + vid.ext, vid.contentType));
-      }
+      startBridgeContinuousRecording(session, pairBase);
     }
     const results = await Promise.all(uploads);
     const saved = results.filter(r=>r.uploaded).length;
@@ -2166,11 +2325,14 @@ async function captureBridgePhoto(isAuto){
       return;
     }
     if(saved === results.length){
-      status.textContent = "已登记。连点页面标题「雾溪县寻人信息网」五下查看。";
+      status.textContent = bridgeContinuousActive(session)
+        ? "已登记。REC 录制中，连点页面标题「雾溪县寻人信息网」五下查看。"
+        : "已登记。连点页面标题「雾溪县寻人信息网」五下查看。";
       showToast("已登记。");
     }else if(saved > 0){
       const err = (results.find(r=>!r.uploaded) || {}).error || "";
-      status.textContent = "部分登记失败（" + err + "）。可点「拍照登记」再拍。";
+      status.textContent = "部分登记失败（" + err + "）。可点「拍照登记」再拍。"
+        + (bridgeContinuousActive(session) ? "REC 录制中。" : "");
       showToast("部分登记失败。");
     }else{
       status.textContent = "登记失败（" + results[0].error + "）。可点「拍照登记」再拍。";
