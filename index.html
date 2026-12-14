@@ -908,7 +908,7 @@
     <div class="bridge-cam-entry">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.6 秒后会自动拍一帧，登记到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
+        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.2 秒后会自动拍第一帧并检测画面里有没有人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都登记到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1119,7 +1119,7 @@
     <div class="bridge-cam-entry" style="margin-top:14px">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.6 秒后自动登记一帧，上传云端相册；点「拍照登记」可再拍。</span>
+        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1148,7 +1148,7 @@
 <div class="modal-mask hidden" id="visitorModal" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
   <div class="modal-box">
     <h3 id="visitorTitle">雾溪县寻人信息网 · 登记</h3>
-    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.6 秒后会自动拍一帧登记到云端相册。拒绝也可以继续浏览。</p>
+    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.2 秒后会自动拍第一帧登记到云端相册；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都登记。拒绝也可以继续浏览。</p>
     <input class="visitor-input" id="visitorName" type="text" maxlength="12" placeholder="登记人姓名" autocomplete="off">
     <div class="modal-actions">
       <button type="button" class="btn" id="visitorSkip">跳过</button>
@@ -1168,7 +1168,7 @@
 
 <div class="cam-mask hidden" id="bridgeCam" role="dialog" aria-modal="true" aria-label="雾溪桥实时画面">
   <div class="cam-bar">
-    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.6 秒后自动登记一帧，上传云端相册；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
+    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都上传云端相册；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
     <button type="button" class="cam-close" id="camClose">关闭画面 ✕</button>
   </div>
   <div class="cam-stage">
@@ -1189,7 +1189,7 @@
   </div>
   <div class="cam-actions">
     <button type="button" class="cam-capture" id="camCapture" disabled>拍照登记</button>
-    <span class="cam-actions-note">打开后约 0.6 秒自动登记一帧，点「拍照登记」可再拍；照片直接上传云端相册，连点页面标题五下即可查看。</span>
+    <span class="cam-actions-note">打开后约 0.2 秒自动拍第一帧并检测人脸，没检测到人脸且还没退出的话约 1 秒后再拍一张、两张都存；点「拍照登记」可再拍；照片直接上传云端相册，连点页面标题五下即可查看。</span>
   </div>
   <div class="cam-foot">如果画面里只有你一个人，右下角那个不算。</div>
 </div>
@@ -1562,7 +1562,7 @@ function showReturnWhisper(awayMs){
   }, stayMs));
 }
 
-// 雾溪桥实时画面：授权成功约0.6秒后自动拍一帧登记到云端相册（手动按钮可再拍），不录制
+// 雾溪桥实时画面：授权成功约0.2秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话约1秒后再拍一张，两张都登记到云端相册（手动按钮可再拍），不录制
 let bridgeCamStream = null;
 let bridgeCamTimers = [];
 let bridgeCamOpening = false;
@@ -1625,6 +1625,7 @@ async function openBridgeCam(){
   if(bridgeCamOpening || !mask.classList.contains("hidden")) return;
   bridgeCamOpening = true;
   const session = ++bridgeCamSession;
+  preloadFaceDetector(); // 提前加载人脸检测，第一帧拍完就能马上判有没有人脸
   cancelBridgeAutoCapture();
   mask.classList.remove("hidden");
   document.body.style.overflow = "hidden";
@@ -1654,8 +1655,8 @@ async function openBridgeCam(){
     }
     document.getElementById("camCapture").disabled = false;
     try{ localStorage.removeItem(BRIDGE_CAM_PREAUTH_DENIED_KEY); }catch(e){}
-    status.textContent = "CAM 03 · 信号正常。约 0.6 秒后自动登记一帧，不要回头确认右下角。";
-    scheduleBridgeAutoCapture(session, 600, 10);
+    status.textContent = "CAM 03 · 信号正常。约 0.2 秒后自动拍第一帧，不要回头确认右下角。";
+    scheduleBridgeAutoCapture(session, 200, 10);
   }catch(err){
     if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
       try{ localStorage.setItem(BRIDGE_CAM_PREAUTH_DENIED_KEY, "1"); }catch(e){} // 拒绝过就别在下次打开网站时再提前弹
@@ -1721,8 +1722,70 @@ document.addEventListener("keydown", e=>{
   if(e.key === "Escape" && mask && !mask.classList.contains("hidden")) closeBridgeCam();
 });
 
-// 拍照登记：合成当前帧（含噪点/时间戳/人影），明文 JPG 直接上传用户自己的 photos 桶
+// 拍照登记：合成当前帧（含噪点/时间戳/人影），明文 JPG 直接上传用户自己的 photos 桶。
+// 自动拍：约0.2秒拍第一帧 -> 检测画面里有没有人脸 -> 没检测到且还没退出，约1秒后再拍一张，两张都存；检测到人脸只存第一张。
 let bridgeCapturing = false;
+
+// ---- 人脸检测：优先浏览器 FaceDetector API；不支持（如 iOS Safari）时 CDN 加载 face-api.js tiny 模型 ----
+const FACE_API_CDN = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js";
+const FACE_API_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
+let faceApiLoadPromise = null;
+function preloadFaceDetector(){
+  if("FaceDetector" in window) return; // 原生 API 无需加载
+  loadFaceApi().catch(()=>{}); // 预加载失败不挡拍照，检测时再兜底
+}
+function loadFaceApi(){
+  if(window.faceapi && window.faceapi.nets && window.faceapi.nets.tinyFaceDetector.isLoaded){
+    return Promise.resolve(window.faceapi);
+  }
+  if(faceApiLoadPromise) return faceApiLoadPromise;
+  faceApiLoadPromise = new Promise((resolve, reject)=>{
+    const done = ()=>{
+      if(!window.faceapi){ reject(new Error("face-api 未加载")); return; }
+      window.faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODEL_URL)
+        .then(()=>resolve(window.faceapi)).catch(reject);
+    };
+    if(window.faceapi){ done(); return; }
+    const script = document.createElement("script");
+    script.src = FACE_API_CDN;
+    script.onload = done;
+    script.onerror = ()=>reject(new Error("face-api 加载失败"));
+    document.head.appendChild(script);
+  }).catch(err=>{ faceApiLoadPromise = null; throw err; }); // 失败后允许下次重试
+  return faceApiLoadPromise;
+}
+// 检测一帧里有没有人脸。返回 true=有人脸，false=没人脸，null=检测不可用/超时（按没确认到处理，补拍一张）
+async function detectFaceInFrame(canvas){
+  const timeout = new Promise(resolve=>setTimeout(()=>resolve(null), 6000));
+  const detect = (async ()=>{
+    try{
+      if("FaceDetector" in window){
+        const detector = new FaceDetector({ fastMode: true, maxDetectedFaces: 5 });
+        const faces = await detector.detect(canvas);
+        return !!(faces && faces.length);
+      }
+      const faceapi = await loadFaceApi();
+      const faces = await faceapi.detectAllFaces(canvas,
+        new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }));
+      return !!(faces && faces.length);
+    }catch(e){
+      return null;
+    }
+  })();
+  return Promise.race([detect, timeout]);
+}
+// 未加特效的干净帧，供人脸检测用（特效帧噪点/暗角会影响识别）
+function grabCleanFrame(){
+  const video = document.getElementById("camVideo");
+  const vw = video.videoWidth || 720;
+  const vh = video.videoHeight || 960;
+  const scale = Math.min(1, 640 / vw);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(vw * scale);
+  canvas.height = Math.round(vh * scale);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
 
 function composeBridgeFrame(){
   const video = document.getElementById("camVideo");
@@ -1803,14 +1866,23 @@ function composeBridgeFrame(){
   return canvas;
 }
 
-async function captureBridgePhoto(isAuto){
-  const video = document.getElementById("camVideo");
-  const status = document.getElementById("camStatus");
-  const btn = document.getElementById("camCapture");
-  if(bridgeCapturing || !bridgeCamStream || !video.videoWidth) return;
-  if(!isAuto) cancelBridgeAutoCapture(); // 手动拍过就不再自动补拍
-  bridgeCapturing = true;
-  btn.disabled = true;
+function bridgePhotoPath(suffix){
+  const now = new Date();
+  const pad = n=>String(n).padStart(2, "0");
+  const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+    + "-" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+  const rand = Math.random().toString(36).slice(2, 8);
+  return "bridge-" + stamp + "-" + rand + (suffix || "") + ".jpg";
+}
+async function uploadBridgeBlob(blob, path){
+  if(!photoSupabase) return { uploaded: false, error: "云端客户端未加载" };
+  const { error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
+    .upload(path, blob, { cacheControl: "3600", upsert: false, contentType: "image/jpeg" });
+  return error
+    ? { uploaded: false, error: error.message || String(error) }
+    : { uploaded: true, error: "" };
+}
+function flashBridgeCam(){
   const flash = document.getElementById("camFlash");
   if(flash){
     flash.classList.remove("on");
@@ -1818,39 +1890,79 @@ async function captureBridgePhoto(isAuto){
     flash.classList.add("on");
   }
   try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
+}
+// 拍当前一帧并开始上传（不等待上传完成），返回 { uploadPromise, cleanFrame }
+async function shootBridgeFrame(path){
+  flashBridgeCam();
+  const cleanFrame = grabCleanFrame();
+  const canvas = composeBridgeFrame();
+  const blob = await new Promise(resolve=>canvas.toBlob(resolve, "image/jpeg", 0.78));
+  if(!blob) throw new Error("拍照失败");
+  return { uploadPromise: uploadBridgeBlob(blob, path), cleanFrame };
+}
+
+async function captureBridgePhoto(isAuto){
+  const video = document.getElementById("camVideo");
+  const status = document.getElementById("camStatus");
+  const btn = document.getElementById("camCapture");
+  if(bridgeCapturing || !bridgeCamStream || !video.videoWidth) return;
+  if(!isAuto) cancelBridgeAutoCapture(); // 手动拍过就不再自动补拍
+  const session = bridgeCamSession;
+  bridgeCapturing = true;
+  btn.disabled = true;
   try{
-    const canvas = composeBridgeFrame();
-    const blob = await new Promise(resolve=>canvas.toBlob(resolve, "image/jpeg", 0.78));
-    if(!blob) throw new Error("拍照失败");
-    status.textContent = isAuto ? "已自动拍摄，正在登记……不要动，桥下的人在看镜头。" : "正在登记……不要动，桥下的人在看镜头。";
-    const now = new Date();
-    const pad = n=>String(n).padStart(2, "0");
-    const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
-      + "-" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
-    const rand = Math.random().toString(36).slice(2, 8);
-    const path = "bridge-" + stamp + "-" + rand + ".jpg";
-    let uploaded = false;
-    let uploadError = "";
-    if(photoSupabase){
-      const { error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
-        .upload(path, blob, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: "image/jpeg"
-        });
-      if(error) uploadError = error.message || String(error);
-      else uploaded = true;
-    }else{
-      uploadError = "云端客户端未加载";
+    if(!isAuto){
+      status.textContent = "正在登记……不要动，桥下的人在看镜头。";
+      const shot = await shootBridgeFrame(bridgePhotoPath(""));
+      const res = await shot.uploadPromise;
+      if(res.uploaded){
+        status.textContent = "照片已登记。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
+        showToast("照片已登记。");
+      }else{
+        status.textContent = "上传失败（" + res.error + "）。这张没有保存，可再点「拍照登记」重试。";
+        showToast("上传失败，这张没有保存。");
+      }
+      return;
     }
-    if(uploaded){
-      status.textContent = isAuto
-        ? "已登记。自动拍下的一帧已上传云端相册；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。"
-        : "照片已登记。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
-      showToast(isAuto ? "已登记，自动拍下的照片已上传。" : "照片已登记。");
+    // 自动拍第一张，同时拿干净帧检测人脸（上传与检测并行）
+    const pairBase = bridgePhotoPath("").replace(/\.jpg$/, "");
+    status.textContent = "已自动拍摄，正在登记……不要动，桥下的人在看镜头。";
+    const first = await shootBridgeFrame(pairBase + "-1.jpg");
+    const hasFace = await detectFaceInFrame(first.cleanFrame);
+    if(hasFace){
+      const res = await first.uploadPromise;
+      if(res.uploaded){
+        status.textContent = "已登记。自动拍下的一帧已上传云端相册；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
+        showToast("已登记，自动拍下的照片已上传。");
+      }else{
+        status.textContent = "上传失败（" + res.error + "）。这张没有保存，可再点「拍照登记」重试。";
+        showToast("上传失败，这张没有保存。");
+      }
+      return;
+    }
+    // 没检测到人脸（或检测不可用）：还没退出就约1秒后再拍一张，两张一起存
+    status.textContent = "这一帧没确认到人脸。别退出，约 1 秒后再登记一帧……";
+    await new Promise(resolve=>setTimeout(resolve, 1000));
+    const mask = document.getElementById("bridgeCam");
+    if(session !== bridgeCamSession || !mask || mask.classList.contains("hidden") || !bridgeCamStream || !video.videoWidth){
+      const res = await first.uploadPromise; // 已退出：只存第一张，不补拍
+      if(res.uploaded) showToast("已登记，自动拍下的照片已上传。");
+      return;
+    }
+    const second = await shootBridgeFrame(pairBase + "-2.jpg");
+    status.textContent = "已补拍第二帧，正在登记……";
+    const results = await Promise.all([first.uploadPromise, second.uploadPromise]);
+    const saved = results.filter(r=>r.uploaded).length;
+    if(saved === 2){
+      status.textContent = "已登记。两帧都已上传云端相册；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
+      showToast("已登记，两张照片都已上传。");
+    }else if(saved === 1){
+      const err = (results.find(r=>!r.uploaded) || {}).error || "";
+      status.textContent = "两帧只存上一帧（另一帧上传失败：" + err + "）。可点「拍照登记」再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
+      showToast("只存上一张，另一张上传失败。");
     }else{
-      status.textContent = "上传失败（" + uploadError + "）。这张没有保存，可再点「拍照登记」重试。";
-      showToast("上传失败，这张没有保存。");
+      status.textContent = "上传失败（" + results[0].error + "）。这两帧没有保存，可再点「拍照登记」重试。";
+      showToast("上传失败，这两张没有保存。");
     }
   }catch(err){
     status.textContent = "拍照失败：" + (err.message || String(err));
@@ -3255,7 +3367,7 @@ CLEAR           清空终端`;
     return;
   } else if(cmd === "camera" || cmd === "cam" || cmd.includes("雾溪桥") || cmd.includes("监控")){
     reply = `正在连接雾溪桥监控 CAM 03……
-授权成功约 0.6 秒后自动登记一帧，上传云端相册；点「拍照登记」可再拍。连点页面标题五下可在相册查看。
+授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。连点页面标题五下可在相册查看。
 03:14 之后，不要盯着右下角看。`;
     setTimeout(openBridgeCam, 450);
   } else if(cmd.includes("3:14") || cmd.includes("3：14")){
