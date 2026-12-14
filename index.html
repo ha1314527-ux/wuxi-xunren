@@ -228,6 +228,15 @@
   .modal-box p{margin:0 0 16px;line-height:1.7;font-size:14px;white-space:pre-wrap;word-break:break-word}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
   .modal-actions .danger{border-color:#8a2424;color:#8a2424}
+  .visitor-input{
+    width:100%;padding:9px 10px;border:1px solid #77705a;background:#fffdf5;
+    font-family:inherit;font-size:15px;margin:0 0 14px;
+  }
+  .status.visitor-returning{animation:visitorBlink 1.05s steps(1,end) infinite}
+  @keyframes visitorBlink{0%,55%{opacity:1}56%,100%{opacity:.25}}
+  @media (prefers-reduced-motion: reduce){
+    .status.visitor-returning{animation:none}
+  }
   /* 手机端：模拟 2008 年窄屏旧网页 */
   @media(max-width:640px){
     body{
@@ -783,6 +792,18 @@
   </div>
 </div>
 
+<div class="modal-mask hidden" id="visitorModal" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
+  <div class="modal-box">
+    <h3 id="visitorTitle">雾溪县寻人信息网 · 登记</h3>
+    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。</p>
+    <input class="visitor-input" id="visitorName" type="text" maxlength="12" placeholder="登记人姓名" autocomplete="off">
+    <div class="modal-actions">
+      <button type="button" class="btn" id="visitorSkip">跳过</button>
+      <button type="button" class="btn" id="visitorOk">登记</button>
+    </div>
+  </div>
+</div>
+
 <div class="lb-mask hidden" id="photoLightbox" role="dialog" aria-modal="true" aria-label="主角团照片放大查看">
   <div class="lb-bar">
     <span class="lb-title" id="lbTitle"></span>
@@ -962,6 +983,9 @@ document.getElementById("nav").addEventListener("click", e=>{
 });
 
 function statusBadge(p){
+  if(p.source === "visitor"){
+    return `<span class="status returning visitor-returning">正在回来</span>`;
+  }
   if(p.name === "林晓东"){
     return `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>`;
   }
@@ -970,8 +994,101 @@ function statusBadge(p){
 
 function getAllDisplayPeople(){
   const cloudPeople = cloudUploads.map(uploadToPerson);
-  return [...people, ...cloudPeople];
+  const visitor = getVisitorPerson();
+  return visitor ? [...people, ...cloudPeople, visitor] : [...people, ...cloudPeople];
 }
+
+// 本机访客登记：只存 localStorage，不写入云端数据库
+const VISITOR_KEY = "wuxi_visitor";
+const VISITOR_ASKED_KEY = "wuxi_visitor_asked";
+
+function getVisitorPerson(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(VISITOR_KEY) || "null");
+    if(!saved || !saved.name) return null;
+    return {
+      id: "WX-000",
+      source: "visitor",
+      name: saved.name,
+      gender: "不详",
+      birth: "不详",
+      missing: saved.date || "未填写",
+      place: "雾溪一带",
+      contact_name: "",
+      contact_phone: "",
+      status: "正在回来",
+      statusClass: "returning",
+      desc: "雾溪寻人启事登记人员，状态为“正在回来”。登记人一栏，填的是你自己的名字。",
+      clue: "不要回复自己的留言。如果你在名单里看到自己，说明你已经回来了一半。",
+      image_url: "",
+      file_names: [],
+      locked: false
+    };
+  }catch(e){ return null; }
+}
+
+function closeVisitorModal(){
+  document.getElementById("visitorModal").classList.add("hidden");
+  try{ localStorage.setItem(VISITOR_ASKED_KEY, "1"); }catch(e){}
+}
+
+function submitVisitorName(){
+  const name = document.getElementById("visitorName").value.trim().slice(0, 12);
+  if(!name){ closeVisitorModal(); return; }
+  const now = new Date();
+  const date = (now.getMonth() + 1) + "月" + now.getDate() + "日";
+  try{ localStorage.setItem(VISITOR_KEY, JSON.stringify({ name, date })); }catch(e){}
+  closeVisitorModal();
+  renderHomeList();
+  renderNoticeBoard();
+  showToast("登记完成。");
+}
+
+function initVisitorRegistration(){
+  let asked = false;
+  try{ asked = !!localStorage.getItem(VISITOR_ASKED_KEY) || !!localStorage.getItem(VISITOR_KEY); }catch(e){}
+  if(asked) return;
+  setTimeout(()=>{
+    const modal = document.getElementById("visitorModal");
+    modal.classList.remove("hidden");
+    document.getElementById("visitorName").focus();
+  }, 600);
+}
+
+document.getElementById("visitorOk").addEventListener("click", submitVisitorName);
+document.getElementById("visitorSkip").addEventListener("click", closeVisitorModal);
+document.getElementById("visitorName").addEventListener("keydown", e=>{
+  if(e.key === "Enter") submitVisitorName();
+});
+document.getElementById("visitorModal").addEventListener("click", e=>{
+  if(e.target.id === "visitorModal") closeVisitorModal();
+});
+document.addEventListener("keydown", e=>{
+  const modal = document.getElementById("visitorModal");
+  if(e.key === "Escape" && modal && !modal.classList.contains("hidden")) closeVisitorModal();
+});
+
+// 离开标签页低语：隐藏时标题轮换，回来恢复
+(function initTitleWhisper(){
+  const originalTitle = document.title;
+  const whispers = ["你去哪了", "回来", "03:14", "不要关掉我"];
+  let timer = null;
+  let index = 0;
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.hidden){
+      index = 0;
+      document.title = whispers[index];
+      timer = setInterval(()=>{
+        index = (index + 1) % whispers.length;
+        document.title = whispers[index];
+      }, 1600);
+    }else{
+      if(timer) clearInterval(timer);
+      timer = null;
+      document.title = originalTitle;
+    }
+  });
+})();
 
 function uploadToPerson(r){
   const status = r.status || "待审核";
@@ -1059,7 +1176,7 @@ function renderNoticeBoard(){
       <div class="paper-row"><b>登记地点：</b>${escapeHtml(p.place)}</div>
       ${(p.contact_name || p.contact_phone) ? `<div class="paper-row"><b>联系人：</b>${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ <b>联系电话：</b>${escapeHtml(p.contact_phone)}` : ""}</div>` : ""}
       <div class="paper-row"><b>档案编号：</b>${escapeHtml(p.id)}</div>
-      <div class="paper-status">状态：${p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${escapeHtml(p.status)}</span>`}</div>
+      <div class="paper-status">状态：${p.source === "visitor" ? `<span class="status returning visitor-returning">正在回来</span>` : p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${escapeHtml(p.status)}</span>`}</div>
       <span class="paper-link" onclick="openArchive('${p.id}')">查看完整档案</span>
     </article>
   `).join("") : `<div class="card">没有符合条件的寻人启事。</div>`;
@@ -2354,6 +2471,7 @@ function initVisitCounter(){
 }
 
 initVisitCounter();
+initVisitorRegistration();
 showRandomTip();
 renderHomeList();
 renderNoticeBoard();
