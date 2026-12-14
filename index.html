@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>雾溪县寻人信息网（虚构解谜演示）</title>
 <style>
-
   :root{
     --bg:#d8d2bd;
     --panel:#f4efdf;
@@ -86,6 +85,7 @@
     vertical-align:middle;white-space:nowrap;
   }
   .cloud-upload-row{background:#fff8df}
+  .cloud-contact{margin-top:3px;color:#6d6652;line-height:1.4}
   .cloud-notice-paper{border-color:#b39a55;background:#fffbed}
   .cloud-photo img{width:100%;height:100%;object-fit:cover;display:block;border:0}
   .status.glitch-status{
@@ -121,6 +121,37 @@
     float:right;margin:0 0 10px 14px;font-size:12px;text-align:center;overflow:hidden;
   }
   .photo img{filter:sepia(.16) contrast(1.05) saturate(.88);}
+  .team-photo{position:relative;cursor:zoom-in;}
+  .team-photo:hover{outline:2px solid #8a2424;outline-offset:1px;}
+  .team-photo:active{opacity:.82;}
+  .photo-zoom{position:absolute;left:0;right:0;bottom:0;background:rgba(24,18,8,.74);color:#f1e8cd;font-size:10px;line-height:1.5;text-align:center;padding:2px 0;letter-spacing:1px;pointer-events:none;}
+  /* 主角团照片放大灯箱 */
+  .lb-mask{position:fixed;inset:0;z-index:200;background:rgba(8,7,5,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));overflow-y:auto;}
+  .lb-mask.hidden{display:none}
+  .lb-bar{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e9e1c9;font-size:14px;margin-bottom:10px;}
+  .lb-title{flex:1;min-width:0;font-weight:bold;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lb-close{flex:none;background:#2a2417;color:#f3ead0;border:1px solid #8d856d;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;}
+  .lb-close:active{background:#3a3220;}
+  .lb-stage{position:relative;display:inline-block;line-height:0;max-width:94vw;max-height:72vh;}
+  .lb-img{display:block;max-width:94vw;max-height:72vh;width:auto;height:auto;border:1px solid #6b634c;box-shadow:0 12px 40px rgba(0,0,0,.65);}
+  /* 正脸放大：面部区域多重错位重影 + 上下颤抖（翻拍屏幕/信号抖动感），主图保持清晰 */
+  .lb-face{position:absolute;inset:0;pointer-events:none;overflow:hidden;-webkit-mask-image:radial-gradient(ellipse 33% 30% at 50% 43%,#000 55%,rgba(0,0,0,.55) 74%,transparent 100%);mask-image:radial-gradient(ellipse 33% 30% at 50% 43%,#000 55%,rgba(0,0,0,.55) 74%,transparent 100%);}
+  .lb-face .g{position:absolute;inset:0;background-image:var(--lb-src);background-size:100% 100%;background-position:center;background-repeat:no-repeat;will-change:transform;}
+  .lb-face .g1{opacity:.6;animation:lbShakeA .17s steps(2,end) infinite;}
+  .lb-face .g2{opacity:.5;animation:lbShakeB .23s steps(2,end) infinite;}
+  .lb-face .g3{opacity:.42;animation:lbShakeC .13s steps(2,end) infinite;}
+  @keyframes lbShakeA{0%{transform:translateY(-2.3%)}50%{transform:translateY(-3.2%)}100%{transform:translateY(-1.7%)}}
+  @keyframes lbShakeB{0%{transform:translateY(1.9%)}50%{transform:translateY(2.7%)}100%{transform:translateY(1.2%)}}
+  @keyframes lbShakeC{0%{transform:translateY(-0.5%)}50%{transform:translateY(0.9%)}100%{transform:translateY(-1.1%)}}
+  @media (prefers-reduced-motion:reduce){.lb-face .g{animation:none;}}
+  .lb-hint{margin-top:12px;color:#d8d0b6;font-size:12px;text-align:center;letter-spacing:1px;line-height:1.6;background:rgba(0,0,0,.55);padding:6px 14px;border-radius:6px;max-width:94vw;}
+  @media (max-width:640px){
+    .lb-bar{flex-wrap:wrap;align-items:flex-start;gap:8px;margin-bottom:8px;}
+    .lb-title{white-space:normal;line-height:1.4;font-size:14px;}
+    .lb-close{padding:7px 12px;font-size:13px;}
+    .lb-stage,.lb-img{max-height:62vh;}
+    .lb-hint{margin-top:10px;font-size:12px;}
+  }
   .clear{clear:both}
   .forum-post{border-bottom:1px dotted #aaa184;padding:10px 0}
   .forum-post:last-child{border-bottom:none}
@@ -184,6 +215,19 @@
     background:#183321;color:#fff;padding:10px 16px;border:1px solid #0d1d13;
     display:none;z-index:99;max-width:90vw;
   }
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-mask.hidden{display:none}
+  .modal-box{
+    width:100%;max-width:420px;background:#fffdf5;border:2px solid #5a5138;
+    box-shadow:0 10px 28px rgba(0,0,0,.32);padding:18px;
+  }
+  .modal-box h3{margin:0 0 10px;font-size:17px;color:#2b2618}
+  .modal-box p{margin:0 0 16px;line-height:1.7;font-size:14px;white-space:pre-wrap;word-break:break-word}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+  .modal-actions .danger{border-color:#8a2424;color:#8a2424}
   /* 手机端：模拟 2008 年窄屏旧网页 */
   @media(max-width:640px){
     body{
@@ -396,6 +440,28 @@
     border:1px solid #8a2424;background:#fffdf5;color:#8a2424;padding:3px 9px;
     font-family:inherit;font-size:12px;cursor:pointer;
   }
+  .upload-status-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+  .status-btn{
+    border:1px solid #7c735c;background:#fffdf5;color:#4d4636;padding:3px 9px;
+    font-family:inherit;font-size:12px;cursor:pointer;
+  }
+  .status-btn.status-back{border-color:#2f6b3f;color:#2f6b3f}
+  .status-btn.status-missing{border-color:#8a2424;color:#8a2424}
+  .status-btn.status-returning{border-color:#8a6a1f;color:#8a6a1f}
+  .status-wait{font-size:12px;color:#8a6a1f}
+  .upload-wall-tools{margin:10px 0 12px;display:flex;flex-direction:column;gap:8px}
+  #uploadSearch{
+    width:100%;box-sizing:border-box;border:1px solid #9b9276;background:#fffdf5;
+    padding:8px 10px;font-family:inherit;font-size:13px;color:#222;
+  }
+  .up-filter-bar{display:flex;flex-wrap:wrap;gap:6px}
+  .up-filter-btn{
+    border:1px solid #77705a;background:#e4dcc2;padding:5px 11px;cursor:pointer;
+    font-family:inherit;font-size:12.5px;color:#222;
+  }
+  .up-filter-btn.active{background:#183321;color:#f4efdf;border-color:#0d1d13;font-weight:bold}
+  .upload-more-wrap{text-align:center;margin:6px 0 4px}
+  .upload-more-wrap .btn{width:100%;max-width:320px}
   .forum-thread-actions{margin-top:8px}
   .small-btn{padding:4px 10px;font-size:12px}
   .forum-floor-list{margin:10px 0 12px}
@@ -406,9 +472,42 @@
   .forum-floor-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#6d6652;margin-bottom:5px}
   .forum-floor-head .delete-btn{margin-left:auto}
   .forum-reply-form{margin-top:10px}
+  /* 乱码楼层：不是任何用户写下的回复 */
+  .forum-floor-omen{
+    margin-left:14px;background:#121a14;border:1px solid #2b4a34;border-left:3px solid #4d7a5a;
+    color:#c8d6c6;
+  }
+  .forum-floor-omen .forum-floor-head{color:#8fa894}
+  .forum-floor-omen .forum-floor-head b{color:#a9c9af}
+  .forum-floor-omen .record-desc{
+    font-family:"Courier New","SimSun","宋体","Noto Serif CJK SC",serif;font-size:12.5px;line-height:1.7;
+    color:#b9ccb8;text-shadow:0 0 6px rgba(120,200,140,.18);white-space:pre-wrap;
+  }
+  .forum-floor-omen .delete-btn{border-color:#4d7a5a;color:#a9c9af;background:#1b2a1f}
+  .floor-omen-tag{
+    display:inline-block;padding:0 5px;border:1px solid #4d7a5a;color:#a9c9af;
+    font-size:11px;letter-spacing:1px;
+  }
+  /* 乱码楼层的闪屏过渡与乱码态 */
+  .forum-floor-omen.omen-glitching{
+    border-left-color:#7fe0a0;
+    box-shadow:inset 0 0 22px rgba(110,240,150,.10);
+    animation:omen-flash .28s linear 5;
+  }
+  .forum-floor-omen.omen-glitching .record-desc{
+    color:#d8ffe2;letter-spacing:1px;
+    text-shadow:0 0 9px rgba(120,255,160,.35);
+  }
+  @keyframes omen-flash{
+    0%{opacity:1;transform:none}
+    35%{opacity:.5;transform:translateX(-1px)}
+    55%{opacity:1;transform:translateX(1px)}
+    100%{opacity:1;transform:none}
+  }
   @media (max-width:640px){
     .forum-floor{margin-left:6px;padding:7px 8px}
     .forum-floor-head .delete-btn{margin-left:0}
+    .forum-floor-omen{margin-left:6px}
   }
 
   @media (max-width:640px){
@@ -418,7 +517,6 @@
     th,td{padding:5px 4px;word-break:break-all}
     .wrap{padding-left:8px;padding-right:8px}
   }
-
 </style>
 </head>
 <body>
@@ -473,7 +571,7 @@
       <tbody id="homeTable"></tbody>
     </table>
 
-    <p class="small" style="margin-top:12px">
+    <p id="homeTip" class="small" style="margin-top:12px">
       提示：固定虚构寻人档案 39 份；资料上传模块提交的云端新增登记会同步显示在本页和寻人启事公告板。可在「档案检索」或「隐藏线索」终端中输入姓名查询。
     </p>
   </section>
@@ -516,7 +614,7 @@
   <!-- 论坛 -->
   <section class="panel hidden" id="page-forum">
     <h2>雾溪吧 · 公共论坛</h2>
-    <div class="notice">这里是云端公共论坛：发帖后其他设备可见；点开帖子可以按一楼、二楼、三楼回复。请勿填写真实姓名、电话、住址等敏感信息。</div>
+    <div class="notice">这里是云端公共论坛：发帖后其他设备可见；点开帖子可以按一楼、二楼、三楼回复。请勿填写真实姓名、电话、住址等敏感信息。有些帖子的楼层不是任何人写的。</div>
 
     <div class="form-row">
       <label>发帖昵称</label>
@@ -556,7 +654,7 @@
   <section class="panel hidden" id="page-upload">
     <h2>个人资料登记 / 共享上传</h2>
     <div class="notice">
-      本模块仅用于虚构网页演示。提交后资料会写入云端公共资料墙，其他打开本网页的人可以看到；图片会上传到公开存储桶。请勿上传真实身份证、手机号、住址等敏感信息。附件目前只记录文件名、大小和类型，不会上传附件本体。
+      本模块仅用于虚构网页演示。提交后资料会写入云端公共资料墙，其他打开本网页的人可以看到；图片会上传到公开存储桶。联系人、联系电话也会随资料公开显示，请勿填写真实手机号、身份证、住址等敏感信息，建议使用虚构联系方式。附件目前只记录文件名、大小和类型，不会上传附件本体。
     </div>
 
     <div class="form-row">
@@ -572,15 +670,19 @@
       <input id="upPlace" maxlength="40" placeholder="例如：雾溪一带 / 晒谷场">
     </div>
     <div class="form-row">
-      <label>当前状态</label>
-      <select id="upStatus">
+      <label>联系人 <span class="small">（可选，公共资料墙可见）</span></label>
+      <input id="upContactName" maxlength="24" placeholder="例如：表弟 / 雾溪访客">
+    </div>
+    <div class="form-row">
+      <label>联系电话 <span class="small">（可选，建议填写虚构号码）</span></label>
+      <input id="upContactPhone" maxlength="20" inputmode="tel" placeholder="例如：138-0000-0000">
+    </div>
+    <div class="form-row">
+      <label>当前状态 <span class="small">（提交后自动流转）</span></label>
+      <select id="upStatus" disabled>
         <option value="待审核" selected>待审核</option>
-        <option value="待核实">待核实</option>
-        <option value="失踪">失踪</option>
-        <option value="正在回来">正在回来</option>
-        <option value="已回来">已回来</option>
-        <option value="资料补充">资料补充</option>
       </select>
+      <p class="small" style="margin:6px 0 0">新资料固定为“待审核”；由云端数据库定时任务（pg_cron）在约 10 秒后自动转为“正在回来”，需按配置说明开启；之后可在资料墙手动标记为“已回来”或“失踪”。</p>
     </div>
     <div class="form-row">
       <label>资料说明</label>
@@ -602,7 +704,18 @@
 
     <h3 style="margin-top:20px">云端公共资料墙</h3>
     <p class="small" id="uploadCount">正在连接云端资料墙……每条云端资料可在卡片右侧选择删除。</p>
+    <div class="upload-wall-tools">
+      <input id="uploadSearch" type="text" placeholder="搜索姓名 / 地点 / 联系人 / 电话 / 说明" oninput="onUploadSearchInput()">
+      <div class="up-filter-bar" id="uploadFilterBar">
+        <button type="button" class="up-filter-btn active" data-upfilter="all" onclick="setUploadStatusFilter('all')">全部</button>
+        <button type="button" class="up-filter-btn" data-upfilter="pending" onclick="setUploadStatusFilter('pending')">待审核</button>
+        <button type="button" class="up-filter-btn" data-upfilter="returning" onclick="setUploadStatusFilter('returning')">正在回来</button>
+        <button type="button" class="up-filter-btn" data-upfilter="back" onclick="setUploadStatusFilter('back')">已回来</button>
+        <button type="button" class="up-filter-btn" data-upfilter="missing" onclick="setUploadStatusFilter('missing')">失踪</button>
+      </div>
+    </div>
     <div id="uploadList"></div>
+    <div id="uploadMoreWrap" class="upload-more-wrap hidden"><button type="button" class="btn" id="uploadMoreBtn" onclick="loadMoreUploads()">加载更多</button></div>
 
     <h3 style="margin-top:20px">本机离线记录</h3>
     <p class="small">以下记录只保存在当前浏览器，用于云端连接失败时查看；不会同步给其他设备。</p>
@@ -659,33 +772,28 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="modal-mask hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-box">
+    <h3 id="confirmTitle">请确认</h3>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="confirmCancel">取消</button>
+      <button type="button" class="btn danger" id="confirmOk">确定删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="lb-mask hidden" id="photoLightbox" role="dialog" aria-modal="true" aria-label="主角团照片放大查看">
+  <div class="lb-bar">
+    <span class="lb-title" id="lbTitle"></span>
+    <button type="button" class="lb-close" id="lbClose">关闭 ✕</button>
+  </div>
+  <div class="lb-stage" id="lbStage"></div>
+  <div class="lb-hint" id="lbHint">点击照片或空白处退出</div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-// 沙盒 iframe 内原生 confirm 不可用时，用页内确认框代替（下载到本地打开则用原生 confirm）。
-let wuxiApprovedMsg = null;
-function wuxiConfirm(msg){
-  if(wuxiApprovedMsg === msg){ wuxiApprovedMsg = null; return true; }
-  let box = document.getElementById("wuxiConfirmBox");
-  if(!box){
-    box = document.createElement("div");
-    box.id = "wuxiConfirmBox";
-    box.style.cssText = "position:fixed;inset:0;background:rgba(20,24,20,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px";
-    box.innerHTML = '<div style="background:#f4efdf;border:2px solid #245c35;max-width:340px;width:100%;padding:18px;font-family:SimSun,serif;color:#1d241f">' +
-      '<p id="wuxiConfirmText" style="white-space:pre-line;margin:0 0 14px;line-height:1.6"></p>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end">' +
-      '<button id="wuxiConfirmNo" style="min-height:40px;padding:6px 16px;cursor:pointer">取消</button>' +
-      '<button id="wuxiConfirmYes" style="min-height:40px;padding:6px 16px;cursor:pointer;background:#8a2424;color:#fff;border:1px solid #8a2424">确定删除</button></div>' +
-      '<p style="margin:10px 0 0;font-size:12px;color:#5d665d">点「确定删除」后，再点一次原来的删除按钮即可完成。</p></div>';
-    document.body.appendChild(box);
-    box.querySelector("#wuxiConfirmNo").onclick = function(){ box.style.display="none"; wuxiApprovedMsg=null; };
-    box.querySelector("#wuxiConfirmYes").onclick = function(){ wuxiApprovedMsg = box.dataset.msg; box.style.display="none"; if(window.showToast) showToast("已确认，请再点一次删除按钮。"); };
-  }
-  box.dataset.msg = msg;
-  box.querySelector("#wuxiConfirmText").textContent = msg;
-  box.style.display = "flex";
-  return false;
-}
-
 const SUPABASE_URL = "https://dxktfoptrkdkyrcilpsj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_njhTnPcw3oXHPY3WD4IeAg_r4VechQj";
 const SUPABASE_BUCKET = "wuxi-images";
@@ -779,7 +887,7 @@ const team = [
     clue:"异常点：QQ 资料警示语为“不要问他们在哪”；未上名单，但仍有账号活动记录；“没有接触过雾”的说法来源单一。"
   },
   {
-    id:"TEAM-06", name:"苏雨", alias:"小雨", role:"关键交叉人员 / 名单登记人员",
+    id:"TEAM-06", name:"苏雨", faceBlur:false, alias:"小雨", role:"关键交叉人员 / 名单登记人员",
     birth:"资料待补", photo:"data:image/jpeg;base64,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", warning:"资料待补",
     status:"已回来", statusClass:"back",
     filed:"2008-11-14 22:41", source:"寻人名单 WX-025；雾溪吧乱码帖；晒谷场背影线索；雾中背影截图",
@@ -842,7 +950,9 @@ function showPage(page){
   if(page==="home") renderHomeList();
   if(page==="notice") renderNoticeBoard();
   if(page==="forum"){ renderForum(); loadForumPosts(); }
-  if(page==="upload"){ renderLocalUploads(); loadCloudUploads(); }
+  else { clearOmenTimers(); }
+  if(page==="upload"){ renderLocalUploads(); loadCloudUploads(); startUploadPolling(); }
+  else { stopUploadPolling(); }
   if(page==="guestbook"){ renderLocalGuestbook(); loadCloudGuestbook(); }
 }
 
@@ -877,6 +987,8 @@ function uploadToPerson(r){
     birth: "资料待补",
     missing: r.missing_date || "未填写",
     place: r.place || "未填写",
+    contact_name: r.contact_name || "",
+    contact_phone: r.contact_phone || "",
     status,
     statusClass,
     desc: r.description || "（未填写文字说明）",
@@ -901,18 +1013,18 @@ function renderHomeList(keyword){
   const tbody = document.getElementById("homeTable");
   const list = getAllDisplayPeople().filter(p=>{
     if(!k) return true;
-    return [p.name,p.place,p.status,p.id,p.desc,p.clue].join(" ").toLowerCase().includes(k);
+    return [p.name,p.place,p.status,p.id,p.desc,p.clue,p.contact_name,p.contact_phone].join(" ").toLowerCase().includes(k);
   });
   tbody.innerHTML = list.length ? list.map(p=>`
     <tr${p.source === "cloud-upload" ? ' class="cloud-upload-row"' : ""}>
-      <td><a onclick="openArchive('${p.id}')">${escapeHtml(p.name)}</a>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}</td>
+      <td><a onclick="openArchive('${p.id}')">${escapeHtml(p.name)}</a>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}${(p.contact_name || p.contact_phone) ? `<div class="small cloud-contact">联系人：${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ 电话：${escapeHtml(p.contact_phone)}` : ""}</div>` : ""}</td>
       <td>${escapeHtml(p.missing)}</td>
       <td>${escapeHtml(p.place)}</td>
       <td>${statusBadge(p)}</td>
       <td><a onclick="openArchive('${p.id}')">查看档案</a></td>
     </tr>
   `).join("") : `<tr><td colspan="5">没有找到匹配档案。</td></tr>`;
-  const homeTip = document.querySelector("#page-home .small");
+  const homeTip = document.getElementById("homeTip");
   if(homeTip){
     homeTip.textContent = `提示：固定虚构寻人档案 ${people.length} 份；云端资料墙已同步 ${cloudUploads.length} 条新增登记，首页合计显示 ${getAllDisplayPeople().length} 条。可在「档案检索」或「隐藏线索」终端中输入姓名查询。`;
   }
@@ -935,7 +1047,7 @@ function renderNoticeBoard(){
   const count = document.getElementById("noticeCount");
   const list = getAllDisplayPeople().filter(p=>{
     const matchFilter = noticeFilter === "all" || p.statusClass === noticeFilter;
-    const matchKeyword = !keyword || [p.name,p.missing,p.status,p.id,p.place,p.desc,p.clue].join(" ").toLowerCase().includes(keyword);
+    const matchKeyword = !keyword || [p.name,p.missing,p.status,p.id,p.place,p.desc,p.clue,p.contact_name,p.contact_phone].join(" ").toLowerCase().includes(keyword);
     return matchFilter && matchKeyword;
   });
 
@@ -945,6 +1057,7 @@ function renderNoticeBoard(){
       <div class="paper-row"><b>姓名：</b>${escapeHtml(p.name)}</div>
       <div class="paper-row"><b>登记日期：</b>${escapeHtml(p.missing)}</div>
       <div class="paper-row"><b>登记地点：</b>${escapeHtml(p.place)}</div>
+      ${(p.contact_name || p.contact_phone) ? `<div class="paper-row"><b>联系人：</b>${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ <b>联系电话：</b>${escapeHtml(p.contact_phone)}` : ""}</div>` : ""}
       <div class="paper-row"><b>档案编号：</b>${escapeHtml(p.id)}</div>
       <div class="paper-status">状态：${p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${escapeHtml(p.status)}</span>`}</div>
       <span class="paper-link" onclick="openArchive('${p.id}')">查看完整档案</span>
@@ -977,7 +1090,7 @@ function renderTeamList(keyword=""){
   });
   box.innerHTML = list.length ? list.map(p=>`
     <div class="card team-file">
-      <div class="photo">${p.photo ? `<img src="${p.photo}" alt="${p.name}证件照" style="width:100%;height:100%;object-fit:cover;display:block;border:0">` : `雾溪调查团<br>档案占位`}</div>
+      <div class="photo team-photo" data-team-id="${p.id}" role="button" tabindex="0" aria-label="点击放大查看${p.name}照片">${p.photo ? `<img src="${p.photo}" alt="${p.name}证件照" style="width:100%;height:100%;object-fit:cover;display:block;border:0">` : `雾溪调查团<br>档案占位`}<span class="photo-zoom">点击放大</span></div>
       <h3>${p.name} <span class="small">${p.id}</span></h3>
       <div class="meta">称呼：${p.alias} ｜ 身份：${p.role} ｜ 状态：${p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${p.status}</span>`}</div>
       <div class="team-grid">
@@ -994,6 +1107,48 @@ function renderTeamList(keyword=""){
   `).join("") : `<div class="card"><h3>未找到角色</h3><p>试试：晓东、凯哥、大神、润康、守一、小雨。</p></div>`;
   startGlitchStatus();
 }
+
+function openTeamPhoto(id){
+  const p = team.find(x=>x.id===id);
+  if(!p || !p.photo) return;
+  const mask = document.getElementById("photoLightbox");
+  const stage = document.getElementById("lbStage");
+  const hint = document.getElementById("lbHint");
+  document.getElementById("lbTitle").textContent = `${p.name} · ${p.id}${p.alias ? "（"+p.alias+"）" : ""}`;
+  const needBlur = p.faceBlur !== false;
+  const ghost = needBlur
+    ? `<div class="lb-face" aria-hidden="true" style="--lb-src:url('${p.photo}')"><span class="g g1"></span><span class="g g2"></span><span class="g g3"></span></div>`
+    : "";
+  stage.innerHTML = `<img class="lb-img" src="${p.photo}" alt="${p.name}照片">` + ghost;
+  hint.textContent = needBlur ? "面部影像抖动 · 再次点击照片或空白处退出" : "点击照片或空白处退出";
+  mask.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function closeTeamPhoto(){
+  const mask = document.getElementById("photoLightbox");
+  mask.classList.add("hidden");
+  document.getElementById("lbStage").innerHTML = "";
+  document.body.style.overflow = "";
+}
+document.getElementById("teamList").addEventListener("click", e=>{
+  const ph = e.target.closest(".team-photo");
+  if(ph && ph.dataset.teamId) openTeamPhoto(ph.dataset.teamId);
+});
+document.getElementById("teamList").addEventListener("keydown", e=>{
+  if((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("team-photo")){
+    e.preventDefault();
+    openTeamPhoto(e.target.dataset.teamId);
+  }
+});
+document.getElementById("photoLightbox").addEventListener("click", e=>{
+  if(e.target.closest(".lb-bar")) return;
+  closeTeamPhoto();
+});
+document.getElementById("lbClose").addEventListener("click", closeTeamPhoto);
+document.addEventListener("keydown", e=>{
+  const lb = document.getElementById("photoLightbox");
+  if(e.key === "Escape" && lb && !lb.classList.contains("hidden")) closeTeamPhoto();
+});
 
 function renderForum(){
   const box = document.getElementById("forumList");
@@ -1071,6 +1226,7 @@ function renderForumCloudPosts(){
   const box = document.getElementById("forumCloudList");
   const count = document.getElementById("forumCount");
   if(!box) return;
+  clearOmenTimers();
   const replyTotal = forumPosts.reduce((sum,p)=>sum+(p.replies ? p.replies.length : 0),0);
   if(count) count.textContent = `云端新帖共 ${forumPosts.length} 个，楼层回复共 ${replyTotal} 条；所有设备读取同一份论坛内容。`;
   if(!forumPosts.length){
@@ -1080,15 +1236,17 @@ function renderForumCloudPosts(){
   box.innerHTML = forumPosts.map(p=>{
     const expanded = forumExpanded.has(Number(p.id));
     const draft = forumReplyDrafts[p.id] || "";
-    const floors = (p.replies || []).map((r,i)=>`
-      <div class="reply forum-floor">
+    const floors = (p.replies || []).map((r,i)=>{
+      const isOmen = isOmenReply(r);
+      return `
+      <div class="reply forum-floor${isOmen ? " forum-floor-omen" : ""}">
         <div class="forum-floor-head">
-          <b>${i+1} 楼</b> · ${escapeHtml(r.name)} <span class="small">${formatCloudTime(r.created_at)}</span>
-          <button class="delete-btn" onclick="deleteForumReply(${Number(r.id)},${Number(p.id)})">删除回复</button>
+          <b>${i+1} 楼</b> · ${isOmen ? `<span class="floor-omen-tag">乱码</span> ${escapeHtml(r.name)}` : escapeHtml(r.name)} <span class="small">${formatCloudTime(r.created_at)}</span>
+          <button type="button" class="delete-btn" onclick="deleteForumReply(${Number(r.id)},${Number(p.id)})">删除回复</button>
         </div>
         <div class="record-desc">${escapeHtml(r.content)}</div>
-      </div>
-    `).join("");
+      </div>`;
+    }).join("");
     return `
     <article class="upload-record forum-thread">
       <div class="upload-record-head">
@@ -1096,7 +1254,7 @@ function renderForumCloudPosts(){
           <h3>${escapeHtml(p.title)} <span class="small">#${escapeHtml(String(p.id))}</span></h3>
           <div class="record-meta">楼主：${escapeHtml(p.name)} ｜ 发布时间：${formatCloudTime(p.created_at)} ｜ 回复：${p.replies.length} 楼</div>
         </div>
-        <button class="delete-btn" onclick="deleteForumPost(${Number(p.id)})">删除帖子</button>
+        <button type="button" class="delete-btn" onclick="deleteForumPost(${Number(p.id)})">删除帖子</button>
       </div>
       <div class="record-desc">${escapeHtml(p.content)}</div>
       <div class="forum-thread-actions">
@@ -1117,12 +1275,160 @@ function renderForumCloudPosts(){
       <div class="clear"></div>
     </article>`;
   }).join("");
+  startOmenGlitchForAll();
 }
 
 function toggleForumThread(id){
   if(forumExpanded.has(id)) forumExpanded.delete(id);
   else forumExpanded.add(id);
   renderForumCloudPosts();
+}
+
+/* 雾溪吧「乱码楼层」：新帖标题或正文命中下列词句时，站点会自动补一楼不是任何人写的回复。
+   楼层同样写入云端 wuxi_forum_replies，作者固定为“未知发帖人”，可以像普通回复一样删除。 */
+const FORUM_OMEN_NAME = "未知发帖人";
+const FORUM_OMEN_RULES = [
+  {
+    id: "knock",
+    test: /敲门|敲了门|门外|门在响/,
+    text: "咚。咚。咚。\n敲门的人从不报自己的名字，只报你的。\n如果你已经开了门，请不要回头看走廊。"
+  },
+  {
+    id: "yard",
+    test: /晒谷场|排队|队伍/,
+    text: "队伍还在往前走。\n前面的人没有影子，后面的人没有脸。\n不要数人数，数到第七个的时候，队伍就不见了。"
+  },
+  {
+    id: "time",
+    test: /3[:：]14|三点十四|凌晨三点/,
+    text: "03:14 的帖子不该存在。\n你看到的这一楼，是上一个打开它的人留下的。\n（本条由系统自动补录，发帖人信息缺失）"
+  },
+  {
+    id: "fog",
+    test: /雾|起雾|白茫茫/,
+    text: "雾是从晒谷场那边过来的。\n雾里的人会喊你的名字，声音是往后退的。\n听见了不要应，应了就要跟着走。"
+  },
+  {
+    id: "back",
+    test: /回来|回来了|回来了吗/,
+    text: "回来的人记得路，但不记得自己是怎么回来的。\n如果你发现身边的人开始重复同一句话，说明他已经回来过一次了。"
+  },
+  {
+    id: "list",
+    test: /名单|登记|清点/,
+    text: "名单上多了一个名字。\n不是我们加的。\n（记录编号已损坏：P-???，无法回溯发帖来源）"
+  },
+  {
+    id: "photo",
+    test: /照片|背影|合影/,
+    text: "照片里的背影，不一定是你认识的人。\n这一楼没有配图，但你知道它应该有。"
+  },
+  {
+    id: "where",
+    test: /都去哪|去哪了|冒个泡|出来说话/,
+    text: "出来的人比进去的多。\n你自己数一遍就知道了。"
+  }
+];
+
+function isOmenReply(reply){
+  return !!reply && reply.name === FORUM_OMEN_NAME;
+}
+
+/* 乱码楼层的节奏：先正常显示约 5.5 秒 → 闪屏转为乱码 → 乱码持续约 15 秒 → 恢复成正常文字，然后循环 */
+const OMEN_NORMAL_MS = 5500;
+const OMEN_GARBLED_MS = 15000;
+const OMEN_TICK_MS = 180;
+const OMEN_GLITCH_CHARS = "閿熸枻鎷风儷鐑儷恪€锟姐悖呫介敓鏂ゆ嫹鐑儷鐑晣銝冦梾銠銢傘渼銤鐑儷鐑焻銧併恽鐑儷鐑悭傘悒鐑儷鐑獓惬涖悱锛鐨鏈鍦涓鐢銆鈥鍛鎴浣鏄鐐銇鐞閮鍔銉鐧鎵鏃鐩鍒銋鐡鍙鈫鐜鏂鐫銊鍑鐢銉鐧鎴鍦鐨鏈涓鐢鐨鏈鍦";
+let omenTimers = [];
+
+function clearOmenTimers(){
+  omenTimers.forEach(id=>{ clearTimeout(id); clearInterval(id); });
+  omenTimers = [];
+}
+
+function scrambleOmenText(text){
+  let out = "";
+  for(const ch of text){
+    if(/\s/.test(ch)){ out += ch; continue; }
+    out += Math.random() < 0.06 ? ch : OMEN_GLITCH_CHARS[Math.floor(Math.random()*OMEN_GLITCH_CHARS.length)];
+  }
+  return out;
+}
+
+function startOmenGlitch(el, text){
+  function toGarbled(){
+    if(!document.body.contains(el)) return;
+    // 闪屏过渡：正常文字与乱码来回跳几帧
+    let frames = 0;
+    const flash = setInterval(()=>{
+      const b = el.querySelector(".record-desc");
+      if(!b){ clearInterval(flash); return; }
+      b.textContent = (frames % 2 === 0) ? scrambleOmenText(text) : text;
+      frames++;
+      if(frames >= 8) clearInterval(flash);
+    }, 110);
+    omenTimers.push(flash);
+    el.classList.add("omen-glitching");
+
+    omenTimers.push(setTimeout(()=>{
+      const b = el.querySelector(".record-desc");
+      if(!b) return;
+      b.textContent = scrambleOmenText(text);
+      const tick = setInterval(()=>{
+        const bb = el.querySelector(".record-desc");
+        if(!bb || !document.body.contains(el)){ clearInterval(tick); return; }
+        bb.textContent = scrambleOmenText(text);
+      }, OMEN_TICK_MS);
+      omenTimers.push(tick);
+
+      omenTimers.push(setTimeout(()=>{
+        clearInterval(tick);
+        el.classList.remove("omen-glitching");
+        const b2 = el.querySelector(".record-desc");
+        if(b2) b2.textContent = text;
+        omenTimers.push(setTimeout(toGarbled, OMEN_NORMAL_MS));
+      }, OMEN_GARBLED_MS));
+    }, 900));
+  }
+  omenTimers.push(setTimeout(toGarbled, OMEN_NORMAL_MS));
+}
+
+function startOmenGlitchForAll(){
+  clearOmenTimers();
+  document.querySelectorAll("#forumCloudList .forum-floor-omen").forEach(el=>{
+    const body = el.querySelector(".record-desc");
+    if(!body) return;
+    const text = body.textContent;
+    if(text && text.trim()) startOmenGlitch(el, text);
+  });
+}
+
+function matchForumOmen(text){
+  const hits = FORUM_OMEN_RULES.filter(rule=>rule.test.test(text));
+  if(!hits.length) return null;
+  return hits[Math.floor(Math.random() * hits.length)];
+}
+
+async function appendForumOmenReply(postId, title, content){
+  const omen = matchForumOmen(`${title}\n${content}`);
+  if(!omen || !supabase) return null;
+  try{
+    const { data: existing } = await supabase
+      .from("wuxi_forum_replies")
+      .select("id")
+      .eq("post_id", postId)
+      .eq("name", FORUM_OMEN_NAME)
+      .limit(1);
+    if(existing && existing.length) return null;
+    const { error } = await supabase
+      .from("wuxi_forum_replies")
+      .insert({ post_id: postId, name: FORUM_OMEN_NAME, content: omen.text });
+    if(error) throw error;
+    return omen;
+  }catch(err){
+    // 乱码楼层只是彩蛋，写入失败不影响帖子发布
+    return null;
+  }
 }
 
 async function createForumPost(){
@@ -1145,8 +1451,11 @@ async function createForumPost(){
     document.getElementById("forumTitle").value = "";
     document.getElementById("forumContent").value = "";
     forumExpanded.add(Number(data.id));
+    const omen = await appendForumOmenReply(data.id, title, content);
     await loadForumPosts();
-    showToast("帖子已发布，其他设备刷新后可见。");
+    showToast(omen
+      ? "帖子已发布……但楼层里多了一条不是你写的回复。"
+      : "帖子已发布，其他设备刷新后可见。");
   }catch(err){
     showToast("发帖失败：" + (err.message || String(err)));
   }finally{
@@ -1179,8 +1488,8 @@ async function createForumReply(postId){
 async function deleteForumPost(id){
   const post = forumPosts.find(p=>Number(p.id) === Number(id));
   const label = post ? post.title : `#${id}`;
-  if(!wuxiConfirm(`确定删除帖子「${label}」吗？\n该帖下面的所有楼层回复也会一起删除，其他设备将看不到。`)) return;
   if(!supabase){ showToast("云端客户端未加载，无法删除。"); return; }
+  if(!await wuxiConfirm(`确定删除帖子「${label}」吗？\n该帖下面的所有楼层回复也会一起删除，其他设备将看不到。`)) return;
   try{
     const { error } = await supabase.from("wuxi_forum_posts").delete().eq("id", id);
     if(error) throw error;
@@ -1194,13 +1503,16 @@ async function deleteForumPost(id){
 }
 
 async function deleteForumReply(replyId, postId){
-  if(!wuxiConfirm("确定删除这条楼层回复吗？删除后其他设备也将看不到。")) return;
   if(!supabase){ showToast("云端客户端未加载，无法删除。"); return; }
+  const post = forumPosts.find(p=>Number(p.id) === Number(postId));
+  const reply = post ? (post.replies || []).find(r=>Number(r.id) === Number(replyId)) : null;
+  const omenTip = isOmenReply(reply) ? "\n这一楼不是任何人写的，删掉之后它照样可以回来。" : "";
+  if(!await wuxiConfirm(`确定删除这条楼层回复吗？删除后其他设备也将看不到。${omenTip}`)) return;
   try{
     const { error } = await supabase.from("wuxi_forum_replies").delete().eq("id", replyId);
     if(error) throw error;
     await loadForumPosts();
-    showToast("楼层回复已删除。");
+    showToast(isOmenReply(reply) ? "乱码楼层已删除。发帖人信息仍然缺失。" : "楼层回复已删除。");
   }catch(err){
     showToast("删除回复失败：" + (err.message || String(err)));
     await loadForumPosts();
@@ -1211,7 +1523,7 @@ function searchArchive(){
   const q = document.getElementById("archiveSearch").value.trim().toLowerCase();
   const box = document.getElementById("archiveResult");
   if(!q){ box.innerHTML = `<p class="small">请输入姓名或档案编号。</p>`; return; }
-  const p = getAllDisplayPeople().find(x=>[x.name,x.id,x.place,x.status,x.desc,x.clue].join(" ").toLowerCase().includes(q));
+  const p = getAllDisplayPeople().find(x=>[x.name,x.id,x.place,x.status,x.desc,x.clue,x.contact_name,x.contact_phone].join(" ").toLowerCase().includes(q));
   if(!p){ box.innerHTML = `<div class="card"><h3>未找到档案</h3><p>试试：卢刚梅、陈志强、苏雨、刘秀英、李华、苏婷国、林晓东。也可以直接输入 10月2日、11月21日 等日期，或搜索已上传的云端新增姓名。</p></div>`; return; }
   openArchive(p.id);
 }
@@ -1236,6 +1548,7 @@ function openArchive(id){
       <h3>${escapeHtml(p.name)} <span class="small">${escapeHtml(p.id)}</span>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}</h3>
       <div class="meta">性别：${escapeHtml(p.gender)} ｜ 出生：${escapeHtml(p.birth)} ｜ 失踪时间：${escapeHtml(p.missing)}</div>
       <div class="meta">登记地点：${escapeHtml(p.place)} ｜ 当前状态：${statusBadge(p)}</div>
+      ${(p.contact_name || p.contact_phone) ? `<div class="meta">联系人：${escapeHtml(p.contact_name || "未填写")} ｜ 联系电话：${escapeHtml(p.contact_phone || "未填写")}</div>` : ""}
       ${lockedNote}
       ${cloudNote}
       <p>${escapeHtml(p.desc)}</p>
@@ -1337,7 +1650,7 @@ function renderCloudGuestbook(){
           <h3>${escapeHtml(g.name)} <span class="small">#${escapeHtml(String(g.id))}</span></h3>
           <div class="record-meta">提交时间：${formatCloudTime(g.created_at)}</div>
         </div>
-        <button class="delete-btn" onclick="deleteCloudGuestbook(${Number(g.id)})">删除云端留言</button>
+        <button type="button" class="delete-btn" onclick="deleteCloudGuestbook(${Number(g.id)})">删除云端留言</button>
       </div>
       <div class="record-desc">${escapeHtml(g.text)}</div>
       <div class="clear"></div>
@@ -1361,8 +1674,8 @@ function renderLocalGuestbook(){
 async function deleteCloudGuestbook(id){
   const record = cloudGuestbook.find(g=>Number(g.id) === Number(id));
   const label = record ? record.name : `#${id}`;
-  if(!wuxiConfirm(`确定删除云端留言「${label}」吗？\n删除后，其他设备也将看不到这条留言。`)) return;
   if(!supabase){ showToast("云端客户端未加载，无法删除。"); return; }
+  if(!await wuxiConfirm(`确定删除云端留言「${label}」吗？\n删除后，其他设备也将看不到这条留言。`)) return;
   try{
     const { error } = await supabase.from("wuxi_guestbook").delete().eq("id", id);
     if(error) throw error;
@@ -1375,8 +1688,8 @@ async function deleteCloudGuestbook(id){
   }
 }
 
-function clearGuestbook(){
-  if(wuxiConfirm("确定清空当前浏览器中的本机离线留言吗？云端公共留言不会被删除。")){
+async function clearGuestbook(){
+  if(await wuxiConfirm("确定清空当前浏览器中的本机离线留言吗？云端公共留言不会被删除。", "清空本机留言", "确定清空")){
     localStorage.removeItem("wuxi_guestbook");
     renderLocalGuestbook();
     showToast("本机离线留言已清空。");
@@ -1388,6 +1701,19 @@ let pendingUploadImage = null;
 let pendingUploadFiles = [];
 let cloudUploads = [];
 let cloudUploadLoading = false;
+let uploadContactColumnsAvailable = true;
+const UPLOAD_AUTO_RETURN_MS = 10000;
+let pendingCountdownTimer = null;
+let uploadKeyword = "";
+let uploadStatusFilter = "all";
+const UPLOAD_PAGE_SIZE = 8;
+let uploadVisibleCount = UPLOAD_PAGE_SIZE;
+let uploadPollTimer = null;
+
+function isMissingContactColumnError(err){
+  const message = String(err?.message || err || "");
+  return /contact_name|contact_phone|column .* does not exist|42703/i.test(message);
+}
 
 function getUploads(){
   try{ return JSON.parse(localStorage.getItem(UPLOAD_KEY) || "[]"); }
@@ -1421,7 +1747,7 @@ async function uploadImageToBucket(file){
   return data.publicUrl;
 }
 
-async function loadCloudUploads(showMessage=false){
+async function loadCloudUploads(showMessage=false, silent=false){
   const countEl = document.getElementById("uploadCount");
   const box = document.getElementById("uploadList");
   if(!box) return;
@@ -1432,52 +1758,231 @@ async function loadCloudUploads(showMessage=false){
   }
   if(cloudUploadLoading) return;
   cloudUploadLoading = true;
-  if(countEl) countEl.textContent = "正在读取云端公共资料墙……";
+  if(countEl && !silent) countEl.textContent = "正在读取云端公共资料墙……";
   try{
-    const { data, error } = await supabase
+    const baseColumns = "id,name,missing_date,place,status,description,image_url,file_names,created_at";
+    const queryUploads = includeContact => supabase
       .from("wuxi_uploads")
-      .select("id,name,missing_date,place,status,description,image_url,file_names,created_at")
+      .select(includeContact ? `${baseColumns},contact_name,contact_phone` : baseColumns)
       .order("created_at", { ascending:false })
-      .limit(50);
-    if(error) throw error;
-    cloudUploads = data || [];
+      .limit(200);
+
+    let result = await queryUploads(true);
+    if(result.error && isMissingContactColumnError(result.error)){
+      uploadContactColumnsAvailable = false;
+      result = await queryUploads(false);
+    }
+    if(result.error) throw result.error;
+    cloudUploads = result.data || [];
+    // 状态自动流转已改由数据库 pg_cron 定时任务完成，前端只负责展示与轮询刷新
     renderCloudUploads();
     renderHomeList();
     renderNoticeBoard();
-    if(showMessage) showToast("云端资料已刷新，寻人首页和寻人启事已同步。");
+    if(showMessage){
+      showToast(uploadContactColumnsAvailable
+        ? "云端资料已刷新，寻人首页和寻人启事已同步。"
+        : "云端资料已刷新；联系人/电话字段还需在 Supabase 新增。");
+    }
   }catch(err){
-    cloudUploads = [];
-    renderHomeList();
-    renderNoticeBoard();
-    if(countEl) countEl.textContent = "云端资料读取失败；请检查网络、表权限或 RLS 策略。";
-    box.innerHTML = `<div class="card"><h3>暂时无法读取公共资料墙</h3><p class="small">错误：${escapeHtml(err.message || String(err))}</p><p class="small">本机离线记录仍可在下方查看。</p></div>`;
+    if(silent){
+      // 轮询静默失败：保留上一次列表，不打断浏览
+      if(countEl) countEl.textContent = "云端资料暂时刷新失败，将在下次轮询重试……";
+    }else{
+      cloudUploads = [];
+      renderHomeList();
+      renderNoticeBoard();
+      if(countEl) countEl.textContent = "云端资料读取失败；请检查网络、表权限或 RLS 策略。";
+      box.innerHTML = `<div class="card"><h3>暂时无法读取公共资料墙</h3><p class="small">错误：${escapeHtml(err.message || String(err))}</p><p class="small">本机离线记录仍可在下方查看。</p></div>`;
+    }
   }finally{
     cloudUploadLoading = false;
   }
 }
 
+function getFilteredCloudUploads(){
+  const k = uploadKeyword.trim().toLowerCase();
+  return cloudUploads.filter(r=>{
+    const status = r.status || "待审核";
+    if(uploadStatusFilter !== "all" && statusClassFor(status) !== uploadStatusFilter) return false;
+    if(!k) return true;
+    const files = Array.isArray(r.file_names) ? r.file_names : [];
+    const fileText = files.map(f=>typeof f === "string" ? f : (f.name || "")).join(" ");
+    const hay = [r.name, r.missing_date, r.place, r.status, r.description, r.contact_name, r.contact_phone, fileText].join(" ").toLowerCase();
+    return hay.includes(k);
+  });
+}
+
 function renderCloudUploads(){
   const box = document.getElementById("uploadList");
   const count = document.getElementById("uploadCount");
+  const moreWrap = document.getElementById("uploadMoreWrap");
   if(!box) return;
-  if(count) count.textContent = `云端公共资料墙共 ${cloudUploads.length} 条；所有设备读取同一份资料。`;
-  box.innerHTML = cloudUploads.length ? cloudUploads.map(r=>{
-    const files = Array.isArray(r.file_names) ? r.file_names : [];
-    return `
-    <article class="upload-record">
-      <div class="upload-record-head">
-        <div>
-          <h3>${escapeHtml(r.name)} <span class="small">#${escapeHtml(String(r.id))}</span></h3>
-          <div class="record-meta">登记日期：${escapeHtml(r.missing_date || "未填写")} ｜ 地点：${escapeHtml(r.place || "未填写")} ｜ 状态：${escapeHtml(r.status || "待审核")} ｜ 提交时间：${formatCloudTime(r.created_at)}</div>
+  const filtered = getFilteredCloudUploads();
+  const shown = filtered.slice(0, uploadVisibleCount);
+  if(count){
+    const filtering = !!(uploadKeyword.trim() || uploadStatusFilter !== "all");
+    count.textContent = `云端公共资料墙共 ${cloudUploads.length} 条${filtering ? `，当前筛选出 ${filtered.length} 条` : ""}；所有设备读取同一份资料。`;
+  }
+  if(!cloudUploads.length){
+    box.innerHTML = `<p class="small">云端公共资料墙暂无记录。填写上方表单并提交后，其他设备即可看到。</p>`;
+    if(moreWrap) moreWrap.classList.add("hidden");
+  }else if(!filtered.length){
+    box.innerHTML = `<p class="small">没有符合当前搜索或状态筛选的资料，换个关键词或状态试试。</p>`;
+    if(moreWrap) moreWrap.classList.add("hidden");
+  }else{
+    box.innerHTML = shown.map(r=>{
+      const files = Array.isArray(r.file_names) ? r.file_names : [];
+      const id = Number(r.id);
+      const createdMs = r.created_at ? Date.parse(r.created_at) : NaN;
+      return `
+      <article class="upload-record">
+        <div class="upload-record-head">
+          <div>
+            <h3>${escapeHtml(r.name)} <span class="small">#${escapeHtml(String(r.id))}</span></h3>
+            <div class="record-meta">登记日期：${escapeHtml(r.missing_date || "未填写")} ｜ 地点：${escapeHtml(r.place || "未填写")} ｜ 状态：${escapeHtml(r.status || "待审核")} ｜ 提交时间：${formatCloudTime(r.created_at)}</div>
+            ${(r.contact_name || r.contact_phone) ? `<div class="record-meta">联系人：${escapeHtml(r.contact_name || "未填写")} ｜ 联系电话：${escapeHtml(r.contact_phone || "未填写")}</div>` : ""}
+            <div class="upload-status-actions">${renderUploadStatusActions(r, id, createdMs)}</div>
+          </div>
+          <button type="button" class="delete-btn" onclick="deleteCloudUpload(${id})">删除云端资料</button>
         </div>
-        <button class="delete-btn" onclick="deleteCloudUpload(${Number(r.id)})">删除云端资料</button>
-      </div>
-      ${r.image_url ? `<img src="${escapeHtml(r.image_url)}" alt="${escapeHtml(r.name)}上传图片" onerror="this.style.display='none'">` : ""}
-      <div class="record-desc">${escapeHtml(r.description || "（未填写文字说明）")}</div>
-      ${files.length ? `<div class="record-files">${files.map(f=>`<div class="upload-file-item">📎 ${escapeHtml(typeof f === "string" ? f : (f.name || "附件"))}</div>`).join("")}</div>` : ""}
-      <div class="clear"></div>
-    </article>`;
-  }).join("") : `<p class="small">云端公共资料墙暂无记录。填写上方表单并提交后，其他设备即可看到。</p>`;
+        ${r.image_url ? `<img src="${escapeHtml(r.image_url)}" alt="${escapeHtml(r.name)}上传图片" onerror="this.style.display='none'">` : ""}
+        <div class="record-desc">${escapeHtml(r.description || "（未填写文字说明）")}</div>
+        ${files.length ? `<div class="record-files">${files.map(f=>`<div class="upload-file-item">📎 ${escapeHtml(typeof f === "string" ? f : (f.name || "附件"))}</div>`).join("")}</div>` : ""}
+        <div class="clear"></div>
+      </article>`;
+    }).join("");
+    if(moreWrap){
+      if(filtered.length > uploadVisibleCount){
+        moreWrap.classList.remove("hidden");
+        const btn = document.getElementById("uploadMoreBtn");
+        if(btn) btn.textContent = `加载更多（还剩 ${filtered.length - uploadVisibleCount} 条）`;
+      }else{
+        moreWrap.classList.add("hidden");
+      }
+    }
+  }
+  startPendingCountdown();
+}
+
+function onUploadSearchInput(){
+  uploadKeyword = document.getElementById("uploadSearch")?.value || "";
+  uploadVisibleCount = UPLOAD_PAGE_SIZE;
+  renderCloudUploads();
+}
+
+function setUploadStatusFilter(filter){
+  uploadStatusFilter = filter;
+  uploadVisibleCount = UPLOAD_PAGE_SIZE;
+  document.querySelectorAll("#uploadFilterBar .up-filter-btn").forEach(btn=>{
+    btn.classList.toggle("active", btn.dataset.upfilter === filter);
+  });
+  renderCloudUploads();
+}
+
+function loadMoreUploads(){
+  uploadVisibleCount += UPLOAD_PAGE_SIZE;
+  renderCloudUploads();
+}
+
+function renderUploadStatusActions(r, id, createdMs){
+  const status = r.status || "待审核";
+  if(status === "待审核"){
+    return `<span class="status-wait" data-pending-created="${Number.isFinite(createdMs) ? createdMs : ""}">服务端自动核查中，约 10 秒后转为“正在回来”</span>`;
+  }
+  if(status === "正在回来"){
+    return `
+      <button type="button" class="status-btn status-back" onclick="setCloudUploadStatus(${id},'已回来')">标记已回来</button>
+      <button type="button" class="status-btn status-missing" onclick="setCloudUploadStatus(${id},'失踪')">标记失踪</button>`;
+  }
+  if(status === "已回来"){
+    return `
+      <button type="button" class="status-btn status-returning" onclick="setCloudUploadStatus(${id},'正在回来')">改回正在回来</button>
+      <button type="button" class="status-btn status-missing" onclick="setCloudUploadStatus(${id},'失踪')">标记失踪</button>`;
+  }
+  if(status === "失踪"){
+    return `
+      <button type="button" class="status-btn status-returning" onclick="setCloudUploadStatus(${id},'正在回来')">改回正在回来</button>
+      <button type="button" class="status-btn status-back" onclick="setCloudUploadStatus(${id},'已回来')">标记已回来</button>`;
+  }
+  return `<span class="small">当前状态：${escapeHtml(status)}</span>`;
+}
+
+function updatePendingCountdowns(){
+  const els = document.querySelectorAll("[data-pending-created]");
+  if(!els.length){
+    if(pendingCountdownTimer){
+      clearInterval(pendingCountdownTimer);
+      pendingCountdownTimer = null;
+    }
+    return;
+  }
+  els.forEach(el=>{
+    const created = Number(el.dataset.pendingCreated);
+    if(!Number.isFinite(created)){
+      el.textContent = "服务端自动核查中，约 10 秒后转为“正在回来”";
+      return;
+    }
+    const remain = Math.max(0, Math.ceil((UPLOAD_AUTO_RETURN_MS - (Date.now() - created)) / 1000));
+    el.textContent = remain > 0
+      ? `服务端核查中，约 ${remain} 秒后转为“正在回来”`
+      : "等待服务端定时任务刷新状态……";
+  });
+}
+
+function startPendingCountdown(){
+  if(pendingCountdownTimer) clearInterval(pendingCountdownTimer);
+  updatePendingCountdowns();
+  pendingCountdownTimer = setInterval(updatePendingCountdowns, 1000);
+}
+
+function startUploadPolling(){
+  stopUploadPolling();
+  // 服务端 pg_cron 负责状态流转；前端在资料墙页每 4 秒静默拉取一次，以便看到状态变化
+  uploadPollTimer = setInterval(()=>{
+    const page = document.getElementById("page-upload");
+    if(page && !page.classList.contains("hidden")){
+      loadCloudUploads(false, true);
+    }
+  }, 4000);
+}
+
+function stopUploadPolling(){
+  if(uploadPollTimer){
+    clearInterval(uploadPollTimer);
+    uploadPollTimer = null;
+  }
+}
+
+async function updateCloudUploadStatus(id, status, options={}){
+  if(!supabase) throw new Error("云端客户端未加载");
+  const { data, error } = await supabase
+    .from("wuxi_uploads")
+    .update({ status })
+    .eq("id", id)
+    .select("id,status");
+  if(error) throw error;
+  if(!data || data.length === 0){
+    throw new Error("云端没有更新到记录，可能是更新权限未生效，或这条记录已经被删除");
+  }
+  const idx = cloudUploads.findIndex(r=>Number(r.id) === Number(id));
+  if(idx >= 0){
+    cloudUploads[idx] = {...cloudUploads[idx], status:data[0].status || status};
+  }
+  renderCloudUploads();
+  renderHomeList();
+  renderNoticeBoard();
+  if(!options.silent){
+    showToast(`状态已更新为「${status}」，寻人首页和寻人启事已同步。`);
+  }
+}
+
+async function setCloudUploadStatus(id, status){
+  try{
+    await updateCloudUploadStatus(id, status);
+  }catch(err){
+    showToast("状态更新失败：" + (err.message || String(err)) + "。请确认已开启云端更新权限。");
+    await loadCloudUploads();
+  }
 }
 
 function renderLocalUploads(){
@@ -1490,8 +1995,9 @@ function renderLocalUploads(){
         <div>
           <h3>${escapeHtml(r.name)} <span class="small">${escapeHtml(r.id)}</span></h3>
           <div class="record-meta">登记日期：${escapeHtml(r.date)} ｜ 地点：${escapeHtml(r.place)} ｜ 状态：${escapeHtml(r.status)} ｜ 提交时间：${escapeHtml(r.createdAt)}</div>
+          ${(r.contactName || r.contactPhone) ? `<div class="record-meta">联系人：${escapeHtml(r.contactName || "未填写")} ｜ 联系电话：${escapeHtml(r.contactPhone || "未填写")}</div>` : ""}
         </div>
-        <button class="delete-btn" onclick="deleteUploadRecord('${r.id}')">删除本机记录</button>
+        <button type="button" class="delete-btn" onclick="deleteUploadRecord('${r.id}')">删除本机记录</button>
       </div>
       ${r.image && r.image.dataUrl ? `<img src="${r.image.dataUrl}" alt="${escapeHtml(r.name)}上传图片">` : ""}
       <div class="record-desc">${escapeHtml(r.desc)}</div>
@@ -1508,7 +2014,7 @@ function formatFileSize(bytes){
 }
 
 function resetUploadForm(){
-  ["upName","upDate","upPlace","upDesc","upImage","upFile"].forEach(id=>{
+  ["upName","upDate","upPlace","upContactName","upContactPhone","upDesc","upImage","upFile"].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.value = "";
   });
@@ -1564,7 +2070,9 @@ async function saveUploadRecord(){
   const name = document.getElementById("upName").value.trim();
   const date = document.getElementById("upDate").value.trim();
   const place = document.getElementById("upPlace").value.trim();
-  const status = document.getElementById("upStatus").value;
+  const contactName = document.getElementById("upContactName").value.trim();
+  const contactPhone = document.getElementById("upContactPhone").value.trim();
+  const status = "待审核";
   const desc = document.getElementById("upDesc").value.trim();
   if(!name){ showToast("请填写姓名或称呼。"); return; }
   if(!desc && !pendingUploadImage && pendingUploadFiles.length === 0){
@@ -1587,13 +2095,24 @@ async function saveUploadRecord(){
       name,
       missing_date: date || null,
       place: place || null,
+      contact_name: contactName || null,
+      contact_phone: contactPhone || null,
       status,
       description: desc || "（未填写文字说明）",
       image_url: imageUrl || null,
       file_names: pendingUploadFiles.map(f=>({name:f.name, size:f.size, type:f.type}))
     };
-    const { error } = await supabase.from("wuxi_uploads").insert(payload);
-    if(error) throw error;
+    let insertResult = await supabase.from("wuxi_uploads").insert(payload);
+    let contactWarning = "";
+    if(insertResult.error && isMissingContactColumnError(insertResult.error)){
+      uploadContactColumnsAvailable = false;
+      const { contact_name, contact_phone, ...basePayload } = payload;
+      insertResult = await supabase.from("wuxi_uploads").insert(basePayload);
+      if(!insertResult.error){
+        contactWarning = "资料已提交，但联系人/电话尚未保存：请先在 Supabase 运行新增字段 SQL。";
+      }
+    }
+    if(insertResult.error) throw insertResult.error;
 
     const now = new Date();
     const pad = n => String(n).padStart(2,"0");
@@ -1601,6 +2120,7 @@ async function saveUploadRecord(){
     const localRecord = {
       id: "UP-" + Date.now().toString().slice(-8),
       name, date:date || "未填写", place:place || "未填写", status,
+      contactName: contactName || "", contactPhone: contactPhone || "",
       desc:payload.description,
       image: pendingUploadImage && pendingUploadImage.dataUrl ? {dataUrl:pendingUploadImage.dataUrl, name:pendingUploadImage.name} : null,
       files: pendingUploadFiles,
@@ -1614,7 +2134,7 @@ async function saveUploadRecord(){
     resetUploadForm();
     renderLocalUploads();
     await loadCloudUploads();
-    showToast("资料已提交，并同步到寻人首页和寻人启事。");
+    showToast(contactWarning || "资料已提交，并同步到寻人首页和寻人启事。");
   }catch(err){
     showToast("提交失败：" + (err.message || String(err)));
   }finally{
@@ -1623,8 +2143,8 @@ async function saveUploadRecord(){
   }
 }
 
-function deleteUploadRecord(id){
-  if(!wuxiConfirm("确定删除这条本机离线记录吗？云端公共资料墙中的记录不会被删除。")) return;
+async function deleteUploadRecord(id){
+  if(!await wuxiConfirm("确定删除这条本机离线记录吗？云端公共资料墙中的记录不会被删除。", "删除本机记录", "确定删除")) return;
   const list = getUploads().filter(x=>x.id !== id);
   saveUploads(list);
   renderLocalUploads();
@@ -1634,11 +2154,14 @@ function deleteUploadRecord(id){
 async function deleteCloudUpload(id){
   const record = cloudUploads.find(r=>Number(r.id) === Number(id));
   const label = record ? record.name : `#${id}`;
-  if(!wuxiConfirm(`确定删除云端资料「${label}」吗？\n删除后，其他设备也将看不到这条资料。`)) return;
   if(!supabase){ showToast("云端客户端未加载，无法删除。"); return; }
+  if(!await wuxiConfirm(`确定删除云端资料「${label}」吗？\n删除后，其他设备也将看不到这条资料。`, "删除云端资料", "确定删除")) return;
   try{
-    const { error } = await supabase.from("wuxi_uploads").delete().eq("id", id);
+    const { data, error } = await supabase.from("wuxi_uploads").delete().eq("id", id).select("id");
     if(error) throw error;
+    if(!data || data.length === 0){
+      throw new Error("云端没有删除到记录，可能是删除权限未生效，或这条记录已经被删除");
+    }
     cloudUploads = cloudUploads.filter(r=>Number(r.id) !== Number(id));
     renderCloudUploads();
     renderHomeList();
@@ -1783,6 +2306,35 @@ function showToast(msg){
   t._timer = setTimeout(()=>t.style.display="none", 2200);
 }
 
+let confirmResolver = null;
+function wuxiConfirm(message, title = "请确认", okText = "确定删除"){
+  return new Promise(resolve => {
+    const modal = document.getElementById("confirmModal");
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmMessage").textContent = message;
+    document.getElementById("confirmOk").textContent = okText;
+    modal.classList.remove("hidden");
+    confirmResolver = resolve;
+    setTimeout(()=>document.getElementById("confirmOk").focus(), 0);
+  });
+}
+function closeWuxiConfirm(result){
+  const modal = document.getElementById("confirmModal");
+  modal.classList.add("hidden");
+  const resolver = confirmResolver;
+  confirmResolver = null;
+  if(resolver) resolver(result);
+}
+document.getElementById("confirmCancel").addEventListener("click", ()=>closeWuxiConfirm(false));
+document.getElementById("confirmOk").addEventListener("click", ()=>closeWuxiConfirm(true));
+document.getElementById("confirmModal").addEventListener("click", e=>{
+  if(e.target.id === "confirmModal") closeWuxiConfirm(false);
+});
+document.addEventListener("keydown", e=>{
+  const modal = document.getElementById("confirmModal");
+  if(e.key === "Escape" && !modal.classList.contains("hidden")) closeWuxiConfirm(false);
+});
+
 function initVisitCounter(){
   const el = document.getElementById("visitCounter");
   if(!el) return;
@@ -1815,7 +2367,6 @@ loadForumPosts();
 document.getElementById("terminalInput").addEventListener("keydown", e=>{
   if(e.key === "Enter") runTerminal();
 });
-
 </script>
 </body>
 </html>
