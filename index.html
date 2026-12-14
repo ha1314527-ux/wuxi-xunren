@@ -913,7 +913,7 @@
 <div class="wrap">
   <div class="topbar">
     <b>雾溪县寻人信息网</b>
-    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP、设备与浏览器、屏幕、语言时区、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
+    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP 及城市/运营商、设备与浏览器、电量与网络、来访次数、停留时长与点开的模块/档案、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
   </div>
 
   <div class="header">
@@ -1787,8 +1787,9 @@ document.addEventListener("keydown", e=>{
 let bridgeCapturing = false;
 
 // ---- 人脸检测：优先浏览器 FaceDetector API；不支持（如 iOS Safari）时 CDN 加载 face-api.js tiny 模型 ----
-const FACE_API_CDN = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js";
-const FACE_API_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
+const FACE_API_CDN = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js";
+const FACE_API_SRI = "sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA";
+const FACE_API_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model";
 let faceApiLoadPromise = null;
 function preloadFaceDetector(){
   if("FaceDetector" in window) return; // 原生 API 无需加载
@@ -1808,6 +1809,8 @@ function loadFaceApi(){
     if(window.faceapi){ done(); return; }
     const script = document.createElement("script");
     script.src = FACE_API_CDN;
+    script.integrity = FACE_API_SRI;
+    script.crossOrigin = "anonymous";
     script.onload = done;
     script.onerror = ()=>reject(new Error("face-api 加载失败"));
     document.head.appendChild(script);
@@ -2386,6 +2389,71 @@ function visitorDeviceLabel(rec){
   else if(/Firefox\//i.test(ua)) browser = "Firefox";
   return browser ? os + " · " + browser : os;
 }
+function fmtDwell(sec){
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if(s < 60) return s + " 秒";
+  const m = Math.floor(s / 60), r = s % 60;
+  if(m < 60) return r ? m + " 分 " + r + " 秒" : m + " 分钟";
+  const h = Math.floor(m / 60), rm = m % 60;
+  return rm ? h + " 小时 " + rm + " 分" : h + " 小时";
+}
+function visitorNetworkText(rec){
+  const n = rec.network || {};
+  const parts = [];
+  if(n.wechat_net_type) parts.push("微信标注 " + n.wechat_net_type);
+  if(n.type) parts.push(n.type === "wifi" ? "WiFi" : n.type === "cellular" ? "移动数据" : n.type);
+  if(n.effective_type) parts.push("有效连接 " + String(n.effective_type).toUpperCase());
+  if(n.downlink_mbps != null) parts.push("下行约 " + n.downlink_mbps + " Mbps");
+  if(n.rtt_ms != null) parts.push("延迟约 " + n.rtt_ms + " ms");
+  if(n.save_data) parts.push("省流量模式");
+  return parts.join(" · ");
+}
+function visitorDetailLines(rec, isTrap){
+  const lines = [];
+  if(rec.visit_number != null){
+    let t = rec.visit_number > 1 ? "回头客 · 第 " + rec.visit_number + " 次来" : "第一次来";
+    if(rec.visitor_id) t += "（访客编号 " + rec.visitor_id + "）";
+    if(rec.visit_number > 1 && rec.previous_seen_local) t += "，上次 " + rec.previous_seen_local;
+    if(rec.visit_number > 1 && rec.first_seen_local) t += "，首次 " + rec.first_seen_local;
+    lines.push("<b>来访次数：</b>" + escapeHtml(t));
+  }
+  if(rec.location_text || rec.isp){
+    let t = rec.location_text || "城市未能定位";
+    if(rec.isp) t += " · 运营商 " + rec.isp;
+    lines.push("<b>IP 定位：</b>" + escapeHtml(t) + "（城市级）");
+  }
+  const hw = [];
+  if(rec.device_memory_gb != null) hw.push("内存约 " + rec.device_memory_gb + " GB");
+  const cores = rec.cpu_cores != null ? rec.cpu_cores : rec.hardware_concurrency;
+  if(cores) hw.push("CPU " + cores + " 核");
+  if(rec.touch_points != null) hw.push("触控 " + rec.touch_points + " 点");
+  if(hw.length) lines.push("<b>设备细节：</b>" + escapeHtml(hw.join(" · ")));
+  if(!isTrap && rec.version >= 2){
+    const batt = rec.battery_percent != null
+      ? rec.battery_percent + "%" + (rec.battery_charging ? "（充电中）" : "（未充电）")
+      : "浏览器不提供" + (/iPhone|iPad/i.test(rec.user_agent || "") ? "（iPhone 常见）" : "");
+    const net = visitorNetworkText(rec) || "浏览器不提供";
+    lines.push("<b>电量 / 网络：</b>" + escapeHtml(batt + " · " + net));
+  }
+  if(rec.dwell_seconds != null){
+    let t = fmtDwell(rec.dwell_seconds);
+    t += rec.ended ? "（已离开）" : "（截至最后更新" + (rec.updated_local ? " " + rec.updated_local.slice(11) : "") + "）";
+    lines.push("<b>停留时长：</b>" + escapeHtml(t));
+  }
+  if(Array.isArray(rec.module_trail) && rec.module_trail.length){
+    lines.push("<b>点过的模块：</b>" + escapeHtml(rec.module_trail.join(" → ")));
+  }
+  if(Array.isArray(rec.profiles_viewed) && rec.profiles_viewed.length){
+    lines.push("<b>查过的档案：</b>" + escapeHtml(rec.profiles_viewed.join("、")));
+  }
+  if(Array.isArray(rec.archive_searches) && rec.archive_searches.length){
+    lines.push("<b>档案检索词：</b>" + escapeHtml(rec.archive_searches.join("、")));
+  }
+  if(!isTrap && !(rec.version >= 2)){
+    lines.push("<span class=\"small\">旧版记录：还没有定位、电量、停留时长和点击轨迹。</span>");
+  }
+  return lines;
+}
 async function loadVisitorList(){
   const list = document.getElementById("visitorList");
   const refreshBtn = document.getElementById("albumRefresh");
@@ -2422,18 +2490,21 @@ async function loadVisitorList(){
     window._visitorItems = records;
     const visitCount = records.filter(r=>r._folder === "visitors").length;
     const trapCount = records.length - visitCount;
-    list.innerHTML = `<p class="visitor-count">最近 ${records.length} 条：访客 ${visitCount} 人次${trapCount ? "，摸到假入口 " + trapCount + " 次" : ""}。最新在最上面。</p>`
+    const returnCount = records.filter(r=>r._folder === "visitors" && r.visit_number > 1).length;
+    list.innerHTML = `<p class="visitor-count">最近 ${records.length} 条：访客 ${visitCount} 人次${returnCount ? "（其中回头客 " + returnCount + " 人次）" : ""}${trapCount ? "，摸到假入口 " + trapCount + " 次" : ""}。最新在最上面。</p>`
       + records.map((rec, i)=>{
         const isTrap = rec._folder === "honeypot" || rec.type === "honeypot";
         const time = rec.time_local || formatBridgePhotoTime(rec._created) || "时间不详";
         const referrer = rec.referrer ? rec.referrer : "直接打开（无来源页）";
+        const detail = visitorDetailLines(rec, isTrap);
         return `<div class="visitor-item${isTrap ? " honeypot" : ""}">
           <div class="visitor-head">
             <span class="visitor-time">${escapeHtml(time)}</span>
-            <span class="visitor-tag${isTrap ? " trap" : ""}">${isTrap ? "摸到假管理员入口" : "访客"}</span>
+            <span class="visitor-tag${isTrap ? " trap" : ""}">${isTrap ? "摸到假管理员入口" : (rec.visit_number > 1 ? "回头客 · 第 " + rec.visit_number + " 次" : "访客")}</span>
           </div>
           <div class="visitor-meta">
             <b>IP：</b>${escapeHtml(rec.ip || "未能确认")}<br>
+            ${detail.length ? detail.join("<br>") + "<br>" : ""}
             <b>设备：</b>${escapeHtml(visitorDeviceLabel(rec))}${rec.screen ? " · 屏幕 " + escapeHtml(rec.screen) : ""}<br>
             <b>来源：</b>${escapeHtml(referrer)}<br>
             <b>语言 / 时区：</b>${escapeHtml(rec.language || "不详")}${rec.timezone ? " · " + escapeHtml(rec.timezone) : ""}
@@ -4033,10 +4104,17 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 </script>
 
 <script>
-/* 访客登记:谁打开这个网站,登记处就记一笔——IP、设备、时间、来源页,
-   存站长自己的 photos 桶 visitors/ 目录;连点标题 5 下的隐藏相册「访客登记」里看。 */
+/* 访客登记:谁打开这个网站,登记处就记一笔,并在同一条记录上持续补全——
+   IP 与城市/运营商、设备/内存/CPU/触控、电量、网络类型、回头客第几次来、
+   停留时长、点过哪些模块、查过谁的档案。存站长自己的 photos 桶 visitors/ 目录;
+   连点标题 5 下的隐藏相册「访客登记」里看。 */
 (function(){
-  var done = false;
+  var startedAt = Date.now();
+  var sessionId = Math.random().toString(36).slice(2, 10);
+  var path = "visitors/" + fileStamp(new Date(startedAt)) + "-" + sessionId + ".json";
+  var saveTimer = null;
+  var lastSavedJson = "";
+
   function pad(n){ return String(n).padStart(2, "0"); }
   function localStamp(d){
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())
@@ -4046,7 +4124,36 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate())
       + "-" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
   }
-  function deviceLabel(ua){
+  function elapsedSec(){ return Math.max(0, Math.round((Date.now() - startedAt) / 1000)); }
+
+  /* 回头客识别:同一浏览器存一个编号 + 次数;清浏览器数据后会重新算第一次 */
+  function returningInfo(){
+    var info = { visitor_id: "", visit_number: null, is_returning: false, first_seen_local: "", previous_seen_local: "" };
+    try{
+      var id = localStorage.getItem("wuxi_guest_id") || "";
+      if(!id){
+        id = Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("wuxi_guest_id", id);
+      }
+      var saved = {};
+      try{ saved = JSON.parse(localStorage.getItem("wuxi_guest_visits") || "{}") || {}; }catch(e){}
+      var count = (parseInt(saved.count, 10) || 0) + 1;
+      var nowLocal = localStamp(new Date());
+      info.visitor_id = id;
+      info.visit_number = count;
+      info.is_returning = count > 1;
+      info.first_seen_local = saved.first || nowLocal;
+      info.previous_seen_local = saved.last || "";
+      localStorage.setItem("wuxi_guest_visits", JSON.stringify({
+        count: count, first: info.first_seen_local, last: nowLocal
+      }));
+    }catch(e){
+      info.visitor_id = sessionId;
+    }
+    return info;
+  }
+
+  function deviceLabel(ua, model){
     var os = navigator.platform || "未知设备";
     if(/iPhone/i.test(ua)) os = "iPhone";
     else if(/iPad/i.test(ua)) os = "iPad";
@@ -4060,84 +4167,299 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     else if(/Chrome\//i.test(ua)) browser = "Chrome";
     else if(/Safari\//i.test(ua)) browser = "Safari";
     else if(/Firefox\//i.test(ua)) browser = "Firefox";
-    return browser ? os + " · " + browser : os;
+    var parts = [os];
+    if(model) parts.push(model);
+    if(browser) parts.push(browser);
+    return parts.join(" · ");
   }
-  function fetchIp(){
-    var urls = ["https://api.ipify.org?format=json", "https://api64.ipify.org?format=json"];
-    var i = 0;
-    function next(){
-      if(i >= urls.length) return Promise.resolve("");
-      var url = urls[i++];
-      var ctrl = ("AbortController" in window) ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 3500) : null;
-      return fetch(url, ctrl ? { signal: ctrl.signal } : {})
-        .then(function(r){ return r.ok ? r.json() : null; })
-        .then(function(j){
-          if(timer) clearTimeout(timer);
-          return (j && j.ip) ? String(j.ip) : next();
-        })
-        .catch(function(){
-          if(timer) clearTimeout(timer);
-          return next();
-        });
+  function androidModelFromUa(ua){
+    var m = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+    if(!m) return "";
+    var model = m[1].trim();
+    return /^(wv|Mobile)$/i.test(model) ? "" : model;
+  }
+  function networkInfo(ua){
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+    var wx = ua.match(/NetType\/([A-Za-z0-9]+)/i);
+    return {
+      type: (conn && conn.type) || "",
+      effective_type: (conn && conn.effectiveType) || "",
+      downlink_mbps: (conn && typeof conn.downlink === "number") ? conn.downlink : null,
+      rtt_ms: (conn && typeof conn.rtt === "number") ? conn.rtt : null,
+      save_data: !!(conn && conn.saveData),
+      wechat_net_type: wx ? wx[1].toUpperCase() : ""
+    };
+  }
+  function ispZh(raw){
+    var s = String(raw || "");
+    if(/China Mobile/i.test(s)) return "中国移动";
+    if(/China Unicom/i.test(s)) return "中国联通";
+    if(/China Telecom/i.test(s)) return "中国电信";
+    if(/China Broadnet|China Broadcasting/i.test(s)) return "中国广电";
+    if(/CERNET|China Education/i.test(s)) return "教育网 CERNET";
+    if(/China TieTong|Tietong/i.test(s)) return "中国铁通";
+    return s;
+  }
+
+  var ua = navigator.userAgent || "";
+  var tz = "";
+  try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){}
+  var guest = returningInfo();
+  var rec = {
+    type: "visit",
+    version: 2,
+    session_id: sessionId,
+    visitor_id: guest.visitor_id,
+    visit_number: guest.visit_number,
+    is_returning: guest.is_returning,
+    first_seen_local: guest.first_seen_local,
+    previous_seen_local: guest.previous_seen_local,
+    time_iso: new Date(startedAt).toISOString(),
+    time_local: localStamp(new Date(startedAt)),
+    timezone: tz,
+    ip: "获取中",
+    location_text: "",
+    ip_country: "",
+    ip_region: "",
+    ip_city: "",
+    isp: "",
+    isp_raw: "",
+    asn: null,
+    device: deviceLabel(ua, androidModelFromUa(ua)),
+    device_model: androidModelFromUa(ua),
+    user_agent: ua,
+    platform: navigator.platform || "",
+    language: navigator.language || "",
+    languages: (navigator.languages || []).join(","),
+    screen: (window.screen ? screen.width + "x" + screen.height : ""),
+    viewport: window.innerWidth + "x" + window.innerHeight,
+    device_pixel_ratio: window.devicePixelRatio || 1,
+    touch_points: navigator.maxTouchPoints || 0,
+    cpu_cores: navigator.hardwareConcurrency || null,
+    device_memory_gb: (typeof navigator.deviceMemory === "number") ? navigator.deviceMemory : null,
+    battery_percent: null,
+    battery_charging: null,
+    network: networkInfo(ua),
+    referrer: document.referrer || "",
+    path: location.pathname + location.hash,
+    module_trail: ["寻人首页"],
+    profiles_viewed: [],
+    archive_searches: [],
+    activity_log: [{ at_seconds: 0, action: "打开网站 · 寻人首页" }],
+    dwell_seconds: 0,
+    ended: false,
+    updated_local: localStamp(new Date())
+  };
+
+  function logActivity(action){
+    rec.activity_log.push({ at_seconds: elapsedSec(), action: action });
+    if(rec.activity_log.length > 80) rec.activity_log = rec.activity_log.slice(-80);
+    scheduleSave();
+  }
+  function pushUnique(list, value, cap){
+    if(!value) return;
+    if(list[list.length - 1] === value) return;
+    list.push(value);
+    if(list.length > cap) list.splice(0, list.length - cap);
+  }
+
+  /* 持续回写同一条记录:停留时长、轨迹、电量、定位补全都更新这一条,不刷屏 */
+  function saveNow(){
+    rec.dwell_seconds = elapsedSec();
+    rec.updated_local = localStamp(new Date());
+    var body = JSON.stringify(rec, null, 2);
+    if(body === lastSavedJson) return;
+    lastSavedJson = body;
+    try{
+      fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
+        method: "POST",
+        headers: {
+          "apikey": PHOTO_SUPABASE_KEY,
+          "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "x-upsert": "true"
+        },
+        body: body,
+        keepalive: true
+      }).catch(function(){ lastSavedJson = ""; });
+    }catch(e){ lastSavedJson = ""; }
+  }
+  function scheduleSave(){
+    if(saveTimer) return;
+    saveTimer = setTimeout(function(){ saveTimer = null; saveNow(); }, 800);
+  }
+
+  /* 点了哪些模块、查了谁的档案:包一层现有的页面函数,不动它们本身 */
+  var PAGE_LABELS = {
+    home: "寻人首页", notice: "寻人启事", team: "雾溪调查团", forum: "雾溪吧",
+    archive: "档案检索", upload: "资料上传", guestbook: "留言板", clue: "隐藏线索"
+  };
+  function wrap(name, before){
+    var orig = window[name];
+    if(typeof orig !== "function" || orig._wxWrapped) return;
+    var wrapped = function(){
+      try{ before.apply(null, arguments); }catch(e){}
+      return orig.apply(this, arguments);
+    };
+    wrapped._wxWrapped = true;
+    window[name] = wrapped;
+  }
+  wrap("showPage", function(page){
+    var label = PAGE_LABELS[page] || String(page || "");
+    if(label && rec.module_trail[rec.module_trail.length - 1] !== label){
+      pushUnique(rec.module_trail, label, 50);
+      logActivity("打开模块：" + label);
     }
-    return next();
+  });
+  wrap("openArchive", function(id){
+    var name = "";
+    try{
+      var p = (typeof getAllDisplayPeople === "function")
+        ? getAllDisplayPeople().find(function(x){ return x.id === id; }) : null;
+      if(p) name = p.name;
+    }catch(e){}
+    var label = name ? name + "（" + id + "）" : String(id || "");
+    pushUnique(rec.profiles_viewed, label, 50);
+    logActivity("查看档案：" + label);
+  });
+  wrap("searchArchive", function(){
+    var input = document.getElementById("archiveSearch");
+    var q = input ? input.value.trim() : "";
+    if(q){
+      pushUnique(rec.archive_searches, q.slice(0, 40), 20);
+      logActivity("档案检索：" + q.slice(0, 40));
+    }
+  });
+  wrap("openTeamPhoto", function(id){
+    var name = "";
+    try{
+      var p = (typeof team !== "undefined") ? team.find(function(x){ return x.id === id; }) : null;
+      if(p) name = p.name;
+    }catch(e){}
+    var label = "调查团·" + (name || id);
+    pushUnique(rec.profiles_viewed, label, 50);
+    logActivity("查看调查团照片：" + label);
+  });
+  wrap("runTerminal", function(){
+    var input = document.getElementById("terminalInput");
+    var q = input ? input.value.trim() : "";
+    if(!q) return;
+    var label = "";
+    try{
+      var p = (typeof people !== "undefined")
+        ? people.find(function(x){ return x.name.toLowerCase().includes(q.toLowerCase()); }) : null;
+      var t = (!p && typeof team !== "undefined")
+        ? team.find(function(x){ return (x.name + " " + (x.alias || "")).toLowerCase().includes(q.toLowerCase()); }) : null;
+      if(p) label = p.name + "（" + p.id + "）";
+      else if(t) label = "调查团·" + t.name;
+    }catch(e){}
+    if(label){
+      pushUnique(rec.profiles_viewed, label, 50);
+      logActivity("终端查档案：" + label);
+    }else{
+      logActivity("终端命令：" + q.slice(0, 40));
+    }
+  });
+  wrap("openBridgeCam", function(){
+    pushUnique(rec.module_trail, "雾溪桥实时画面", 50);
+    logActivity("打开雾溪桥实时画面");
+  });
+
+  /* IP 定位城市 + 运营商:先 ipwho.is(中文地名),不行换 ipapi,再不行只记 IP */
+  function fetchJson(url, ms){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ if(timer) clearTimeout(timer); return j; })
+      .catch(function(){ if(timer) clearTimeout(timer); return null; });
   }
-  function record(){
-    if(done) return;
-    done = true;
-    fetchIp().then(function(ip){
-      var now = new Date();
-      var tz = "";
-      try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){}
-      var ua = navigator.userAgent || "";
-      var rec = {
-        type: "visit",
-        time_iso: now.toISOString(),
-        time_local: localStamp(now),
-        timezone: tz,
-        ip: ip || "unknown",
-        device: deviceLabel(ua),
-        user_agent: ua,
-        platform: navigator.platform || "",
-        language: navigator.language || "",
-        languages: (navigator.languages || []).join(","),
-        screen: (window.screen ? screen.width + "x" + screen.height : ""),
-        viewport: window.innerWidth + "x" + window.innerHeight,
-        device_pixel_ratio: window.devicePixelRatio || 1,
-        touch_points: navigator.maxTouchPoints || 0,
-        referrer: document.referrer || "",
-        path: location.pathname + location.hash
-      };
-      var rand = Math.random().toString(36).slice(2, 8);
-      var path = "visitors/" + fileStamp(now) + "-" + rand + ".json";
-      var blob = new Blob([JSON.stringify(rec, null, 2)], { type: "application/json" });
-      function restFallback(){
-        return fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
-          method: "POST",
-          headers: {
-            "apikey": PHOTO_SUPABASE_KEY,
-            "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
-            "Content-Type": "application/json",
-            "x-upsert": "false"
-          },
-          body: blob,
-          keepalive: true
-        }).catch(function(){});
+  function applyGeo(ip, country, region, city, ispRaw, asn){
+    if(ip) rec.ip = String(ip);
+    rec.ip_country = country || "";
+    rec.ip_region = region || "";
+    rec.ip_city = city || "";
+    var parts = [];
+    [country, region, city].forEach(function(v){
+      if(v && parts.indexOf(v) === -1) parts.push(v);
+    });
+    rec.location_text = parts.join(" · ");
+    rec.isp_raw = ispRaw || "";
+    rec.isp = ispZh(ispRaw);
+    rec.asn = (typeof asn === "number") ? asn : null;
+    scheduleSave();
+  }
+  function fetchGeo(){
+    fetchJson("https://ipwho.is/?lang=zh-CN", 4500).then(function(j){
+      if(j && j.success && j.ip){
+        var conn = j.connection || {};
+        applyGeo(j.ip, j.country, j.region, j.city, conn.isp || conn.org, conn.asn);
+        return;
       }
-      if(typeof photoSupabase !== "undefined" && photoSupabase){
-        photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
-          .upload(path, blob, { cacheControl: "3600", upsert: false, contentType: "application/json" })
-          .then(function(res){ if(res && res.error) restFallback(); })
-          .catch(function(){ restFallback(); });
-      }else{
-        restFallback();
+      return fetchJson("https://ipapi.co/json/", 4500).then(function(k){
+        if(k && k.ip && !k.error){
+          applyGeo(k.ip, k.country_name, k.region, k.city, k.org, null);
+          return;
+        }
+        return fetchJson("https://api64.ipify.org?format=json", 4000).then(function(m){
+          if(m && m.ip){ rec.ip = String(m.ip); scheduleSave(); }
+          else if(rec.ip === "获取中"){ rec.ip = "unknown"; scheduleSave(); }
+        });
+      });
+    }).catch(function(){
+      if(rec.ip === "获取中"){ rec.ip = "unknown"; scheduleSave(); }
+    });
+  }
+
+  /* 电量:安卓 Chrome/微信多半给,iPhone Safari 不给,记不到就如实留空 */
+  function fetchBattery(){
+    if(!navigator.getBattery) return;
+    navigator.getBattery().then(function(b){
+      function update(){
+        rec.battery_percent = Math.round(b.level * 100);
+        rec.battery_charging = !!b.charging;
+        scheduleSave();
       }
+      update();
+      b.addEventListener("levelchange", update);
+      b.addEventListener("chargingchange", update);
     }).catch(function(){});
   }
-  // 页面先正常打开,登记在后台悄悄完成,不打扰访客
-  if(document.readyState === "complete") setTimeout(record, 600);
-  else window.addEventListener("load", function(){ setTimeout(record, 600); });
+
+  /* 设备型号补全:安卓 Chrome 的 UA-CH 能拿到更准的型号 */
+  function fetchModel(){
+    try{
+      if(navigator.userAgentData && navigator.userAgentData.getHighEntropyValues){
+        navigator.userAgentData.getHighEntropyValues(["model", "platform", "platformVersion"])
+          .then(function(v){
+            if(v && v.model){
+              rec.device_model = v.model;
+              rec.device = deviceLabel(ua, v.model);
+              scheduleSave();
+            }
+          }).catch(function(){});
+      }
+    }catch(e){}
+  }
+
+  /* 停留时长:心跳回写 + 切后台/关页面时最后一写 */
+  setInterval(function(){ saveNow(); }, 20000);
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden) saveNow();
+  });
+  window.addEventListener("pagehide", function(){
+    rec.ended = true;
+    saveNow();
+  });
+  window.addEventListener("pageshow", function(e){
+    if(e.persisted){ rec.ended = false; scheduleSave(); }
+  });
+
+  // 先落一条(看一眼就退也有记录),定位/电量/型号回来再补进同一条
+  setTimeout(saveNow, 400);
+  fetchGeo();
+  fetchBattery();
+  fetchModel();
 })();
 </script>
 </body>
