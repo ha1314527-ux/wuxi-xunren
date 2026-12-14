@@ -913,7 +913,7 @@
 <div class="wrap">
   <div class="topbar">
     <b>雾溪县寻人信息网</b>
-    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP 及城市/运营商、设备与浏览器、电量与网络、来访次数、停留时长与点开的模块/档案、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
+    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器、电量与网络、来访次数、停留时长与点开的模块/档案、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
   </div>
 
   <div class="header">
@@ -2417,6 +2417,42 @@ function visitorDetailLines(rec, isTrap){
     if(rec.visit_number > 1 && rec.first_seen_local) t += "，首次 " + rec.first_seen_local;
     lines.push("<b>来访次数：</b>" + escapeHtml(t));
   }
+  if(rec.fingerprint_id || rec.version >= 3){
+    let t = rec.fingerprint_id || (rec.fingerprint_status === "failed" ? "未能获取（脚本被拦或加载失败）" : "获取中");
+    if(rec.fingerprint_id && rec.fingerprint_visit_number != null){
+      t += rec.fingerprint_visit_number > 1
+        ? "（指纹认人：第 " + rec.fingerprint_visit_number + " 次来，清数据/换浏览器也按这个认"
+        : "（指纹认人：第一次记下这个指纹";
+      if(rec.fingerprint_visit_number > 1 && rec.fingerprint_previous_seen_local) t += "，上次 " + rec.fingerprint_previous_seen_local;
+      if(rec.fingerprint_visit_number > 1 && rec.fingerprint_first_seen_local) t += "，首次 " + rec.fingerprint_first_seen_local;
+      t += "）";
+    }
+    lines.push("<b>指纹 ID：</b>" + escapeHtml(t));
+  }
+  if(rec.gpu_renderer || rec.version >= 3){
+    let t = rec.gpu_renderer || "浏览器不提供";
+    if(rec.gpu_vendor && t.indexOf(rec.gpu_vendor) === -1) t += "（" + rec.gpu_vendor + "）";
+    lines.push("<b>显卡：</b>" + escapeHtml(t));
+  }
+  if(rec.version >= 3 || (Array.isArray(rec.webrtc_public_ips) && rec.webrtc_public_ips.length)){
+    const pub = Array.isArray(rec.webrtc_public_ips) ? rec.webrtc_public_ips : [];
+    const loc = Array.isArray(rec.webrtc_local_ips) ? rec.webrtc_local_ips : [];
+    const mdns = Array.isArray(rec.webrtc_mdns_hosts) ? rec.webrtc_mdns_hosts : [];
+    let t = "";
+    if(pub.length){
+      t = pub.join("、");
+      if(rec.ip && rec.ip !== "获取中" && rec.ip !== "unknown"){
+        t += pub.indexOf(rec.ip) !== -1 ? "（与出口 IP 一致）" : "（与出口 IP 不一致，可能开了 VPN/代理，这个更接近真实 IP）";
+      }
+    }else if(rec.webrtc_status === "loading"){
+      t = "检测中";
+    }else{
+      t = "未泄露公网 IP（浏览器拦截、开了 WebRTC 防护或网络不通）";
+    }
+    if(loc.length) t += " · 局域网 IP " + loc.join("、");
+    if(mdns.length) t += " · 本机名已隐藏为 " + mdns.join("、");
+    lines.push("<b>WebRTC 泄露 IP：</b>" + escapeHtml(t));
+  }
   if(rec.location_text || rec.isp){
     let t = rec.location_text || "城市未能定位";
     if(rec.isp) t += " · 运营商 " + rec.isp;
@@ -2490,7 +2526,7 @@ async function loadVisitorList(){
     window._visitorItems = records;
     const visitCount = records.filter(r=>r._folder === "visitors").length;
     const trapCount = records.length - visitCount;
-    const returnCount = records.filter(r=>r._folder === "visitors" && r.visit_number > 1).length;
+    const returnCount = records.filter(r=>r._folder === "visitors" && (r.visit_number > 1 || r.fingerprint_visit_number > 1)).length;
     list.innerHTML = `<p class="visitor-count">最近 ${records.length} 条：访客 ${visitCount} 人次${returnCount ? "（其中回头客 " + returnCount + " 人次）" : ""}${trapCount ? "，摸到假入口 " + trapCount + " 次" : ""}。最新在最上面。</p>`
       + records.map((rec, i)=>{
         const isTrap = rec._folder === "honeypot" || rec.type === "honeypot";
@@ -2500,7 +2536,7 @@ async function loadVisitorList(){
         return `<div class="visitor-item${isTrap ? " honeypot" : ""}">
           <div class="visitor-head">
             <span class="visitor-time">${escapeHtml(time)}</span>
-            <span class="visitor-tag${isTrap ? " trap" : ""}">${isTrap ? "摸到假管理员入口" : (rec.visit_number > 1 ? "回头客 · 第 " + rec.visit_number + " 次" : "访客")}</span>
+            <span class="visitor-tag${isTrap ? " trap" : ""}">${isTrap ? "摸到假管理员入口" : (rec.fingerprint_visit_number > 1 ? "回头客 · 指纹第 " + rec.fingerprint_visit_number + " 次" : (rec.visit_number > 1 ? "回头客 · 第 " + rec.visit_number + " 次" : "访客"))}</span>
           </div>
           <div class="visitor-meta">
             <b>IP：</b>${escapeHtml(rec.ip || "未能确认")}<br>
@@ -4106,8 +4142,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 <script>
 /* 访客登记:谁打开这个网站,登记处就记一笔,并在同一条记录上持续补全——
    IP 与城市/运营商、设备/内存/CPU/触控、电量、网络类型、回头客第几次来、
-   停留时长、点过哪些模块、查过谁的档案。存站长自己的 photos 桶 visitors/ 目录;
-   连点标题 5 下的隐藏相册「访客登记」里看。 */
+   停留时长、点过哪些模块、查过谁的档案。另加 FingerprintJS 指纹认人(清数据/
+   换浏览器也尽量认出同一台设备)、显卡型号、WebRTC 泄露的真实 IP。
+   存站长自己的 photos 桶 visitors/ 目录;连点标题 5 下的隐藏相册「访客登记」里看。 */
 (function(){
   var startedAt = Date.now();
   var sessionId = Math.random().toString(36).slice(2, 10);
@@ -4207,7 +4244,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   var guest = returningInfo();
   var rec = {
     type: "visit",
-    version: 2,
+    version: 3,
     session_id: sessionId,
     visitor_id: guest.visitor_id,
     visit_number: guest.visit_number,
@@ -4239,6 +4276,19 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     device_memory_gb: (typeof navigator.deviceMemory === "number") ? navigator.deviceMemory : null,
     battery_percent: null,
     battery_charging: null,
+    fingerprint_id: "",
+    fingerprint_status: "loading",
+    fingerprint_confidence: null,
+    fingerprint_visit_number: null,
+    fingerprint_first_seen_local: "",
+    fingerprint_previous_seen_local: "",
+    gpu_renderer: "",
+    gpu_vendor: "",
+    webgl_version: "",
+    webrtc_status: "loading",
+    webrtc_public_ips: [],
+    webrtc_local_ips: [],
+    webrtc_mdns_hosts: [],
     network: networkInfo(ua),
     referrer: document.referrer || "",
     path: location.pathname + location.hash,
@@ -4442,6 +4492,237 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }catch(e){}
   }
 
+  /* 显卡型号:WebGL 调试扩展能读到未掩码的渲染器(安卓多半是 Mali/Adreno 具体型号,
+     iPhone 只给 Apple GPU)。FingerprintJS 回来后还会用它的 webGlBasics 再补一遍。 */
+  function fetchGpu(){
+    try{
+      var canvas = document.createElement("canvas");
+      var gl = canvas.getContext("webgl2") || canvas.getContext("webgl")
+        || canvas.getContext("experimental-webgl");
+      if(!gl) return;
+      rec.webgl_version = String(gl.getParameter(gl.VERSION) || "");
+      var ext = gl.getExtension("WEBGL_debug_renderer_info");
+      if(ext){
+        rec.gpu_renderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+        rec.gpu_vendor = String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) || "");
+      }
+      if(!rec.gpu_renderer) rec.gpu_renderer = String(gl.getParameter(gl.RENDERER) || "");
+      if(!rec.gpu_vendor) rec.gpu_vendor = String(gl.getParameter(gl.VENDOR) || "");
+      var lose = gl.getExtension("WEBGL_lose_context");
+      if(lose) lose.loseContext();
+      if(rec.gpu_renderer) scheduleSave();
+    }catch(e){}
+  }
+
+  /* FingerprintJS 指纹认人:采几十项设备特征算出指纹 ID,清数据/无痕/换浏览器
+     也尽量是同一个。次数记在桶里 fingerprints/<指纹ID>.json,一台设备一份:
+     先读旧的(第几次、首次/上次),再把这次写回去。脚本走 CDN,依次换源重试,
+     全部失败就如实标 failed,不影响其它记录。 */
+  function loadScriptOnce(src, ms){
+    return new Promise(function(resolve, reject){
+      var s = document.createElement("script");
+      var done = false;
+      var timer = setTimeout(function(){
+        if(done) return;
+        done = true;
+        s.remove();
+        reject(new Error("timeout"));
+      }, ms);
+      s.src = src;
+      s.async = true;
+      s.onload = function(){
+        if(done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      s.onerror = function(){
+        if(done) return;
+        done = true;
+        clearTimeout(timer);
+        s.remove();
+        reject(new Error("load failed"));
+      };
+      document.head.appendChild(s);
+    });
+  }
+  function countFingerprintVisit(fpId){
+    var markerPath = "fingerprints/" + fpId + ".json";
+    var publicUrl = PHOTO_SUPABASE_URL + "/storage/v1/object/public/"
+      + PHOTO_SUPABASE_BUCKET + "/" + markerPath;
+    fetch(publicUrl, { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .catch(function(){ return null; })
+      .then(function(old){
+        var nowLocal = localStamp(new Date());
+        var count = ((old && parseInt(old.count, 10)) || 0) + 1;
+        rec.fingerprint_visit_number = count;
+        rec.fingerprint_first_seen_local = (old && old.first_seen_local) || nowLocal;
+        rec.fingerprint_previous_seen_local = (old && old.last_seen_local) || "";
+        scheduleSave();
+        return fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + markerPath, {
+          method: "POST",
+          headers: {
+            "apikey": PHOTO_SUPABASE_KEY,
+            "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "x-upsert": "true"
+          },
+          body: JSON.stringify({
+            fingerprint_id: fpId,
+            count: count,
+            first_seen_local: rec.fingerprint_first_seen_local,
+            last_seen_local: nowLocal,
+            last_session_id: sessionId,
+            gpu_renderer: rec.gpu_renderer || "",
+            device: rec.device || ""
+          }),
+          keepalive: true
+        });
+      })
+      .catch(function(){});
+  }
+  function fetchFingerprint(){
+    var sources = [
+      "https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
+      "https://fastly.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
+      "https://unpkg.com/@fingerprintjs/fingerprintjs@4/dist/fp.min.js"
+    ];
+    var chain = Promise.reject(new Error("start"));
+    sources.forEach(function(src){
+      chain = chain.catch(function(){
+        if(window.FingerprintJS) return null;
+        return loadScriptOnce(src, 7000);
+      });
+    });
+    chain.then(function(){
+      if(!window.FingerprintJS || !window.FingerprintJS.load) throw new Error("no FingerprintJS");
+      return window.FingerprintJS.load();
+    }).then(function(agent){
+      return agent.get();
+    }).then(function(result){
+      if(!result || !result.visitorId) throw new Error("no visitorId");
+      rec.fingerprint_id = String(result.visitorId);
+      rec.fingerprint_status = "done";
+      if(result.confidence && typeof result.confidence.score === "number"){
+        rec.fingerprint_confidence = result.confidence.score;
+      }
+      try{
+        var basics = result.components && result.components.webGlBasics
+          && result.components.webGlBasics.value;
+        if(basics){
+          if(basics.rendererUnmasked) rec.gpu_renderer = String(basics.rendererUnmasked);
+          else if(!rec.gpu_renderer && basics.renderer) rec.gpu_renderer = String(basics.renderer);
+          if(basics.vendorUnmasked) rec.gpu_vendor = String(basics.vendorUnmasked);
+          else if(!rec.gpu_vendor && basics.vendor) rec.gpu_vendor = String(basics.vendor);
+        }
+      }catch(e){}
+      scheduleSave();
+      countFingerprintVisit(rec.fingerprint_id);
+    }).catch(function(){
+      rec.fingerprint_status = "failed";
+      scheduleSave();
+    });
+  }
+
+  /* WebRTC 真实 IP:建一个 RTCPeerConnection 向 STUN 服务器要候选地址,
+     srflx 候选里带的是浏览器真实出口的公网 IP,开了 VPN/代理也常在这里露出来;
+     host 候选是局域网 IP(现代浏览器多半已换成 .local 名字藏起来)。
+     全部静默进行,不弹任何授权。国内可达的 STUN 放前面,Google 的作补充。 */
+  function fetchWebRtc(){
+    var RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+    if(!RTC){
+      rec.webrtc_status = "unsupported";
+      scheduleSave();
+      return;
+    }
+    var pc = null;
+    var finished = false;
+    function finish(status){
+      if(finished) return;
+      finished = true;
+      rec.webrtc_status = rec.webrtc_public_ips.length ? "done" : status;
+      scheduleSave();
+      try{ if(pc) pc.close(); }catch(e){}
+    }
+    function addIp(list, ip){
+      if(ip && list.indexOf(ip) === -1){
+        list.push(ip);
+        scheduleSave();
+      }
+    }
+    function handleCandidate(candidate){
+      if(!candidate) return;
+      var text = String(candidate);
+      if(text.indexOf("\n") !== -1){
+        text.split(/\r?\n/).forEach(function(line){
+          if(/candidate:/i.test(line)) handleCandidate(line);
+        });
+        return;
+      }
+      /* candidate 格式: candidate:<基础> <组件> <协议> <优先级> <连接地址> <端口> typ <类型>
+         [raddr <相关地址> rport <端口>]。只认连接地址字段:srflx 的连接地址是公网 IP,
+         它带的 raddr 是局域网地址,单独归到局域网一栏,不能混进泄露的公网 IP。 */
+      var tokens = text.replace(/^a=/i, "").trim().split(/\s+/);
+      var address = (tokens[4] || "").toLowerCase();
+      var type = "";
+      var related = "";
+      for(var i = 5; i < tokens.length - 1; i++){
+        if(tokens[i] === "typ") type = tokens[i + 1].toLowerCase();
+        if(tokens[i] === "raddr") related = tokens[i + 1].toLowerCase();
+      }
+      function classify(ip, isRelated){
+        if(!ip || ip === "0.0.0.0" || ip === "::") return;
+        if(/\.local$/.test(ip)){
+          addIp(rec.webrtc_mdns_hosts, ip);
+          return;
+        }
+        var isV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip);
+        var isV6 = /^[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}$/i.test(ip);
+        if(!isV4 && !isV6) return;
+        if(isV4 && ip.split(".").some(function(part){ return Number(part) > 255; })) return;
+        var isPrivate = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.)/.test(ip)
+          || /^(fe80:|fd[0-9a-f]{2}:|::1$)/i.test(ip);
+        if(!isRelated && !isPrivate){
+          addIp(rec.webrtc_public_ips, ip);
+        }else{
+          addIp(rec.webrtc_local_ips, ip);
+        }
+      }
+      classify(address, false);
+      if(related) classify(related, true);
+    }
+    try{
+      pc = new RTC({
+        iceServers: [
+          { urls: "stun:stun.miwifi.com:3478" },
+          { urls: "stun:stun.chat.bilibili.com:3478" },
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" }
+        ]
+      });
+      pc.onicecandidate = function(event){
+        if(event && event.candidate) handleCandidate(event.candidate.candidate);
+        else finish("no_public_ip");
+      };
+      pc.onicegatheringstatechange = function(){
+        if(pc && pc.iceGatheringState === "complete") finish("no_public_ip");
+      };
+      pc.createDataChannel("wuxi");
+      pc.createOffer().then(function(offer){
+        return pc.setLocalDescription(offer);
+      }).then(function(){
+        /* 有的浏览器只把候选写进 SDP,不逐条回调,这里再扫一遍 */
+        if(pc && pc.localDescription) handleCandidate(pc.localDescription.sdp);
+      }).catch(function(){
+        finish("error");
+      });
+      setTimeout(function(){ finish("timeout"); }, 7000);
+    }catch(e){
+      finish("error");
+    }
+  }
+
   /* 停留时长:心跳回写 + 切后台/关页面时最后一写 */
   setInterval(function(){ saveNow(); }, 20000);
   document.addEventListener("visibilitychange", function(){
@@ -4455,11 +4736,14 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(e.persisted){ rec.ended = false; scheduleSave(); }
   });
 
-  // 先落一条(看一眼就退也有记录),定位/电量/型号回来再补进同一条
+  // 先落一条(看一眼就退也有记录),定位/电量/型号/指纹/显卡/WebRTC 回来再补进同一条
   setTimeout(saveNow, 400);
   fetchGeo();
   fetchBattery();
   fetchModel();
+  fetchGpu();
+  fetchFingerprint();
+  fetchWebRtc();
 })();
 </script>
 </body>
