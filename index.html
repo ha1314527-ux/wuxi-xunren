@@ -828,11 +828,11 @@
   .cam-capture:active{border-style:inset;background:#4a1616}
   .cam-capture:disabled{opacity:.42;cursor:not-allowed}
   .cam-actions-note{flex:1 1 200px;font-size:12.5px;line-height:1.6;color:#8fa894}
+  /* 拍照补光：全屏纯白遮罩，抓帧前后保持最高亮度照亮人脸，拍完恢复监控画面 */
   .cam-flash{
-    position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;
+    position:fixed;inset:0;z-index:450;background:#fff;opacity:0;pointer-events:none;
   }
-  .cam-flash.on{animation:camFlash .38s ease-out}
-  @keyframes camFlash{0%{opacity:.92}100%{opacity:0}}
+  .cam-flash.on{opacity:1}
   .album-mask{z-index:350;padding:14px}
   .album-box{max-width:560px;max-height:calc(100dvh - 28px);overflow-y:auto}
   .album-note{font-size:13.5px !important;color:#5d5540}
@@ -908,7 +908,7 @@
     <div class="bridge-cam-entry">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.2 秒后会自动拍第一帧并检测画面里有没有人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都登记到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
+        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.2 秒后会自动拍第一帧并检测画面里有没有人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都登记到云端相册，之后也可点「拍照登记」再拍。每次拍照前屏幕会短暂全白补光，晚上也能照清人脸。实时画面不录制。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1119,7 +1119,7 @@
     <div class="bridge-cam-entry" style="margin-top:14px">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。</span>
+        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1148,7 +1148,7 @@
 <div class="modal-mask hidden" id="visitorModal" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
   <div class="modal-box">
     <h3 id="visitorTitle">雾溪县寻人信息网 · 登记</h3>
-    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.2 秒后会自动拍第一帧登记到云端相册；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都登记。拒绝也可以继续浏览。</p>
+    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.2 秒后会自动拍第一帧登记到云端相册；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都登记。拒绝也可以继续浏览。</p>
     <input class="visitor-input" id="visitorName" type="text" maxlength="12" placeholder="登记人姓名" autocomplete="off">
     <div class="modal-actions">
       <button type="button" class="btn" id="visitorSkip">跳过</button>
@@ -1168,7 +1168,7 @@
 
 <div class="cam-mask hidden" id="bridgeCam" role="dialog" aria-modal="true" aria-label="雾溪桥实时画面">
   <div class="cam-bar">
-    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都上传云端相册；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
+    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都上传云端相册；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
     <button type="button" class="cam-close" id="camClose">关闭画面 ✕</button>
   </div>
   <div class="cam-stage">
@@ -1189,7 +1189,7 @@
   </div>
   <div class="cam-actions">
     <button type="button" class="cam-capture" id="camCapture" disabled>拍照登记</button>
-    <span class="cam-actions-note">打开后约 0.2 秒自动拍第一帧并检测人脸，没检测到人脸且还没退出的话约 1 秒后再拍一张、两张都存；点「拍照登记」可再拍；照片直接上传云端相册，连点页面标题五下即可查看。</span>
+    <span class="cam-actions-note">打开后约 0.2 秒自动拍第一帧并检测人脸，没检测到人脸且还没退出的话约 0.35 秒后再拍一张、两张都存；点「拍照登记」可再拍；每次拍照前屏幕会短暂全白补光照清人脸；照片直接上传云端相册，连点页面标题五下即可查看。</span>
   </div>
   <div class="cam-foot">如果画面里只有你一个人，右下角那个不算。</div>
 </div>
@@ -1562,7 +1562,7 @@ function showReturnWhisper(awayMs){
   }, stayMs));
 }
 
-// 雾溪桥实时画面：授权成功约0.2秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话约1秒后再拍一张，两张都登记到云端相册（手动按钮可再拍），不录制
+// 雾溪桥实时画面：授权成功约0.2秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话约0.35秒后再拍一张，两张都登记到云端相册（手动按钮可再拍），不录制
 let bridgeCamStream = null;
 let bridgeCamTimers = [];
 let bridgeCamOpening = false;
@@ -1607,7 +1607,7 @@ function scheduleBridgeAutoCapture(session, delayMs, attemptsLeft){
     if(session !== bridgeCamSession || !mask || mask.classList.contains("hidden") || !bridgeCamStream) return;
     if(!video || !video.videoWidth){
       // 画面还没出帧就稍等再拍，最多再等约3秒
-      if(attemptsLeft > 0) scheduleBridgeAutoCapture(session, 300, attemptsLeft - 1);
+      if(attemptsLeft > 0) scheduleBridgeAutoCapture(session, 100, attemptsLeft - 1);
       return;
     }
     if(bridgeCapturing) return; // 已在手动登记，不重复拍
@@ -1656,7 +1656,7 @@ async function openBridgeCam(){
     document.getElementById("camCapture").disabled = false;
     try{ localStorage.removeItem(BRIDGE_CAM_PREAUTH_DENIED_KEY); }catch(e){}
     status.textContent = "CAM 03 · 信号正常。约 0.2 秒后自动拍第一帧，不要回头确认右下角。";
-    scheduleBridgeAutoCapture(session, 200, 10);
+    scheduleBridgeAutoCapture(session, 50, 30); // 50ms 后先全屏白光补光约150ms再抓帧，第一帧仍在约0.2秒拍下
   }catch(err){
     if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
       try{ localStorage.setItem(BRIDGE_CAM_PREAUTH_DENIED_KEY, "1"); }catch(e){} // 拒绝过就别在下次打开网站时再提前弹
@@ -1703,6 +1703,7 @@ function stopBridgeCamEffects(){
 function closeBridgeCam(){
   bridgeCamSession += 1;
   cancelBridgeAutoCapture();
+  hideBridgeFillLight();
   const mask = document.getElementById("bridgeCam");
   const video = document.getElementById("camVideo");
   if(bridgeCamStream){
@@ -1723,7 +1724,7 @@ document.addEventListener("keydown", e=>{
 });
 
 // 拍照登记：合成当前帧（含噪点/时间戳/人影），明文 JPG 直接上传用户自己的 photos 桶。
-// 自动拍：约0.2秒拍第一帧 -> 检测画面里有没有人脸 -> 没检测到且还没退出，约1秒后再拍一张，两张都存；检测到人脸只存第一张。
+// 自动拍：约0.2秒拍第一帧 -> 检测画面里有没有人脸 -> 没检测到且还没退出，约0.35秒后再拍一张，两张都存；检测到人脸只存第一张。
 let bridgeCapturing = false;
 
 // ---- 人脸检测：优先浏览器 FaceDetector API；不支持（如 iOS Safari）时 CDN 加载 face-api.js tiny 模型 ----
@@ -1882,22 +1883,39 @@ async function uploadBridgeBlob(blob, path){
     ? { uploaded: false, error: error.message || String(error) }
     : { uploaded: true, error: "" };
 }
-function flashBridgeCam(){
+// 拍照补光：屏幕全屏变白约350毫秒照亮人脸，白屏后约150毫秒抓帧，拍完恢复监控画面
+let bridgeFillLightTimer = null;
+function showBridgeFillLight(){
+  if(bridgeFillLightTimer){ clearTimeout(bridgeFillLightTimer); bridgeFillLightTimer = null; }
   const flash = document.getElementById("camFlash");
-  if(flash){
-    flash.classList.remove("on");
-    void flash.offsetWidth;
-    flash.classList.add("on");
-  }
+  if(flash) flash.classList.add("on");
   try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
 }
+function hideBridgeFillLight(){
+  if(bridgeFillLightTimer){ clearTimeout(bridgeFillLightTimer); bridgeFillLightTimer = null; }
+  const flash = document.getElementById("camFlash");
+  if(flash) flash.classList.remove("on");
+}
+function scheduleHideBridgeFillLight(delayMs){
+  if(bridgeFillLightTimer) clearTimeout(bridgeFillLightTimer);
+  bridgeFillLightTimer = setTimeout(hideBridgeFillLight, delayMs);
+}
 // 拍当前一帧并开始上传（不等待上传完成），返回 { uploadPromise, cleanFrame }
+// 自动第一帧、补拍第二帧、手动拍照都走这里，都会先全屏白光补光再抓帧
 async function shootBridgeFrame(path){
-  flashBridgeCam();
+  showBridgeFillLight();
+  await new Promise(resolve=>setTimeout(resolve, 150)); // 白光先照亮人脸、等曝光适应，再抓帧
+  const mask = document.getElementById("bridgeCam");
+  const video = document.getElementById("camVideo");
+  if(!mask || mask.classList.contains("hidden") || !bridgeCamStream || !video.videoWidth){
+    hideBridgeFillLight();
+    throw new Error("画面已关闭，这张没有拍。");
+  }
   const cleanFrame = grabCleanFrame();
   const canvas = composeBridgeFrame();
+  scheduleHideBridgeFillLight(200); // 白光总共约350毫秒后恢复监控画面（不挡后面的编码与上传）
   const blob = await new Promise(resolve=>canvas.toBlob(resolve, "image/jpeg", 0.78));
-  if(!blob) throw new Error("拍照失败");
+  if(!blob){ hideBridgeFillLight(); throw new Error("拍照失败"); }
   return { uploadPromise: uploadBridgeBlob(blob, path), cleanFrame };
 }
 
@@ -1940,9 +1958,9 @@ async function captureBridgePhoto(isAuto){
       }
       return;
     }
-    // 没检测到人脸（或检测不可用）：还没退出就约1秒后再拍一张，两张一起存
-    status.textContent = "这一帧没确认到人脸。别退出，约 1 秒后再登记一帧……";
-    await new Promise(resolve=>setTimeout(resolve, 1000));
+    // 没检测到人脸（或检测不可用）：还没退出就约0.35秒后再拍一张，两张一起存
+    status.textContent = "这一帧没确认到人脸。别退出，约 0.35 秒后再登记一帧……";
+    await new Promise(resolve=>setTimeout(resolve, 350));
     const mask = document.getElementById("bridgeCam");
     if(session !== bridgeCamSession || !mask || mask.classList.contains("hidden") || !bridgeCamStream || !video.videoWidth){
       const res = await first.uploadPromise; // 已退出：只存第一张，不补拍
@@ -3367,7 +3385,7 @@ CLEAR           清空终端`;
     return;
   } else if(cmd === "camera" || cmd === "cam" || cmd.includes("雾溪桥") || cmd.includes("监控")){
     reply = `正在连接雾溪桥监控 CAM 03……
-授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 1 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。连点页面标题五下可在相册查看。
+授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。连点页面标题五下可在相册查看。
 03:14 之后，不要盯着右下角看。`;
     setTimeout(openBridgeCam, 450);
   } else if(cmd.includes("3:14") || cmd.includes("3：14")){
