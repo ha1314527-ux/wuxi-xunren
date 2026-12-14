@@ -917,7 +917,18 @@
     background-image:linear-gradient(rgba(120,200,140,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,200,140,.07) 1px,transparent 1px);background-size:34px 34px}
   .replay-stage canvas{position:absolute;inset:0;width:100%;height:100%}
   .replay-dot{position:absolute;width:16px;height:16px;border-radius:50%;background:rgba(227,51,51,.9);border:2px solid #fff;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 10px rgba(227,51,51,.8);display:none}
-  .replay-module{position:absolute;top:8px;left:8px;right:8px;color:#b8e0b8;font-family:"Courier New",monospace;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+  .replay-module{position:absolute;top:8px;left:8px;right:8px;z-index:3;color:#b8e0b8;font-family:"Courier New",monospace;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+  .replay-stage canvas{z-index:2}
+  .replay-dot{z-index:4}
+  .replay-screen{position:absolute;inset:0;z-index:1;background:#f3ecd9;color:#33301f;padding:38px 14px 14px;font-size:13px;line-height:1.65;overflow:hidden}
+  .replay-screen-head{font-weight:bold;font-size:16px;letter-spacing:1px;border-bottom:2px solid #8a7a4a;padding-bottom:6px;margin-bottom:8px}
+  .replay-screen-nav{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+  .replay-screen-nav span{border:1px solid #b3a67f;background:#fff8e6;padding:2px 6px;font-size:11.5px}
+  .replay-screen-nav span.on{background:#314633;color:#e6f2e2;border-color:#314633}
+  .replay-screen-line{border-bottom:1px dotted #c8bfa4;padding:5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay-screen-dark{background:#111812;color:#cfe3cf}
+  .replay-live-status{margin:8px 0 0;font-size:13px;line-height:1.6;color:#245c35;overflow-wrap:anywhere}
+  .owner-record-status{margin:10px 0 0;font-size:13px;line-height:1.6;color:#245c35}
   .replay-caption{margin:10px 0 0;min-height:44px;border:1px solid #c8bfa4;background:#f7f1df;padding:8px 10px;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
   .replay-typed{margin:8px 0 0;border:1px dashed #8a2424;background:#f6e7e2;padding:8px 10px;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;display:none}
   .replay-controls{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
@@ -1279,6 +1290,7 @@
       <button type="button" class="album-tab" id="albumTabVisitors">访客登记</button>
       <button type="button" class="album-tab" id="albumTabPresence">实时在线</button>
     </div>
+    <p class="owner-record-status" id="ownerRecordStatus"></p>
     <div class="album-viewer hidden" id="albumViewer"></div>
     <div class="album-grid" id="albumGrid"></div>
     <div class="visitor-list hidden" id="visitorList"></div>
@@ -1295,10 +1307,12 @@
   <div class="modal-box replay-box">
     <h3 id="replayTitle">操作回放</h3>
     <div class="replay-stage" id="replayStage">
+      <div class="replay-screen" id="replayScreen"></div>
       <canvas id="replayCanvas" width="340" height="560"></canvas>
       <div class="replay-module" id="replayModule">寻人首页</div>
       <div class="replay-dot" id="replayDot"></div>
     </div>
+    <div class="replay-live-status" id="replayLiveStatus"></div>
     <div class="replay-caption" id="replayCaption">点播放，看他刚才都干了什么。</div>
     <div class="replay-typed" id="replayTyped"></div>
     <div class="replay-controls">
@@ -2347,7 +2361,20 @@ function setAlbumTab(tab){
     }, 5000);
   }
 }
+function refreshOwnerRecordStatus(){
+  const el = document.getElementById("ownerRecordStatus");
+  if(!el) return;
+  let owner = false;
+  try{ owner = localStorage.getItem("wuxi_owner_never_record") === "1"; }catch(e){}
+  el.textContent = owner
+    ? "本机已标记为站长本人：访客记录、实时在线、设备指纹和蜜罐都不会记录这台浏览器。换一个浏览器或微信打开时，在那个浏览器里再连点标题 5 下打开本页一次即可。"
+    : "";
+}
 function openBridgeAlbum(){
+  /* 能连点标题 5 下打开这里的是站长本人:把这台浏览器标记为永不记录,
+     并删掉本次打开已经产生的访客/在线记录。 */
+  try{ if(window.__wxMarkOwner) window.__wxMarkOwner(); }catch(e){}
+  refreshOwnerRecordStatus();
   setAlbumTab("photos");
   const mask = document.getElementById("bridgeAlbum");
   const viewer = document.getElementById("albumViewer");
@@ -2662,7 +2689,7 @@ async function loadVisitorList(){
             <b>语言 / 时区：</b>${escapeHtml(rec.language || "不详")}${rec.timezone ? " · " + escapeHtml(rec.timezone) : ""}
           </div>
           ${rec.user_agent ? `<div class="visitor-ua">${escapeHtml(rec.user_agent)}</div>` : ""}
-          ${Array.isArray(rec.replay_events) && rec.replay_events.length ? `<button type="button" class="visitor-del" style="border-color:#245c35;color:#245c35" onclick="openReplay(${i})">操作回放</button> ` : ""}<button type="button" class="visitor-del" onclick="deleteVisitorRecord(${i})">删除这条</button>
+          ${Array.isArray(rec.replay_events) && rec.replay_events.length ? `<button type="button" class="visitor-del" style="border-color:#245c35;color:#245c35" onclick="openReplay(${i})">操作回放</button> ` : ""}${!isTrap ? `<button type="button" class="visitor-del" style="border-color:#8a2424;color:#8a2424" onclick="openLiveSimFromVisitor(${i})">实时模拟</button> ` : ""}<button type="button" class="visitor-del" onclick="deleteVisitorRecord(${i})">删除这条</button>
         </div>`;
       }).join("");
   }catch(err){
@@ -2746,6 +2773,7 @@ async function loadPresenceList(silent){
             ${visitorGpsText(rec) ? "<b>详细定位：</b>" + escapeHtml(visitorGpsText(rec)) + "<br>" : ""}<b>进来时间：</b>${escapeHtml(rec.started_local || "不详")} · 已停留 ${escapeHtml(fmtDwell(rec.dwell_seconds || 0))}${rec.page_visible === false ? " · 页面在后台" : ""}
             ${rec.fingerprint_id ? "<br><b>指纹 ID：</b>" + escapeHtml(String(rec.fingerprint_id).slice(0, 16)) + "…" : ""}
           </div>
+          <button type="button" class="visitor-del" style="border-color:#8a2424;color:#8a2424" onclick="openLiveSimFromPresence(${i})">实时模拟</button>
           <button type="button" class="visitor-del" onclick="deletePresenceRecord(${i})">删除这条</button>
         </div>`;
       }).join("");
@@ -2773,6 +2801,33 @@ async function deletePresenceRecord(index){
 
 /* ===== 操作回放:按记录的时间轴重演点击/滑动/打字/复制 ===== */
 let replayState = null;
+let liveSimTimer = null;
+let liveSimPaused = false;
+const REPLAY_SCREEN_LINES = {
+  "寻人首页": ["失踪人员登记", "陈志强 · 失踪 · 雾溪桥下", "林晓东 · 正在回来", "刘秀英 · 已回来", "李华 · 已回来", "苏婷国 · 已回来", "……名单还在往下翻"],
+  "寻人启事": ["雾溪寻人启事公告板", "寻人启事 · 陈志强", "寻人启事 · 林晓东", "状态徽章在闪烁", "……"],
+  "雾溪调查团": ["雾溪调查团", "彭凯 · 调查员", "苏雨 · 调查员", "证件照一排排", "……"],
+  "雾溪吧": ["雾溪吧", "旧帖：桥下有人吗", "旧帖：03:14 不要回头", "新帖和回复", "……"],
+  "档案检索": ["档案检索", "输入姓名 / 地点 / 状态", "检索结果", "……"],
+  "资料上传": ["资料上传", "姓名 / 失踪时间 / 地点", "联系人姓名 / 电话", "提交登记", "……"],
+  "留言板": ["留言板", "雾溪留言", "写下你的留言", "……"],
+  "隐藏线索": ["隐藏线索终端", "雾溪寻人档案终端 v0.8", "> 输入 HELP 查看命令", "……"],
+  "雾溪桥实时画面": ["雾溪桥监控 · CAM 03", "REC · 雾溪桥下", "03:14:00", "不要盯着右下角看", "……"]
+};
+function renderReplayScreen(moduleLabel){
+  const screen = document.getElementById("replayScreen");
+  if(!screen) return;
+  const dark = moduleLabel === "雾溪桥实时画面" || moduleLabel === "隐藏线索";
+  screen.className = "replay-screen" + (dark ? " replay-screen-dark" : "");
+  const nav = ["寻人首页","寻人启事","雾溪调查团","雾溪吧","档案检索","资料上传","留言板","隐藏线索"];
+  const lines = REPLAY_SCREEN_LINES[moduleLabel] || [moduleLabel || "寻人首页", "……"];
+  screen.innerHTML = '<div class="replay-screen-head">雾溪县寻人信息网</div>'
+    + '<div class="replay-screen-nav">' + nav.map(n =>
+        '<span class="' + (n === moduleLabel ? "on" : "") + '">' + escapeHtml(n) + "</span>").join("") + "</div>"
+    + lines.map((l, idx) => idx === 0
+        ? '<div class="replay-screen-line"><b>' + escapeHtml(l) + "</b></div>"
+        : '<div class="replay-screen-line">' + escapeHtml(l) + "</div>").join("");
+}
 function replayFmtTime(sec){
   const s = Math.max(0, Math.floor(sec || 0));
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -2806,9 +2861,12 @@ function openReplay(index){
   stage.style.aspectRatio = "1 / " + ratio.toFixed(3);
   document.getElementById("replayTitle").textContent =
     "操作回放 · " + (rec.time_local || "") + " · " + visitorDeviceLabel(rec);
-  replayState = { events, duration, playhead: 0, playing: false, timer: null, lastTick: 0 };
+  stopLiveSim();
+  replayState = { events, duration, playhead: 0, playing: false, timer: null, lastTick: 0, rec, live: false, path: rec._path || "" };
   document.getElementById("replayMask").classList.remove("hidden");
   document.getElementById("replayPlayBtn").textContent = "播放";
+  document.getElementById("replayScrub").disabled = false;
+  document.getElementById("replayLiveStatus").textContent = "";
   renderReplayFrame();
 }
 function renderReplayFrame(){
@@ -2851,6 +2909,7 @@ function renderReplayFrame(){
     dot.style.top = (lastPos.y * 100) + "%";
   }else dot.style.display = "none";
   document.getElementById("replayModule").textContent = "模块：" + moduleLabel;
+  renderReplayScreen(moduleLabel);
   document.getElementById("replayCaption").textContent =
     lastEv ? replayDescribe(lastEv) : "点播放，看他刚才都干了什么。";
   const typedBox = document.getElementById("replayTyped");
@@ -2858,10 +2917,98 @@ function renderReplayFrame(){
     typedBox.style.display = "block";
     typedBox.textContent = "「" + (typed.f || "输入框") + "」当时打的是：" + (typed.v ? typed.v : "（已删空）");
   }else typedBox.style.display = "none";
-  document.getElementById("replayTime").textContent =
-    replayFmtTime(playhead) + " / " + replayFmtTime(duration);
+  document.getElementById("replayTime").textContent = replayState.live
+    ? "实时 · 已停留 " + replayFmtTime(duration)
+    : replayFmtTime(playhead) + " / " + replayFmtTime(duration);
   const scrub = document.getElementById("replayScrub");
   if(document.activeElement !== scrub) scrub.value = String(Math.round(playhead / duration * 1000));
+}
+/* ===== 实时模拟:每 3 秒拉一次对方最新访客记录,把他正在看的模块、
+   手指位置、滑动轨迹、打字内容模拟成一块手机屏。不是真录屏——浏览器不让
+   网页偷偷录访客的屏;但他看的本来就是这个网站,模拟出来基本就是他眼前的样子。
+   延迟来自记录回写,大约几秒。 */
+function stopLiveSim(){
+  if(liveSimTimer){ clearInterval(liveSimTimer); liveSimTimer = null; }
+  liveSimPaused = false;
+}
+function startLiveSim(path, initialRec){
+  stopLiveSim();
+  const rec = initialRec || {};
+  const events = Array.isArray(rec.replay_events)
+    ? rec.replay_events.slice().sort((a,b)=>(a.t || 0) - (b.t || 0)) : [];
+  const duration = Math.max(1, events.length ? (events[events.length - 1].t || 0) : 0, rec.dwell_seconds || 0);
+  let vw = 360, vh = 640;
+  const m = String(rec.viewport || "").match(/(\d+)x(\d+)/);
+  if(m){ vw = Number(m[1]); vh = Number(m[2]); }
+  const stage = document.getElementById("replayStage");
+  const ratio = Math.min(2.2, Math.max(0.6, vh / Math.max(1, vw)));
+  stage.style.aspectRatio = "1 / " + ratio.toFixed(3);
+  document.getElementById("replayTitle").textContent =
+    "实时模拟 · " + visitorDeviceLabel(rec) + "（延迟几秒）";
+  replayState = { events, duration, playhead: duration, playing: false, timer: null, lastTick: 0, rec, live: true, path };
+  document.getElementById("replayMask").classList.remove("hidden");
+  document.getElementById("replayPlayBtn").textContent = "暂停刷新";
+  document.getElementById("replayScrub").disabled = true;
+  document.getElementById("replayLiveStatus").textContent = "正在连接对方的记录……";
+  renderReplayFrame();
+  pollLiveSim();
+  liveSimTimer = setInterval(pollLiveSim, 3000);
+}
+async function pollLiveSim(){
+  if(!replayState || !replayState.live || liveSimPaused) return;
+  const path = replayState.path;
+  if(!path){
+    document.getElementById("replayLiveStatus").textContent = "还没找到对方的访客记录文件，稍等几秒再试。";
+    return;
+  }
+  try{
+    if(!photoSupabase) throw new Error("云端客户端未加载");
+    const url = photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET).getPublicUrl(path).data.publicUrl;
+    const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const rec = await res.json();
+    if(!replayState || !replayState.live || replayState.path !== path) return;
+    const events = Array.isArray(rec.replay_events)
+      ? rec.replay_events.slice().sort((a,b)=>(a.t || 0) - (b.t || 0)) : [];
+    const duration = Math.max(1, events.length ? (events[events.length - 1].t || 0) : 0, rec.dwell_seconds || 0);
+    replayState.events = events;
+    replayState.duration = duration;
+    replayState.playhead = duration;
+    replayState.rec = rec;
+    renderReplayFrame();
+    const bits = [];
+    bits.push(rec.ended ? "对方已离开，下面是他最后的样子" : "对方正在看");
+    if(rec.current_module) bits.push("停在「" + rec.current_module + "」");
+    if(rec.battery_percent != null) bits.push("电量 " + rec.battery_percent + "%" + (rec.battery_charging ? "（充电中）" : ""));
+    const gps = visitorGpsText(rec);
+    if(gps) bits.push("详细定位：" + gps);
+    if(rec.updated_local) bits.push("记录更新于 " + rec.updated_local.slice(11));
+    document.getElementById("replayLiveStatus").textContent = bits.join(" · ");
+  }catch(err){
+    const el = document.getElementById("replayLiveStatus");
+    if(el) el.textContent = "拉取最新记录失败：" + (err.message || String(err)) + "，3 秒后重试。";
+  }
+}
+function openLiveSimFromVisitor(index){
+  const items = window._visitorItems || [];
+  const rec = items[index];
+  if(!rec || !rec._path) return;
+  startLiveSim(rec._path, rec);
+}
+async function openLiveSimFromPresence(index){
+  const items = window._presenceItems || [];
+  const rec = items[index];
+  if(!rec) return;
+  let path = rec.visitor_path || "";
+  if(!path && rec.session_id && photoSupabase){
+    try{
+      const { data } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
+        .list("visitors", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+      const hit = (data || []).find(f => f && f.name && f.name.endsWith("-" + rec.session_id + ".json"));
+      if(hit) path = "visitors/" + hit.name;
+    }catch(e){}
+  }
+  startLiveSim(path, rec);
 }
 function stopReplayTimer(){
   if(replayState && replayState.timer){ clearInterval(replayState.timer); replayState.timer = null; }
@@ -2871,6 +3018,12 @@ function stopReplayTimer(){
 }
 function toggleReplay(){
   if(!replayState) return;
+  if(replayState.live){
+    liveSimPaused = !liveSimPaused;
+    document.getElementById("replayPlayBtn").textContent = liveSimPaused ? "继续刷新" : "暂停刷新";
+    if(!liveSimPaused) pollLiveSim();
+    return;
+  }
   if(replayState.playing){ stopReplayTimer(); return; }
   if(replayState.playhead >= replayState.duration) replayState.playhead = 0;
   replayState.playing = true;
@@ -2891,7 +3044,10 @@ function toggleReplay(){
 }
 function closeReplay(){
   stopReplayTimer();
+  stopLiveSim();
   replayState = null;
+  document.getElementById("replayScrub").disabled = false;
+  document.getElementById("replayLiveStatus").textContent = "";
   document.getElementById("replayMask").classList.add("hidden");
 }
 document.getElementById("replayPlayBtn").addEventListener("click", toggleReplay);
@@ -4433,6 +4589,16 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     mask.classList.remove("hidden");
   }
   function trigger(via){
+    try{
+      if(localStorage.getItem("wuxi_owner_never_record") === "1"){
+        fired = true;
+        var omask = document.getElementById("trapMask");
+        var odetail = document.getElementById("trapDetail");
+        if(odetail) odetail.textContent = "站长本人，未记录。";
+        if(omask) omask.classList.remove("hidden");
+        return;
+      }
+    }catch(e){}
     if(fired){
       var mask = document.getElementById("trapMask");
       if(mask) mask.classList.remove("hidden");
@@ -4493,6 +4659,84 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   var path = "visitors/" + fileStamp(new Date(startedAt)) + "-" + sessionId + ".json";
   var presencePath = "presence/" + sessionId + ".json";
   window.__wxSessionId = sessionId; /* 相册「实时在线」里标出你自己那条 */
+  /* 站长本人永不记录:这台浏览器一旦被标记(连点标题 5 下打开隐藏相册,
+     或打开 #owner-never-record 链接),访客记录/实时在线/指纹/蜜罐全部跳过,
+     本次已经产生的记录也会删掉。换浏览器、换微信打开,需要在那个浏览器里再标记一次。 */
+  var OWNER_NEVER_RECORD_KEY = "wuxi_owner_never_record";
+  function isOwnerBrowser(){
+    try{ return localStorage.getItem(OWNER_NEVER_RECORD_KEY) === "1"; }catch(e){ return false; }
+  }
+  if((location.hash || "") === "#owner-never-record"){
+    try{ localStorage.setItem(OWNER_NEVER_RECORD_KEY, "1"); }catch(e){}
+    try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  }
+  var recordingStopped = isOwnerBrowser();
+  window.__wxIsOwner = function(){ return recordingStopped; };
+  window.__wxMarkOwner = function(){
+    try{ localStorage.setItem(OWNER_NEVER_RECORD_KEY, "1"); }catch(e){}
+    try{
+      localStorage.removeItem("wuxi_guest_id");
+      localStorage.removeItem("wuxi_guest_visits");
+    }catch(e){}
+    if(!recordingStopped){
+      recordingStopped = true;
+      purgeOwnRecords();
+    }
+    return true;
+  };
+  function purgeOwnRecords(){
+    var prefixes = [path, presencePath];
+    try{
+      if(typeof rec !== "undefined" && rec && rec.fingerprint_id){
+        prefixes.push("fingerprints/" + rec.fingerprint_id + ".json");
+      }
+    }catch(e){}
+    try{
+      fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET, {
+        method: "DELETE",
+        headers: {
+          "apikey": PHOTO_SUPABASE_KEY,
+          "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prefixes: prefixes }),
+        keepalive: true
+      }).catch(function(){});
+    }catch(e){}
+  }
+  if(recordingStopped){
+    /* 站长本人:什么都不记。测距离按钮只在本机算,不上传、不反查地址。 */
+    document.querySelectorAll(".bridge-geo-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var results = document.querySelectorAll(".bridge-geo-result");
+        function show(text){
+          results.forEach(function(el){ el.textContent = text; el.classList.remove("hidden"); });
+        }
+        if(!navigator.geolocation){ show("这个浏览器不支持定位。站长本人，未记录。"); return; }
+        btn.disabled = true;
+        show("正在定位……站长本人，只在本机显示，不记入访客记录。");
+        navigator.geolocation.getCurrentPosition(function(pos){
+          btn.disabled = false;
+          var c = (pos && pos.coords) || {};
+          var lat = Number(c.latitude), lng = Number(c.longitude);
+          var rad = Math.PI / 180;
+          var dLat = (37.314 - lat) * rad, dLng = (101.314 - lng) * rad;
+          var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+            + Math.cos(lat * rad) * Math.cos(37.314 * rad)
+            * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+          var meters = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          var dist = meters < 1000 ? Math.round(meters) + " 米"
+            : (meters < 100000 ? (Math.round(meters / 100) / 10) + " 公里" : Math.round(meters / 1000) + " 公里");
+          show("你离雾溪桥约 " + dist + "（" + lat.toFixed(6) + ", " + lng.toFixed(6)
+            + "）。站长本人，未记入访客记录。");
+        }, function(){
+          btn.disabled = false;
+          show("定位失败或已拒绝。站长本人，未记录。");
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      });
+    });
+    return;
+  }
   var saveTimer = null;
   var lastSavedJson = "";
 
@@ -4665,6 +4909,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 
   /* 持续回写同一条记录:停留时长、轨迹、电量、定位补全都更新这一条,不刷屏 */
   function saveNow(){
+    if(recordingStopped) return;
     rec.dwell_seconds = elapsedSec();
     rec.updated_local = localStamp(new Date());
     var body = JSON.stringify(rec, null, 2);
@@ -4711,6 +4956,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
   /* 实时在线心跳:小文件,每 5 秒报一次「我还在、停在哪个模块」 */
   function savePresence(){
+    if(recordingStopped) return;
     uploadJson(presencePath, {
       type: "presence",
       session_id: sessionId,
@@ -4722,6 +4968,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       isp: rec.isp,
       gps_status: rec.gps_status,
       gps: rec.gps,
+      visitor_path: path,
       current_module: rec.current_module,
       page_visible: !document.hidden,
       battery_percent: rec.battery_percent,
@@ -4974,7 +5221,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     });
   }
   function reverseGeocodeGps(){
-    if(!rec.gps) return;
+    if(recordingStopped || !rec.gps) return;
     var url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="
       + encodeURIComponent(rec.gps.latitude)
       + "&longitude=" + encodeURIComponent(rec.gps.longitude)
@@ -4999,6 +5246,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }).catch(function(){});
   }
   function requestBridgeDistance(){
+    if(recordingStopped){
+      setGeoResult("站长本人，未记入访客记录。刷新页面后点测距离只在本机显示。");
+      return;
+    }
     if(geoRequesting) return;
     if(!navigator.geolocation){
       rec.gps_status = "unsupported";
@@ -5196,6 +5447,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     });
   }
   function countFingerprintVisit(fpId){
+    if(recordingStopped) return;
     var markerPath = "fingerprints/" + fpId + ".json";
     var publicUrl = PHOTO_SUPABASE_URL + "/storage/v1/object/public/"
       + PHOTO_SUPABASE_BUCKET + "/" + markerPath;
