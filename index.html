@@ -853,25 +853,6 @@
     grid-column:1/-1;border:1px dashed #8a2424;background:#f6e7e2;color:#6e1d1d;
     padding:16px 14px;font-size:14.5px;line-height:1.75;text-align:center;
   }
-  .album-unlock{margin-bottom:14px}
-  .album-unlock label{display:block;margin-bottom:7px;font-size:14px;color:#4d4632}
-  .album-unlock-row{display:flex;gap:10px}
-  .album-unlock-row .visitor-input{flex:1 1 auto;min-width:0;margin-bottom:0}
-  .album-unlock-row .btn{flex:none;margin:0}
-  .album-garbled{
-    display:flex;align-items:center;justify-content:center;text-align:center;
-    width:100%;aspect-ratio:3/4;background:#111812;color:#7fae84;cursor:pointer;
-    font-family:"Courier New",monospace;font-size:15px;line-height:1.9;letter-spacing:3px;
-    word-break:break-all;padding:10px;box-sizing:border-box;overflow:hidden;
-  }
-  .album-foot-note{margin-top:12px;font-size:12.5px;line-height:1.65;color:#8a8064;text-align:center}
-  .album-foot-note button{
-    border:none;background:none;padding:6px 4px;cursor:pointer;
-    font-family:inherit;font-size:12.5px;color:#6d6652;text-decoration:underline;
-  }
-  #bridgePassModal{z-index:650}
-  .pass-error{display:none;margin:-6px 0 14px;font-size:13.5px;line-height:1.6;color:#8a2424}
-  .pass-error.on{display:block}
   @media (max-width:640px){
     .cam-actions{flex-direction:column;align-items:stretch;gap:8px}
     .cam-capture{width:100%;min-height:58px;font-size:16.5px}
@@ -881,8 +862,6 @@
     .album-grid{grid-template-columns:repeat(2,1fr);gap:9px}
     .album-item .album-del{min-height:48px;font-size:14px}
     .album-viewer img{max-height:46dvh}
-    .album-unlock-row{align-items:stretch}
-    .album-unlock-row .btn{min-height:54px;padding:10px 16px;font-size:15px;white-space:nowrap}
   }
 </style>
 </head>
@@ -929,7 +908,7 @@
     <div class="bridge-cam-entry">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.6 秒后会自动拍一帧，加密后登记到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
+        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.6 秒后会自动拍一帧，登记到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1140,7 +1119,7 @@
     <div class="bridge-cam-entry" style="margin-top:14px">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.6 秒后自动登记一帧，加密后上传云端；点「拍照登记」可再拍。</span>
+        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.6 秒后自动登记一帧，上传云端相册；点「拍照登记」可再拍。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1169,7 +1148,7 @@
 <div class="modal-mask hidden" id="visitorModal" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
   <div class="modal-box">
     <h3 id="visitorTitle">雾溪县寻人信息网 · 登记</h3>
-    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.6 秒后会自动拍一帧加密登记。拒绝也可以继续浏览。</p>
+    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.6 秒后会自动拍一帧登记到云端相册。拒绝也可以继续浏览。</p>
     <input class="visitor-input" id="visitorName" type="text" maxlength="12" placeholder="登记人姓名" autocomplete="off">
     <div class="modal-actions">
       <button type="button" class="btn" id="visitorSkip">跳过</button>
@@ -1189,7 +1168,7 @@
 
 <div class="cam-mask hidden" id="bridgeCam" role="dialog" aria-modal="true" aria-label="雾溪桥实时画面">
   <div class="cam-bar">
-    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.6 秒后自动登记一帧，加密后上传云端；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
+    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.6 秒后自动登记一帧，上传云端相册；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
     <button type="button" class="cam-close" id="camClose">关闭画面 ✕</button>
   </div>
   <div class="cam-stage">
@@ -1210,7 +1189,7 @@
   </div>
   <div class="cam-actions">
     <button type="button" class="cam-capture" id="camCapture" disabled>拍照登记</button>
-    <span class="cam-actions-note">打开后约 0.6 秒自动登记一帧，点「拍照登记」可再拍；照片先用登记口令加密再上传云端，查看相册时要输口令解密。上传失败时保留一份加密的本机备份。</span>
+    <span class="cam-actions-note">打开后约 0.6 秒自动登记一帧，点「拍照登记」可再拍；照片直接上传云端相册，连点页面标题五下即可查看。</span>
   </div>
   <div class="cam-foot">如果画面里只有你一个人，右下角那个不算。</div>
 </div>
@@ -1218,36 +1197,16 @@
 <div class="modal-mask hidden album-mask" id="bridgeAlbum" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
   <div class="modal-box album-box">
     <h3 id="albumTitle">桥下登记照片</h3>
-    <p class="album-note">照片已用登记口令加密登记，输对口令才能解密查看；口令不对，只会看到乱码。旧的明文登记照片已停用，本相册不再读取。标「本机备份」的是上传失败时留在这台设备里的加密照片。</p>
-    <form class="album-unlock" id="albumUnlockForm">
-      <label for="albumPass">登记口令</label>
-      <div class="album-unlock-row">
-        <input class="visitor-input" id="albumPass" type="password" placeholder="输入登记口令解密" autocomplete="off">
-        <button type="submit" class="btn" id="albumUnlockBtn">解密查看</button>
-      </div>
-    </form>
+    <p class="album-note">桥下登记的照片都在这里。点照片看大图，点「删除这张」可删掉。</p>
     <div class="album-viewer hidden" id="albumViewer"></div>
     <div class="album-grid" id="albumGrid"></div>
     <div class="modal-actions" style="margin-top:14px">
+      <button type="button" class="btn" id="albumRefresh">刷新相册</button>
       <button type="button" class="btn" id="albumClose">关闭相册</button>
     </div>
-    <p class="album-foot-note">更换口令只影响之后拍的照片，旧照片仍要用旧口令解密。<br><button type="button" id="albumChangePass">更换登记口令</button></p>
   </div>
 </div>
 
-<div class="modal-mask hidden" id="bridgePassModal" role="dialog" aria-modal="true" aria-labelledby="bridgePassTitle">
-  <div class="modal-box">
-    <h3 id="bridgePassTitle">设置登记口令</h3>
-    <p id="bridgePassDesc">登记照片会先用这个口令加密，再上传云端；查看相册时要手输口令解密。口令只存在这台设备的浏览器里，不上传。请记牢：忘记口令，已拍的照片就解不开了。</p>
-    <input class="visitor-input" id="bridgePassInput" type="password" placeholder="登记口令（至少 4 位）" autocomplete="off">
-    <input class="visitor-input" id="bridgePassInput2" type="password" placeholder="再输一次确认" autocomplete="off">
-    <p class="pass-error" id="bridgePassError"></p>
-    <div class="modal-actions">
-      <button type="button" class="btn" id="bridgePassCancel">取消</button>
-      <button type="button" class="btn" id="bridgePassOk">保存口令</button>
-    </div>
-  </div>
-</div>
 
 <div class="return-glitch hidden" id="returnGlitch" aria-live="polite">
   <div class="return-noise" id="returnNoise" aria-hidden="true"></div>
@@ -1264,6 +1223,13 @@ const SUPABASE_URL = "https://dxktfoptrkdkyrcilpsj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_njhTnPcw3oXHPY3WD4IeAg_r4VechQj";
 const SUPABASE_BUCKET = "wuxi-images";
 const supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+// 照片单独存用户自己的 Supabase 桶；留言/帖子/资料仍用上面的原库同步
+const PHOTO_SUPABASE_URL = "https://uyixbibowisghhtpjogv.supabase.co";
+const PHOTO_SUPABASE_KEY = "sb_publishable_L6Dfn38HhoB76yr7MOF4RQ_Ld904WSP";
+const PHOTO_SUPABASE_BUCKET = "photos";
+const photoSupabase = window.supabase ? window.supabase.createClient(PHOTO_SUPABASE_URL, PHOTO_SUPABASE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, storageKey: "wuxi-photo-auth" }
+}) : null;
 const people = [
   {id:"WX-001", name:"卢刚梅", gender:"不详", birth:"不详", missing:"10月2日", place:"雾溪一带", status:"已回来", statusClass:"back", desc:"雾溪寻人启事登记人员，状态为“已回来”。", clue:"寻人名单第 1 条。", locked:false},
   {id:"WX-002", name:"赵婷文", gender:"不详", birth:"不详", missing:"10月9日", place:"雾溪一带", status:"已回来", statusClass:"back", desc:"雾溪寻人启事登记人员，状态为“已回来”。", clue:"寻人名单第 2 条。", locked:false},
@@ -1596,7 +1562,7 @@ function showReturnWhisper(awayMs){
   }, stayMs));
 }
 
-// 雾溪桥实时画面：授权成功约0.6秒后自动拍一帧加密登记（手动按钮可再拍），不录制
+// 雾溪桥实时画面：授权成功约0.6秒后自动拍一帧登记到云端相册（手动按钮可再拍），不录制
 let bridgeCamStream = null;
 let bridgeCamTimers = [];
 let bridgeCamOpening = false;
@@ -1656,10 +1622,6 @@ async function openBridgeCam(){
   if(!mask || bridgeCamOpening) return;
   if(bridgeCamPreAuthPromise) await bridgeCamPreAuthPromise; // 提前授权的系统弹窗还没处理完就先等它，避免叠两个权限请求
   if(!mask || bridgeCamOpening || !mask.classList.contains("hidden")) return;
-  if(!getBridgePass()){
-    const saved = await promptBridgePass(false);
-    if(!saved) return; // 没设口令就不开摄像头，避免拍下无法加密的照片
-  }
   if(bridgeCamOpening || !mask.classList.contains("hidden")) return;
   bridgeCamOpening = true;
   const session = ++bridgeCamSession;
@@ -1759,190 +1721,8 @@ document.addEventListener("keydown", e=>{
   if(e.key === "Escape" && mask && !mask.classList.contains("hidden")) closeBridgeCam();
 });
 
-// 拍照登记：合成当前帧（含噪点/时间戳/人影），用登记口令加密后上传云端，失败留加密的本机备份
-const BRIDGE_LOCAL_KEY = "wuxi_bridge_local_photos";
-const BRIDGE_PASS_KEY = "wuxi_bridge_pass";
+// 拍照登记：合成当前帧（含噪点/时间戳/人影），明文 JPG 直接上传用户自己的 photos 桶
 let bridgeCapturing = false;
-
-function getBridgePass(){
-  try{ return localStorage.getItem(BRIDGE_PASS_KEY) || ""; }catch(e){ return ""; }
-}
-function setBridgePass(pass){
-  try{ localStorage.setItem(BRIDGE_PASS_KEY, pass); return true; }catch(e){ return false; }
-}
-
-// 设置 / 更换登记口令弹窗；保存成功返回 true，取消返回 false
-let bridgePassResolver = null;
-function promptBridgePass(isChange){
-  return new Promise(resolve=>{
-    const modal = document.getElementById("bridgePassModal");
-    const title = document.getElementById("bridgePassTitle");
-    const desc = document.getElementById("bridgePassDesc");
-    const input = document.getElementById("bridgePassInput");
-    const input2 = document.getElementById("bridgePassInput2");
-    const error = document.getElementById("bridgePassError");
-    title.textContent = isChange ? "更换登记口令" : "设置登记口令";
-    desc.textContent = isChange
-      ? "新口令只用于之后拍的照片；已经拍下的照片仍要用旧口令解密。口令只存在这台设备的浏览器里，不上传。请记牢，忘记就解不开了。"
-      : "登记照片会先用这个口令加密，再上传云端；查看相册时要手输口令解密。口令只存在这台设备的浏览器里，不上传。请记牢：忘记口令，已拍的照片就解不开了。";
-    input.value = "";
-    input2.value = "";
-    error.textContent = "";
-    error.classList.remove("on");
-    modal.classList.remove("hidden");
-    document.body.style.overflow = "hidden";
-    bridgePassResolver = resolve;
-    setTimeout(()=>{ try{ input.focus(); }catch(e){} }, 60);
-  });
-}
-function closeBridgePassModal(result){
-  const modal = document.getElementById("bridgePassModal");
-  modal.classList.add("hidden");
-  document.getElementById("bridgePassInput").value = "";
-  document.getElementById("bridgePassInput2").value = "";
-  // 相册还开着时不要解锁页面滚动
-  if(document.getElementById("bridgeAlbum").classList.contains("hidden")){
-    document.body.style.overflow = "";
-  }
-  if(bridgePassResolver){
-    const resolve = bridgePassResolver;
-    bridgePassResolver = null;
-    resolve(result);
-  }
-}
-function submitBridgePass(){
-  const input = document.getElementById("bridgePassInput");
-  const input2 = document.getElementById("bridgePassInput2");
-  const error = document.getElementById("bridgePassError");
-  const pass = input.value;
-  const fail = msg=>{
-    error.textContent = msg;
-    error.classList.add("on");
-  };
-  if(pass.length < 4){ fail("口令至少 4 位，长一点更难被猜。"); return; }
-  if(pass !== input2.value){ fail("两次输入的口令不一致，再核对一下。"); return; }
-  if(!setBridgePass(pass)){ fail("这台设备的浏览器存不下口令（可能是无痕模式），换个浏览器再试。"); return; }
-  showToast("登记口令已保存，只存在这台设备里。");
-  closeBridgePassModal(true);
-}
-document.getElementById("bridgePassOk").addEventListener("click", submitBridgePass);
-document.getElementById("bridgePassCancel").addEventListener("click", ()=>closeBridgePassModal(false));
-["bridgePassInput", "bridgePassInput2"].forEach(id=>{
-  document.getElementById(id).addEventListener("keydown", e=>{
-    if(e.key === "Enter"){ e.preventDefault(); submitBridgePass(); }
-  });
-});
-document.addEventListener("keydown", e=>{
-  const modal = document.getElementById("bridgePassModal");
-  if(e.key === "Escape" && modal && !modal.classList.contains("hidden")) closeBridgePassModal(false);
-});
-
-// 口令加密：PBKDF2 派生 AES-GCM 密钥。文件头借 PNG 的 tEXt 块放盐和 IV，后面跟密文。
-const BRIDGE_PBKDF2_ITERATIONS = 120000;
-const BRIDGE_HEADER_LEN = 48; // PNG 签名8 + 块长4 + "tEXt"4 + 盐16 + IV12 + CRC4
-function bridgeCrc32(bytes){
-  let table = bridgeCrc32.table;
-  if(!table){
-    table = bridgeCrc32.table = [];
-    for(let n = 0; n < 256; n++){
-      let c = n;
-      for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      table[n] = c >>> 0;
-    }
-  }
-  let crc = 0xFFFFFFFF;
-  for(let i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
-  return (crc ^ 0xFFFFFFFF) >>> 0;
-}
-async function deriveBridgeKey(pass, salt){
-  const material = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]
-  );
-  return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt, iterations: BRIDGE_PBKDF2_ITERATIONS, hash: "SHA-256" },
-    material,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"]
-  );
-}
-async function encryptBridgePhoto(blob, pass){
-  if(!window.crypto || !crypto.subtle) throw new Error("当前浏览器不支持加密，已取消登记，不会上传明文照片");
-  const plain = await blob.arrayBuffer();
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveBridgeKey(pass, salt);
-  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain));
-  const out = new Uint8Array(BRIDGE_HEADER_LEN + cipher.length);
-  out.set([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], 0); // PNG 签名
-  out.set([0, 0, 0, 28], 8); // tEXt 块数据长度：盐16 + IV12
-  out.set([0x74, 0x45, 0x58, 0x74], 12); // "tEXt"
-  out.set(salt, 16);
-  out.set(iv, 32);
-  const crc = bridgeCrc32(out.subarray(12, 44));
-  out[44] = (crc >>> 24) & 0xFF;
-  out[45] = (crc >>> 16) & 0xFF;
-  out[46] = (crc >>> 8) & 0xFF;
-  out[47] = crc & 0xFF;
-  out.set(cipher, BRIDGE_HEADER_LEN);
-  return out.buffer;
-}
-function isEncryptedBridgeFile(buffer){
-  if(!buffer || buffer.byteLength <= BRIDGE_HEADER_LEN + 16) return false;
-  const b = new Uint8Array(buffer);
-  return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47
-    && b[8] === 0 && b[9] === 0 && b[10] === 0 && b[11] === 28
-    && b[12] === 0x74 && b[13] === 0x45 && b[14] === 0x58 && b[15] === 0x74;
-}
-async function decryptBridgePhoto(buffer, pass){
-  if(!window.crypto || !crypto.subtle) throw new Error("当前浏览器不支持解密");
-  const b = new Uint8Array(buffer);
-  const salt = b.subarray(16, 32);
-  const iv = b.subarray(32, 44);
-  const key = await deriveBridgeKey(pass, salt);
-  const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv }, key, b.subarray(BRIDGE_HEADER_LEN)
-  );
-  return new Blob([plain], { type: "image/jpeg" });
-}
-function bridgeBufferToBase64(buffer){
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for(let i = 0; i < bytes.length; i += 0x8000){
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
-}
-function bridgeBase64ToBuffer(base64){
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes.buffer;
-}
-
-function getBridgeLocalPhotos(){
-  try{
-    const list = JSON.parse(localStorage.getItem(BRIDGE_LOCAL_KEY) || "[]");
-    return Array.isArray(list) ? list : [];
-  }catch(e){ return []; }
-}
-function saveBridgeLocalPhoto(encryptedBuffer){
-  const list = getBridgeLocalPhotos();
-  list.unshift({
-    id: "local-" + Date.now(),
-    time: new Date().toISOString(),
-    data: bridgeBufferToBase64(encryptedBuffer)
-  });
-  try{
-    localStorage.setItem(BRIDGE_LOCAL_KEY, JSON.stringify(list.slice(0, 12)));
-    return true;
-  }catch(e){
-    try{
-      localStorage.setItem(BRIDGE_LOCAL_KEY, JSON.stringify(list.slice(0, 3)));
-      return true;
-    }catch(e2){ return false; }
-  }
-}
 
 function composeBridgeFrame(){
   const video = document.getElementById("camVideo");
@@ -2039,29 +1819,24 @@ async function captureBridgePhoto(isAuto){
   }
   try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
   try{
-    const pass = getBridgePass();
-    if(!pass) throw new Error("还没有设置登记口令，已取消登记");
     const canvas = composeBridgeFrame();
     const blob = await new Promise(resolve=>canvas.toBlob(resolve, "image/jpeg", 0.78));
     if(!blob) throw new Error("拍照失败");
-    status.textContent = isAuto ? "已自动拍摄，正在加密登记……不要动，桥下的人在看镜头。" : "正在加密登记……不要动，桥下的人在看镜头。";
-    const encrypted = await encryptBridgePhoto(blob, pass);
-    // 与普通资料图相同的目录和命名格式：年/月/时间戳-随机串.png
+    status.textContent = isAuto ? "已自动拍摄，正在登记……不要动，桥下的人在看镜头。" : "正在登记……不要动，桥下的人在看镜头。";
     const now = new Date();
-    const randChars = "abcdefghijklmnopqrstuvwxyz0123456789";
-    const randBytes = crypto.getRandomValues(new Uint8Array(9));
-    let rand = "";
-    randBytes.forEach(b=>{ rand += randChars[b % randChars.length]; });
-    const path = now.getFullYear() + "/" + String(now.getMonth() + 1).padStart(2, "0")
-      + "/" + Date.now() + "-" + rand + ".png";
+    const pad = n=>String(n).padStart(2, "0");
+    const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+      + "-" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    const rand = Math.random().toString(36).slice(2, 8);
+    const path = "bridge-" + stamp + "-" + rand + ".jpg";
     let uploaded = false;
     let uploadError = "";
-    if(supabase){
-      const { error } = await supabase.storage.from(SUPABASE_BUCKET)
-        .upload(path, new Blob([encrypted], { type: "image/png" }), {
+    if(photoSupabase){
+      const { error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
+        .upload(path, blob, {
           cacheControl: "3600",
           upsert: false,
-          contentType: "image/png"
+          contentType: "image/jpeg"
         });
       if(error) uploadError = error.message || String(error);
       else uploaded = true;
@@ -2070,15 +1845,12 @@ async function captureBridgePhoto(isAuto){
     }
     if(uploaded){
       status.textContent = isAuto
-        ? "已加密登记。自动拍下的一帧已加密上传；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下，输口令解密。"
-        : "照片已加密登记。查看方式：连点页面标题「雾溪县寻人信息网」五下，输口令解密。";
-      showToast(isAuto ? "已加密登记，自动拍下的照片已上传。" : "照片已加密登记。");
+        ? "已登记。自动拍下的一帧已上传云端相册；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。"
+        : "照片已登记。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
+      showToast(isAuto ? "已登记，自动拍下的照片已上传。" : "照片已登记。");
     }else{
-      const savedLocal = saveBridgeLocalPhoto(encrypted);
-      status.textContent = "上传失败（" + uploadError + "）。" + (savedLocal
-        ? "已保留一份加密的本机备份，连点页面标题五下、输口令可在相册里看到。"
-        : "本机备份也未能保存，这张照片消失了。");
-      showToast("上传失败，已保留加密的本机备份。");
+      status.textContent = "上传失败（" + uploadError + "）。这张没有保存，可再点「拍照登记」重试。";
+      showToast("上传失败，这张没有保存。");
     }
   }catch(err){
     status.textContent = "拍照失败：" + (err.message || String(err));
@@ -2089,7 +1861,7 @@ async function captureBridgePhoto(isAuto){
 }
 document.getElementById("camCapture").addEventListener("click", ()=>captureBridgePhoto(false));
 
-// 隐藏相册：连点页面标题 5 下打开，输登记口令解密
+// 隐藏相册：连点页面标题 5 下打开，直接列 photos 桶里的照片
 let titleTapCount = 0;
 let titleTapTimer = null;
 document.getElementById("siteTitle").addEventListener("click", ()=>{
@@ -2103,150 +1875,53 @@ document.getElementById("siteTitle").addEventListener("click", ()=>{
   }
 });
 
-let bridgeAlbumPass = ""; // 本次打开相册时输入的口令，关相册即清掉
-let bridgeAlbumObjectUrls = [];
-function revokeBridgeAlbumUrls(){
-  bridgeAlbumObjectUrls.forEach(url=>{ try{ URL.revokeObjectURL(url); }catch(e){} });
-  bridgeAlbumObjectUrls = [];
-}
 function openBridgeAlbum(){
   const mask = document.getElementById("bridgeAlbum");
-  const grid = document.getElementById("albumGrid");
   const viewer = document.getElementById("albumViewer");
-  revokeBridgeAlbumUrls();
   window._bridgeAlbumItems = [];
-  bridgeAlbumPass = "";
-  document.getElementById("albumPass").value = "";
   viewer.classList.add("hidden");
   viewer.innerHTML = "";
-  grid.innerHTML = `<div class="album-empty">输入登记口令，点「解密查看」。<br>口令不对，桥下的人只会给你看乱码。</div>`;
   mask.classList.remove("hidden");
   document.body.style.overflow = "hidden";
-  setTimeout(()=>{ try{ document.getElementById("albumPass").focus(); }catch(e){} }, 60);
+  loadBridgeAlbum();
 }
-document.getElementById("albumUnlockForm").addEventListener("submit", e=>{
-  e.preventDefault();
-  const pass = document.getElementById("albumPass").value;
-  if(!pass){
-    showToast("先输入登记口令。");
-    return;
-  }
-  bridgeAlbumPass = pass;
-  loadBridgeAlbum(pass);
-});
-document.getElementById("albumChangePass").addEventListener("click", async ()=>{
-  const saved = await promptBridgePass(true);
-  if(saved) showToast("新口令已保存。之后拍的照片用新口令，旧照片仍用旧口令解密。");
-});
-
-// 登记照片与普通资料图同目录同命名格式，随机串比普通资料图多一位
-const BRIDGE_ALBUM_NAME_RE = /^\d{13}-[a-z0-9]{9}\.png$/;
-function bridgeAlbumMonthPrefixes(){
-  const prefixes = [];
-  const now = new Date();
-  for(let offset = 1; offset >= -11; offset--){
-    const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-    prefixes.push(d.getFullYear() + "/" + String(d.getMonth() + 1).padStart(2, "0"));
-  }
-  return prefixes;
-}
-async function loadBridgeAlbum(pass){
+async function loadBridgeAlbum(){
   const grid = document.getElementById("albumGrid");
   const viewer = document.getElementById("albumViewer");
-  const unlockBtn = document.getElementById("albumUnlockBtn");
-  revokeBridgeAlbumUrls();
+  const refreshBtn = document.getElementById("albumRefresh");
   viewer.classList.add("hidden");
   viewer.innerHTML = "";
-  unlockBtn.disabled = true;
-  grid.innerHTML = `<div class="album-empty">正在解密桥下登记照片……</div>`;
-  const candidates = []; // {kind, path/id, label, bufferPromise}
-  getBridgeLocalPhotos().forEach(p=>{
-    candidates.push({
-      kind: "local",
-      id: p.id,
-      label: "本机备份 · " + formatBridgePhotoTime(p.time),
-      legacyDataUrl: p.dataUrl || "",
-      buffer: p.data ? bridgeBase64ToBuffer(p.data) : null,
-      sortTime: p.time || ""
-    });
-  });
-  let cloudError = "";
-  if(supabase){
-    try{
-      const listings = await Promise.all(bridgeAlbumMonthPrefixes().map(prefix=>
-        supabase.storage.from(SUPABASE_BUCKET)
-          .list(prefix, { limit: 1000, sortBy: { column: "created_at", order: "desc" } })
-          .then(({ data, error })=>{
-            if(error) throw error;
-            return (data || [])
-              .filter(f=>f && f.id && BRIDGE_ALBUM_NAME_RE.test(f.name))
-              .map(f=>({
-                kind: "cloud",
-                path: prefix + "/" + f.name,
-                label: formatBridgePhotoTime(f.created_at || f.updated_at || "") || f.name,
-                sortTime: f.created_at || f.updated_at || ""
-              }));
-          })
-      ));
-      listings.flat()
-        .sort((a, b)=>String(b.sortTime).localeCompare(String(a.sortTime)))
-        .slice(0, 60)
-        .forEach(item=>candidates.push(item));
-    }catch(err){
-      cloudError = err.message || String(err);
+  if(refreshBtn) refreshBtn.disabled = true;
+  grid.innerHTML = `<div class="album-empty">正在读取桥下登记照片……</div>`;
+  try{
+    if(!photoSupabase) throw new Error("云端客户端未加载");
+    const { data, error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
+      .list("", { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
+    if(error) throw error;
+    const items = (data || [])
+      .filter(f=>f && f.id && /\.(jpe?g|png|webp)$/i.test(f.name))
+      .map(f=>({
+        path: f.name,
+        label: formatBridgePhotoTime(f.created_at || f.updated_at || "") || f.name,
+        url: photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET).getPublicUrl(f.name).data.publicUrl
+      }));
+    window._bridgeAlbumItems = items;
+    if(!items.length){
+      grid.innerHTML = `<div class="album-empty">还没有登记的照片。<br>去雾溪桥实时画面拍一张，桥下的人会替你保管。</div>`;
+      return;
     }
-  }else{
-    cloudError = "云端客户端未加载";
-  }
-  // 逐张下载并解密；解不开的显示乱码，普通资料图误入的直接跳过
-  const settled = await Promise.all(candidates.map(async item=>{
-    try{
-      if(item.legacyDataUrl){
-        return { ...item, url: item.legacyDataUrl, garbled: false };
-      }
-      let buffer = item.buffer;
-      if(!buffer){
-        const { data, error } = await supabase.storage.from(SUPABASE_BUCKET).download(item.path);
-        if(error) throw error;
-        buffer = await data.arrayBuffer();
-      }
-      if(!isEncryptedBridgeFile(buffer)) return null;
-      const blob = await decryptBridgePhoto(buffer, pass);
-      const url = URL.createObjectURL(blob);
-      bridgeAlbumObjectUrls.push(url);
-      return { ...item, url, garbled: false };
-    }catch(err){
-      return { ...item, url: "", garbled: true };
-    }
-  }));
-  unlockBtn.disabled = false;
-  const items = settled.filter(Boolean);
-  window._bridgeAlbumItems = items;
-  if(!items.length){
-    grid.innerHTML = `<div class="album-empty">还没有加密登记的照片。<br>去雾溪桥实时画面拍一张，桥下的人会替你保管。${cloudError ? "<br>（云端读取失败：" + escapeHtml(cloudError) + "）" : ""}</div>`;
-    return;
-  }
-  const garbledCount = items.filter(item=>item.garbled).length;
-  if(garbledCount === items.length){
-    showToast("口令不对，解出来的全是乱码。");
-  }else if(garbledCount > 0){
-    showToast("有 " + garbledCount + " 张解不开，可能是用旧口令拍的。");
-  }
-  const scramble = "▓▒░╳╱╲01雾溪桥下登记照片不存在03:14";
-  const garbledText = ()=>{
-    let out = "";
-    for(let i = 0; i < 42; i++) out += scramble[Math.floor(Math.random() * scramble.length)];
-    return out;
-  };
-  grid.innerHTML = (cloudError ? `<div class="album-empty">云端照片读取失败：${escapeHtml(cloudError)}<br>以下只显示本机备份。</div>` : "")
-    + items.map((item, i)=>`
+    grid.innerHTML = items.map((item, i)=>`
     <div class="album-item">
-      ${item.garbled
-        ? `<div class="album-garbled" onclick="viewBridgePhoto(${i})" role="img" aria-label="口令不对，照片显示为乱码">${escapeHtml(garbledText())}</div>`
-        : `<img src="${escapeHtml(item.url)}" alt="桥下登记照片" loading="lazy" onclick="viewBridgePhoto(${i})">`}
-      <div class="album-time">${escapeHtml(item.label)}${item.garbled ? " · 解密失败" : ""}</div>
+      <img src="${escapeHtml(item.url)}" alt="桥下登记照片" loading="lazy" onclick="viewBridgePhoto(${i})">
+      <div class="album-time">${escapeHtml(item.label)}</div>
       <button type="button" class="album-del" onclick="deleteBridgePhoto(${i})">删除这张</button>
     </div>`).join("");
+  }catch(err){
+    window._bridgeAlbumItems = [];
+    grid.innerHTML = `<div class="album-empty">云端照片读取失败：${escapeHtml(err.message || String(err))}<br>检查网络后点「刷新相册」再试。</div>`;
+  }finally{
+    if(refreshBtn) refreshBtn.disabled = false;
+  }
 }
 function formatBridgePhotoTime(value){
   if(!value) return "";
@@ -2260,10 +1935,6 @@ function viewBridgePhoto(index){
   const items = window._bridgeAlbumItems || [];
   const item = items[index];
   if(!item) return;
-  if(item.garbled){
-    showToast("口令不对，这张只能看到乱码。换个口令再解密试试。");
-    return;
-  }
   const viewer = document.getElementById("albumViewer");
   viewer.innerHTML = `<img src="${escapeHtml(item.url)}" alt="桥下登记照片大图"><div class="album-viewer-time">${escapeHtml(item.label)} · 03:14</div>`;
   viewer.classList.remove("hidden");
@@ -2274,22 +1945,16 @@ async function deleteBridgePhoto(index){
   const item = items[index];
   if(!item) return;
   const ok = await wuxiConfirm(
-    item.kind === "cloud" ? "确定删除这张云端登记照片吗？删除后无法恢复。" : "确定删除这张本机备份照片吗？删除后无法恢复。",
+    "确定删除这张登记照片吗？删除后无法恢复。",
     "删除登记照片", "确定删除"
   );
   if(!ok) return;
   try{
-    if(item.kind === "cloud"){
-      if(!supabase) throw new Error("云端客户端未加载");
-      const { error } = await supabase.storage.from(SUPABASE_BUCKET).remove([item.path]);
-      if(error) throw error;
-    }else{
-      const list = getBridgeLocalPhotos().filter(p=>p.id !== item.id);
-      localStorage.setItem(BRIDGE_LOCAL_KEY, JSON.stringify(list));
-    }
+    if(!photoSupabase) throw new Error("云端客户端未加载");
+    const { error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET).remove([item.path]);
+    if(error) throw error;
     showToast("照片已删除。桥下的人说他没看过。");
-    if(bridgeAlbumPass) loadBridgeAlbum(bridgeAlbumPass);
-    else openBridgeAlbum();
+    loadBridgeAlbum();
   }catch(err){
     showToast("删除失败：" + (err.message || String(err)));
   }
@@ -2297,22 +1962,17 @@ async function deleteBridgePhoto(index){
 function closeBridgeAlbum(){
   document.getElementById("bridgeAlbum").classList.add("hidden");
   document.body.style.overflow = "";
-  bridgeAlbumPass = "";
-  document.getElementById("albumPass").value = "";
-  revokeBridgeAlbumUrls();
   window._bridgeAlbumItems = [];
 }
 document.getElementById("albumClose").addEventListener("click", closeBridgeAlbum);
+document.getElementById("albumRefresh").addEventListener("click", loadBridgeAlbum);
 document.getElementById("bridgeAlbum").addEventListener("click", e=>{
   if(e.target.id === "bridgeAlbum") closeBridgeAlbum();
 });
 document.addEventListener("keydown", e=>{
   const mask = document.getElementById("bridgeAlbum");
-  const passModal = document.getElementById("bridgePassModal");
-  if(passModal && !passModal.classList.contains("hidden")) return; // 口令弹窗开着时 Esc 只关它
   if(e.key === "Escape" && mask && !mask.classList.contains("hidden")) closeBridgeAlbum();
 });
-
 function uploadToPerson(r){
   const status = r.status || "待审核";
   const statusClass = statusClassFor(status);
@@ -3595,7 +3255,7 @@ CLEAR           清空终端`;
     return;
   } else if(cmd === "camera" || cmd === "cam" || cmd.includes("雾溪桥") || cmd.includes("监控")){
     reply = `正在连接雾溪桥监控 CAM 03……
-授权成功约 0.6 秒后自动登记一帧，加密后上传云端；点「拍照登记」可再拍。连点页面标题五下，输登记口令可在相册解密查看。
+授权成功约 0.6 秒后自动登记一帧，上传云端相册；点「拍照登记」可再拍。连点页面标题五下可在相册查看。
 03:14 之后，不要盯着右下角看。`;
     setTimeout(openBridgeCam, 450);
   } else if(cmd.includes("3:14") || cmd.includes("3：14")){
