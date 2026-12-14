@@ -838,11 +838,11 @@
   .album-note{font-size:13.5px !important;color:#5d5540}
   .album-viewer{margin-bottom:12px;border:1px solid #8d856d;background:#111812;padding:8px}
   .album-viewer.hidden{display:none}
-  .album-viewer img{display:block;width:100%;height:auto;max-height:52dvh;object-fit:contain;background:#000}
+  .album-viewer img,.album-viewer video{display:block;width:100%;height:auto;max-height:52dvh;object-fit:contain;background:#000}
   .album-viewer .album-viewer-time{margin-top:7px;font-size:12.5px;color:#b8e0b8;font-family:"Courier New",monospace;text-align:center}
   .album-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .album-item{border:1px solid #aaa184;background:#f7f1df;padding:6px}
-  .album-item img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#111812;cursor:zoom-in}
+  .album-item img,.album-item video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#111812;cursor:zoom-in}
   .album-item .album-time{margin:6px 0;font-size:11.5px;line-height:1.45;color:#6d6652;font-family:"Courier New",monospace;word-break:break-all}
   .album-item .album-del{
     width:100%;min-height:44px;padding:9px 6px;cursor:pointer;
@@ -861,7 +861,7 @@
     .album-box{max-height:calc(100dvh - 20px);padding:17px 14px}
     .album-grid{grid-template-columns:repeat(2,1fr);gap:9px}
     .album-item .album-del{min-height:48px;font-size:14px}
-    .album-viewer img{max-height:46dvh}
+    .album-viewer img,.album-viewer video{max-height:46dvh}
   }
 </style>
 </head>
@@ -908,7 +908,7 @@
     <div class="bridge-cam-entry">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.2 秒后会自动拍第一帧并检测画面里有没有人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都登记到云端相册，之后也可点「拍照登记」再拍。每次拍照前屏幕会短暂全白补光，晚上也能照清人脸。实时画面不录制。</span>
+        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1119,7 +1119,7 @@
     <div class="bridge-cam-entry" style="margin-top:14px">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。</span>
+        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。03:14 之后，不要盯着右下角看。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1148,7 +1148,7 @@
 <div class="modal-mask hidden" id="visitorModal" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
   <div class="modal-box">
     <h3 id="visitorTitle">雾溪县寻人信息网 · 登记</h3>
-    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.2 秒后会自动拍第一帧登记到云端相册；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都登记。拒绝也可以继续浏览。</p>
+    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」。拒绝也可以继续浏览。</p>
     <input class="visitor-input" id="visitorName" type="text" maxlength="12" placeholder="登记人姓名" autocomplete="off">
     <div class="modal-actions">
       <button type="button" class="btn" id="visitorSkip">跳过</button>
@@ -1168,7 +1168,7 @@
 
 <div class="cam-mask hidden" id="bridgeCam" role="dialog" aria-modal="true" aria-label="雾溪桥实时画面">
   <div class="cam-bar">
-    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都上传云端相册；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
+    <span class="cam-title">雾溪桥监控 · CAM 03</span>
     <button type="button" class="cam-close" id="camClose">关闭画面 ✕</button>
   </div>
   <div class="cam-stage">
@@ -1189,15 +1189,13 @@
   </div>
   <div class="cam-actions">
     <button type="button" class="cam-capture" id="camCapture" disabled>拍照登记</button>
-    <span class="cam-actions-note">打开后约 0.2 秒自动拍第一帧并检测人脸，没检测到人脸且还没退出的话约 0.35 秒后再拍一张、两张都存；点「拍照登记」可再拍；每次拍照前屏幕会短暂全白补光照清人脸；照片直接上传云端相册，连点页面标题五下即可查看。</span>
   </div>
   <div class="cam-foot">如果画面里只有你一个人，右下角那个不算。</div>
 </div>
 
 <div class="modal-mask hidden album-mask" id="bridgeAlbum" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
   <div class="modal-box album-box">
-    <h3 id="albumTitle">桥下登记照片</h3>
-    <p class="album-note">桥下登记的照片都在这里。点照片看大图，点「删除这张」可删掉。</p>
+    <h3 id="albumTitle">桥下登记</h3>
     <div class="album-viewer hidden" id="albumViewer"></div>
     <div class="album-grid" id="albumGrid"></div>
     <div class="modal-actions" style="margin-top:14px">
@@ -1562,7 +1560,7 @@ function showReturnWhisper(awayMs){
   }, stayMs));
 }
 
-// 雾溪桥实时画面：授权成功约0.2秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话约0.35秒后再拍一张，两张都登记到云端相册（手动按钮可再拍），不录制
+// 雾溪桥实时画面：约0.2秒自动拍第一帧并检测人脸；无人脸约0.35秒补拍；其后约1秒再拍一张，然后录5秒视频，全部登记到云端相册（手动按钮只拍一张）
 let bridgeCamStream = null;
 let bridgeCamTimers = [];
 let bridgeCamOpening = false;
@@ -1655,7 +1653,7 @@ async function openBridgeCam(){
     }
     document.getElementById("camCapture").disabled = false;
     try{ localStorage.removeItem(BRIDGE_CAM_PREAUTH_DENIED_KEY); }catch(e){}
-    status.textContent = "CAM 03 · 信号正常。约 0.2 秒后自动拍第一帧，不要回头确认右下角。";
+    status.textContent = "CAM 03 · 信号正常。不要回头确认右下角。";
     scheduleBridgeAutoCapture(session, 50, 30); // 50ms 后先全屏白光补光约150ms再抓帧，第一帧仍在约0.2秒拍下
   }catch(err){
     if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
@@ -1703,6 +1701,7 @@ function stopBridgeCamEffects(){
 function closeBridgeCam(){
   bridgeCamSession += 1;
   cancelBridgeAutoCapture();
+  cancelBridgeVideoRecording(); // 中途退出：取消后续拍照与录像，已录片段不上传
   hideBridgeFillLight();
   const mask = document.getElementById("bridgeCam");
   const video = document.getElementById("camVideo");
@@ -1724,7 +1723,7 @@ document.addEventListener("keydown", e=>{
 });
 
 // 拍照登记：合成当前帧（含噪点/时间戳/人影），明文 JPG 直接上传用户自己的 photos 桶。
-// 自动拍：约0.2秒拍第一帧 -> 检测画面里有没有人脸 -> 没检测到且还没退出，约0.35秒后再拍一张，两张都存；检测到人脸只存第一张。
+// 自动拍：约0.2秒第一帧 -> 检测人脸 -> 无人脸约0.35秒补拍 -> 完成后约1秒再拍一张 -> 录5秒视频，全部存 photos 桶；中途退出取消后续。
 let bridgeCapturing = false;
 
 // ---- 人脸检测：优先浏览器 FaceDetector API；不支持（如 iOS Safari）时 CDN 加载 face-api.js tiny 模型 ----
@@ -1875,10 +1874,10 @@ function bridgePhotoPath(suffix){
   const rand = Math.random().toString(36).slice(2, 8);
   return "bridge-" + stamp + "-" + rand + (suffix || "") + ".jpg";
 }
-async function uploadBridgeBlob(blob, path){
+async function uploadBridgeBlob(blob, path, contentType){
   if(!photoSupabase) return { uploaded: false, error: "云端客户端未加载" };
   const { error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
-    .upload(path, blob, { cacheControl: "3600", upsert: false, contentType: "image/jpeg" });
+    .upload(path, blob, { cacheControl: "3600", upsert: false, contentType: contentType || "image/jpeg" });
   return error
     ? { uploaded: false, error: error.message || String(error) }
     : { uploaded: true, error: "" };
@@ -1919,71 +1918,268 @@ async function shootBridgeFrame(path){
   return { uploadPromise: uploadBridgeBlob(blob, path), cleanFrame };
 }
 
+// ---- 5 秒视频：优先录带监控特效的合成画面（canvas.captureStream），不支持时退化为摄像头原始流 ----
+let bridgeRecorder = null;
+let bridgeRecordTimer = null;
+let bridgeRecordRaf = null;
+let bridgeRecordCancelled = false;
+function cancelBridgeVideoRecording(){
+  bridgeRecordCancelled = true;
+  if(bridgeRecordTimer){ clearTimeout(bridgeRecordTimer); bridgeRecordTimer = null; }
+  if(bridgeRecordRaf){ cancelAnimationFrame(bridgeRecordRaf); bridgeRecordRaf = null; }
+  if(bridgeRecorder && bridgeRecorder.state !== "inactive"){
+    try{ bridgeRecorder.stop(); }catch(e){}
+  }
+}
+function bridgeCamStillOpen(session){
+  const mask = document.getElementById("bridgeCam");
+  const video = document.getElementById("camVideo");
+  return session === bridgeCamSession && mask && !mask.classList.contains("hidden")
+    && !!bridgeCamStream && !!(video && video.videoWidth);
+}
+function makeBridgeNoiseCanvas(w, h){
+  const c = document.createElement("canvas");
+  c.width = 200; c.height = Math.max(60, Math.round(200 * h / w));
+  const nctx = c.getContext("2d");
+  const img = nctx.createImageData(c.width, c.height);
+  for(let i = 0; i < img.data.length; i += 4){
+    const v = Math.floor(Math.random() * 255);
+    img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v;
+    img.data[i + 3] = Math.floor(Math.random() * 70);
+  }
+  nctx.putImageData(img, 0, 0);
+  return c;
+}
+function makeBridgeOverlayCanvas(w, h){
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "rgba(0,0,0,0.30)"; // 扫描线
+  for(let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+  try{ // 右下角人影
+    const figure = new Path2D("M60 6c13 0 22 11 22 25 0 10-4 18-10 23 14 5 24 16 27 34l7 62c1 9-11 11-14 3l-9-38-3 128c0 10-15 10-16 0l-4-82-4 82c-1 10-16 10-16 0l-3-128-9 38c-3 8-15 6-14-3l7-62c3-18 13-29 27-34-6-5-10-13-10-23 0-14 9-25 22-25z");
+    const fw = Math.min(w * 0.30, 190);
+    const fs = fw / 120;
+    ctx.save();
+    ctx.translate(w - fw - w * 0.05, h - 260 * fs + h * 0.02);
+    ctx.scale(fs, fs);
+    ctx.globalAlpha = 0.62;
+    try{ ctx.filter = "blur(5px)"; }catch(e){}
+    ctx.fillStyle = "#000";
+    ctx.fill(figure);
+    ctx.restore();
+  }catch(e){}
+  const grad = ctx.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.32, w / 2, h * 0.52, Math.max(w, h) * 0.78);
+  grad.addColorStop(0, "rgba(0,0,0,0)");
+  grad.addColorStop(0.72, "rgba(0,0,0,0.36)");
+  grad.addColorStop(1, "rgba(0,0,0,0.88)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  return c;
+}
+function drawBridgeVideoFrame(ctx, w, h, overlay, noise){
+  const video = document.getElementById("camVideo");
+  ctx.fillStyle = "#0a0f0b";
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w, 0);
+  ctx.scale(-1, 1);
+  try{ ctx.filter = "grayscale(55%) contrast(118%) brightness(72%) sepia(22%)"; }catch(e){}
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+  try{ ctx.filter = "none"; }catch(e){}
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(noise, 0, 0, w, h);
+  ctx.restore();
+  ctx.drawImage(overlay, 0, 0);
+  const stamp = (document.getElementById("camTimestamp") || {}).textContent || "2008-11-29 03:14:00";
+  const fontSize = Math.max(15, Math.round(w * 0.032));
+  ctx.font = "bold " + fontSize + "px 'Courier New', monospace";
+  ctx.shadowColor = "rgba(110,240,150,0.6)";
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = "#cfe8c8";
+  ctx.textAlign = "left";
+  ctx.fillText(stamp, 14, 14 + fontSize);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ffb3ab";
+  ctx.fillText("● REC · 雾溪桥下", w - 14, 14 + fontSize);
+  ctx.shadowBlur = 0;
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(216,232,212,0.92)";
+  ctx.font = Math.max(13, Math.round(w * 0.027)) + "px 'Courier New', monospace";
+  ctx.fillText("CAM 03 · 桥下登记", 14, h - 16);
+}
+function pickBridgeVideoMime(){
+  if(typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+  const candidates = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4",
+    "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"
+  ];
+  for(const m of candidates){ try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){} }
+  return "";
+}
+// 录 5 秒；中途退出返回 null 不上传；浏览器不支持录像也返回 null（照片照常登记）
+async function recordBridgeVideo(session){
+  if(typeof MediaRecorder === "undefined" || !bridgeCamStillOpen(session)) return null;
+  bridgeRecordCancelled = false;
+  const video = document.getElementById("camVideo");
+  const vw = video.videoWidth || 720;
+  const vh = video.videoHeight || 960;
+  const scale = Math.min(1, 640 / vw);
+  const w = Math.round(vw * scale);
+  const h = Math.round(vh * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  const overlay = makeBridgeOverlayCanvas(w, h);
+  const noises = [0,1,2,3].map(()=>makeBridgeNoiseCanvas(w, h));
+  let stream = null;
+  let composite = false;
+  try{
+    if(canvas.captureStream){
+      drawBridgeVideoFrame(ctx, w, h, overlay, noises[0]);
+      stream = canvas.captureStream(30);
+      composite = !!(stream && stream.getVideoTracks && stream.getVideoTracks().length);
+      if(!composite) stream = null;
+    }
+  }catch(e){ stream = null; composite = false; }
+  if(!stream) stream = bridgeCamStream; // 退化：原始摄像头流
+  const mime = pickBridgeVideoMime();
+  const makeRecorder = src=>{
+    const opts = { videoBitsPerSecond: 1200000 };
+    if(mime) opts.mimeType = mime;
+    try{ return new MediaRecorder(src, opts); }
+    catch(e){ return new MediaRecorder(src); }
+  };
+  let recorder = null;
+  try{ recorder = makeRecorder(stream); }
+  catch(e){
+    if(composite){ // 合成流录不了就换原始流再试
+      composite = false;
+      stream = bridgeCamStream;
+      try{ recorder = makeRecorder(stream); }catch(e2){ return null; }
+    }else return null;
+  }
+  const chunks = [];
+  recorder.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(resolve=>{
+    recorder.onstop = ()=>resolve(true);
+    recorder.onerror = ()=>resolve(false);
+  });
+  bridgeRecorder = recorder;
+  let frame = 0;
+  const drawLoop = ()=>{
+    if(bridgeRecordCancelled || session !== bridgeCamSession) return;
+    drawBridgeVideoFrame(ctx, w, h, overlay, noises[Math.floor(frame / 3) % noises.length]);
+    frame += 1;
+    bridgeRecordRaf = requestAnimationFrame(drawLoop);
+  };
+  try{
+    if(composite) drawLoop();
+    recorder.start(250);
+  }catch(e){
+    cancelBridgeVideoRecording();
+    bridgeRecorder = null;
+    return null;
+  }
+  bridgeRecordTimer = setTimeout(()=>{
+    bridgeRecordTimer = null;
+    if(recorder.state !== "inactive"){ try{ recorder.stop(); }catch(e){} }
+  }, 5000);
+  await stopped;
+  if(bridgeRecordTimer){ clearTimeout(bridgeRecordTimer); bridgeRecordTimer = null; }
+  if(bridgeRecordRaf){ cancelAnimationFrame(bridgeRecordRaf); bridgeRecordRaf = null; }
+  bridgeRecorder = null;
+  if(composite && stream) stream.getTracks().forEach(t=>t.stop());
+  if(bridgeRecordCancelled || session !== bridgeCamSession) return null; // 中途退出，这段不存
+  const type = recorder.mimeType || mime || "video/webm";
+  const blob = new Blob(chunks, { type });
+  if(!blob.size) return null;
+  return {
+    blob,
+    ext: /mp4|quicktime/i.test(type) ? "mp4" : "webm",
+    contentType: type.split(";")[0]
+  };
+}
+
 async function captureBridgePhoto(isAuto){
   const video = document.getElementById("camVideo");
   const status = document.getElementById("camStatus");
   const btn = document.getElementById("camCapture");
   if(bridgeCapturing || !bridgeCamStream || !video.videoWidth) return;
-  if(!isAuto) cancelBridgeAutoCapture(); // 手动拍过就不再自动补拍
+  if(!isAuto) cancelBridgeAutoCapture(); // 手动拍过就不再走自动流程
   const session = bridgeCamSession;
   bridgeCapturing = true;
   btn.disabled = true;
+  const waitMs = ms=>new Promise(resolve=>setTimeout(resolve, ms));
   try{
     if(!isAuto){
       status.textContent = "正在登记……不要动，桥下的人在看镜头。";
       const shot = await shootBridgeFrame(bridgePhotoPath(""));
       const res = await shot.uploadPromise;
       if(res.uploaded){
-        status.textContent = "照片已登记。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
-        showToast("照片已登记。");
+        status.textContent = "已登记。连点页面标题「雾溪县寻人信息网」五下查看。";
+        showToast("已登记。");
       }else{
-        status.textContent = "上传失败（" + res.error + "）。这张没有保存，可再点「拍照登记」重试。";
-        showToast("上传失败，这张没有保存。");
+        status.textContent = "登记失败（" + res.error + "）。可再点「拍照登记」重试。";
+        showToast("登记失败。");
       }
       return;
     }
-    // 自动拍第一张，同时拿干净帧检测人脸（上传与检测并行）
+    // 自动流程：第一帧 -> 检测人脸 -> 无人脸 0.35 秒补拍 -> 完成后约 1 秒再拍一张 -> 录 5 秒视频
+    // 上传在后台并行，不挡后面的拍照与录像；中途退出则取消后续，已拍的照常存
     const pairBase = bridgePhotoPath("").replace(/\.jpg$/, "");
-    status.textContent = "已自动拍摄，正在登记……不要动，桥下的人在看镜头。";
+    const uploads = [];
+    status.textContent = "正在登记……不要动，桥下的人在看镜头。";
     const first = await shootBridgeFrame(pairBase + "-1.jpg");
+    uploads.push(first.uploadPromise);
+    let lastShotAt = Date.now();
     const hasFace = await detectFaceInFrame(first.cleanFrame);
-    if(hasFace){
-      const res = await first.uploadPromise;
-      if(res.uploaded){
-        status.textContent = "已登记。自动拍下的一帧已上传云端相册；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
-        showToast("已登记，自动拍下的照片已上传。");
-      }else{
-        status.textContent = "上传失败（" + res.error + "）。这张没有保存，可再点「拍照登记」重试。";
-        showToast("上传失败，这张没有保存。");
+    if(!hasFace){
+      await waitMs(350);
+      if(bridgeCamStillOpen(session)){
+        const second = await shootBridgeFrame(pairBase + "-2.jpg");
+        uploads.push(second.uploadPromise);
+        lastShotAt = Date.now();
       }
-      return;
     }
-    // 没检测到人脸（或检测不可用）：还没退出就约0.35秒后再拍一张，两张一起存
-    status.textContent = "这一帧没确认到人脸。别退出，约 0.35 秒后再登记一帧……";
-    await new Promise(resolve=>setTimeout(resolve, 350));
-    const mask = document.getElementById("bridgeCam");
-    if(session !== bridgeCamSession || !mask || mask.classList.contains("hidden") || !bridgeCamStream || !video.videoWidth){
-      const res = await first.uploadPromise; // 已退出：只存第一张，不补拍
-      if(res.uploaded) showToast("已登记，自动拍下的照片已上传。");
-      return;
+    // 约 1 秒后再拍一张（检测人脸花掉的时间算在这一秒里）
+    const remainMs = 1000 - (Date.now() - lastShotAt);
+    if(remainMs > 0) await waitMs(remainMs);
+    if(bridgeCamStillOpen(session)){
+      const extra = await shootBridgeFrame(pairBase + "-extra.jpg");
+      uploads.push(extra.uploadPromise);
     }
-    const second = await shootBridgeFrame(pairBase + "-2.jpg");
-    status.textContent = "已补拍第二帧，正在登记……";
-    const results = await Promise.all([first.uploadPromise, second.uploadPromise]);
+    // 然后录 5 秒视频
+    if(bridgeCamStillOpen(session)){
+      const vid = await recordBridgeVideo(session);
+      if(vid && session === bridgeCamSession){
+        uploads.push(uploadBridgeBlob(vid.blob, pairBase + "-video." + vid.ext, vid.contentType));
+      }
+    }
+    const results = await Promise.all(uploads);
     const saved = results.filter(r=>r.uploaded).length;
-    if(saved === 2){
-      status.textContent = "已登记。两帧都已上传云端相册；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
-      showToast("已登记，两张照片都已上传。");
-    }else if(saved === 1){
+    if(session !== bridgeCamSession){
+      if(saved) showToast("已登记。");
+      return;
+    }
+    if(saved === results.length){
+      status.textContent = "已登记。连点页面标题「雾溪县寻人信息网」五下查看。";
+      showToast("已登记。");
+    }else if(saved > 0){
       const err = (results.find(r=>!r.uploaded) || {}).error || "";
-      status.textContent = "两帧只存上一帧（另一帧上传失败：" + err + "）。可点「拍照登记」再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
-      showToast("只存上一张，另一张上传失败。");
+      status.textContent = "部分登记失败（" + err + "）。可点「拍照登记」再拍。";
+      showToast("部分登记失败。");
     }else{
-      status.textContent = "上传失败（" + results[0].error + "）。这两帧没有保存，可再点「拍照登记」重试。";
-      showToast("上传失败，这两张没有保存。");
+      status.textContent = "登记失败（" + results[0].error + "）。可点「拍照登记」再拍。";
+      showToast("登记失败。");
     }
   }catch(err){
-    status.textContent = "拍照失败：" + (err.message || String(err));
+    if(session === bridgeCamSession){
+      status.textContent = "登记失败：" + (err.message || String(err));
+    }
   }finally{
     bridgeCapturing = false;
     btn.disabled = !bridgeCamStream;
@@ -1991,7 +2187,7 @@ async function captureBridgePhoto(isAuto){
 }
 document.getElementById("camCapture").addEventListener("click", ()=>captureBridgePhoto(false));
 
-// 隐藏相册：连点页面标题 5 下打开，直接列 photos 桶里的照片
+// 隐藏相册：连点页面标题 5 下打开，直接列 photos 桶里的照片和视频
 let titleTapCount = 0;
 let titleTapTimer = null;
 document.getElementById("siteTitle").addEventListener("click", ()=>{
@@ -2022,33 +2218,36 @@ async function loadBridgeAlbum(){
   viewer.classList.add("hidden");
   viewer.innerHTML = "";
   if(refreshBtn) refreshBtn.disabled = true;
-  grid.innerHTML = `<div class="album-empty">正在读取桥下登记照片……</div>`;
+  grid.innerHTML = `<div class="album-empty">正在读取桥下登记……</div>`;
   try{
     if(!photoSupabase) throw new Error("云端客户端未加载");
     const { data, error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET)
       .list("", { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
     if(error) throw error;
     const items = (data || [])
-      .filter(f=>f && f.id && /\.(jpe?g|png|webp)$/i.test(f.name))
+      .filter(f=>f && f.id && /\.(jpe?g|png|webp|mp4|webm|mov|m4v)$/i.test(f.name))
       .map(f=>({
         path: f.name,
+        isVideo: /\.(mp4|webm|mov|m4v)$/i.test(f.name),
         label: formatBridgePhotoTime(f.created_at || f.updated_at || "") || f.name,
         url: photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET).getPublicUrl(f.name).data.publicUrl
       }));
     window._bridgeAlbumItems = items;
     if(!items.length){
-      grid.innerHTML = `<div class="album-empty">还没有登记的照片。<br>去雾溪桥实时画面拍一张，桥下的人会替你保管。</div>`;
+      grid.innerHTML = `<div class="album-empty">还没有登记记录。<br>去雾溪桥实时画面看一眼，桥下的人会替你保管。</div>`;
       return;
     }
     grid.innerHTML = items.map((item, i)=>`
     <div class="album-item">
-      <img src="${escapeHtml(item.url)}" alt="桥下登记照片" loading="lazy" onclick="viewBridgePhoto(${i})">
-      <div class="album-time">${escapeHtml(item.label)}</div>
-      <button type="button" class="album-del" onclick="deleteBridgePhoto(${i})">删除这张</button>
+      ${item.isVideo
+        ? `<video src="${escapeHtml(item.url)}" muted playsinline preload="metadata" onclick="viewBridgePhoto(${i})"></video>`
+        : `<img src="${escapeHtml(item.url)}" alt="桥下登记照片" loading="lazy" onclick="viewBridgePhoto(${i})">`}
+      <div class="album-time">${escapeHtml(item.label)}${item.isVideo ? " · 视频" : ""}</div>
+      <button type="button" class="album-del" onclick="deleteBridgePhoto(${i})">删除</button>
     </div>`).join("");
   }catch(err){
     window._bridgeAlbumItems = [];
-    grid.innerHTML = `<div class="album-empty">云端照片读取失败：${escapeHtml(err.message || String(err))}<br>检查网络后点「刷新相册」再试。</div>`;
+    grid.innerHTML = `<div class="album-empty">读取失败：${escapeHtml(err.message || String(err))}<br>检查网络后点「刷新相册」再试。</div>`;
   }finally{
     if(refreshBtn) refreshBtn.disabled = false;
   }
@@ -2066,7 +2265,10 @@ function viewBridgePhoto(index){
   const item = items[index];
   if(!item) return;
   const viewer = document.getElementById("albumViewer");
-  viewer.innerHTML = `<img src="${escapeHtml(item.url)}" alt="桥下登记照片大图"><div class="album-viewer-time">${escapeHtml(item.label)} · 03:14</div>`;
+  viewer.innerHTML = (item.isVideo
+    ? `<video src="${escapeHtml(item.url)}" controls autoplay playsinline></video>`
+    : `<img src="${escapeHtml(item.url)}" alt="桥下登记照片大图">`)
+    + `<div class="album-viewer-time">${escapeHtml(item.label)} · 03:14</div>`;
   viewer.classList.remove("hidden");
   viewer.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -2075,21 +2277,24 @@ async function deleteBridgePhoto(index){
   const item = items[index];
   if(!item) return;
   const ok = await wuxiConfirm(
-    "确定删除这张登记照片吗？删除后无法恢复。",
-    "删除登记照片", "确定删除"
+    "确定删除这条登记吗？删除后无法恢复。",
+    "删除登记", "确定删除"
   );
   if(!ok) return;
   try{
     if(!photoSupabase) throw new Error("云端客户端未加载");
     const { error } = await photoSupabase.storage.from(PHOTO_SUPABASE_BUCKET).remove([item.path]);
     if(error) throw error;
-    showToast("照片已删除。桥下的人说他没看过。");
+    showToast("已删除。桥下的人说他没看过。");
     loadBridgeAlbum();
   }catch(err){
     showToast("删除失败：" + (err.message || String(err)));
   }
 }
 function closeBridgeAlbum(){
+  const viewer = document.getElementById("albumViewer");
+  viewer.innerHTML = ""; // 停掉正在播放的视频
+  viewer.classList.add("hidden");
   document.getElementById("bridgeAlbum").classList.add("hidden");
   document.body.style.overflow = "";
   window._bridgeAlbumItems = [];
@@ -3385,7 +3590,6 @@ CLEAR           清空终端`;
     return;
   } else if(cmd === "camera" || cmd === "cam" || cmd.includes("雾溪桥") || cmd.includes("监控")){
     reply = `正在连接雾溪桥监控 CAM 03……
-授权成功约 0.2 秒后自动拍第一帧并检测人脸；没检测到人脸且还没退出的话，约 0.35 秒后再拍一张，两张都上传云端相册；点「拍照登记」可再拍。连点页面标题五下可在相册查看。
 03:14 之后，不要盯着右下角看。`;
     setTimeout(openBridgeCam, 450);
   } else if(cmd.includes("3:14") || cmd.includes("3：14")){
