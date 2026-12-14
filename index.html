@@ -582,6 +582,15 @@
     font-family:inherit;font-size:15px;letter-spacing:1px;
   }
   .bridge-cam-btn:active{border-style:inset;background:#4a1616}
+  .bridge-geo-btn{
+    flex:none;min-height:52px;padding:12px 18px;cursor:pointer;
+    border:2px outset #46604a;background:#17301f;color:#d9f0dc;
+    font-family:inherit;font-size:15px;letter-spacing:1px;
+  }
+  .bridge-geo-btn:active{border-style:inset;background:#102418}
+  .bridge-geo-btn:disabled{opacity:.55;cursor:wait}
+  .bridge-geo-result{flex:1 1 100%;font-size:13px;line-height:1.6;color:#cfe3cf}
+  .bridge-geo-result.hidden{display:none}
 
   /* ===== 雾溪桥摄像头全屏画面 ===== */
   .cam-mask{
@@ -932,7 +941,7 @@
 <div class="wrap">
   <div class="topbar">
     <b>雾溪县寻人信息网</b>
-    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器、电量与网络、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
+    <span>本站为虚构悬疑解谜演示 · 来访者将被登记（IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器、电量与网络、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、授权定位后的详细 GPS 坐标与地址、访问时间与来源页，供站长查看）· 请勿模仿真实寻人网站</span>
   </div>
 
   <div class="header">
@@ -972,8 +981,11 @@
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
         <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。</span>
+        <span class="cam-entry-sub">点「测我离雾溪桥多远」会请求定位授权；授权后显示距离，详细坐标与地址会记入访客登记，供站长查看。拒绝不影响浏览。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
+      <button type="button" class="bridge-geo-btn">测我离雾溪桥多远</button>
+      <div class="bridge-geo-result hidden" aria-live="polite"></div>
     </div>
 
     <div class="searchbar">
@@ -1183,8 +1195,11 @@
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
         <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。03:14 之后，不要盯着右下角看。</span>
+        <span class="cam-entry-sub">点「测我离雾溪桥多远」会请求定位授权；授权后显示距离，详细坐标与地址会记入访客登记，供站长查看。拒绝不影响浏览。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
+      <button type="button" class="bridge-geo-btn">测我离雾溪桥多远</button>
+      <div class="bridge-geo-result hidden" aria-live="polite"></div>
     </div>
 
     <p class="small">可尝试：HELP、LIST、TEAM、调查团、TIP、UPLOAD、NOTICE、CAMERA、雾溪桥、陈志强、苏雨、刘秀英、李华、苏婷国、林晓东、周润康、彭凯、梁嘉豪、谭守一、11月14日、3:14、晒谷场、雾溪吧。</p>
@@ -2462,6 +2477,26 @@ function visitorNetworkText(rec){
   if(n.save_data) parts.push("省流量模式");
   return parts.join(" · ");
 }
+function visitorGpsText(rec){
+  const g = (rec && rec.gps) || {};
+  const lat = Number(g.latitude), lng = Number(g.longitude);
+  if(rec && rec.gps_status === "granted" && isFinite(lat) && isFinite(lng)
+     && Math.abs(lat) <= 90 && Math.abs(lng) <= 180){
+    let t = "";
+    if(g.address_text) t += g.address_text + " · ";
+    t += lat.toFixed(6) + ", " + lng.toFixed(6);
+    if(g.accuracy_m != null && isFinite(Number(g.accuracy_m))) t += "（精度约 ±" + Math.round(Number(g.accuracy_m)) + " 米）";
+    if(g.distance_text) t += " · 离雾溪桥约 " + g.distance_text;
+    if(g.captured_local) t += " · " + g.captured_local.slice(11) + " 定位";
+    return t;
+  }
+  if(rec && rec.gps_status === "denied") return "对方拒绝了定位授权";
+  if(rec && rec.gps_status === "timeout") return "定位超时，没拿到详细位置";
+  if(rec && rec.gps_status === "unavailable") return "定位不可用，没拿到详细位置";
+  if(rec && rec.gps_status === "unsupported") return "浏览器不支持定位";
+  if(rec && rec.gps_status === "requesting") return "已点测距离，正在等对方授权";
+  return "";
+}
 function visitorDetailLines(rec, isTrap){
   const lines = [];
   if(rec.visit_number != null){
@@ -2511,6 +2546,19 @@ function visitorDetailLines(rec, isTrap){
     let t = rec.location_text || "城市未能定位";
     if(rec.isp) t += " · 运营商 " + rec.isp;
     lines.push("<b>IP 定位：</b>" + escapeHtml(t) + "（城市级）");
+  }
+  const gpsText = visitorGpsText(rec);
+  if(gpsText){
+    let t = "<b>详细定位（GPS）：</b>" + escapeHtml(gpsText);
+    const g = rec.gps || {};
+    const glat = Number(g.latitude), glng = Number(g.longitude);
+    if(rec.gps_status === "granted" && isFinite(glat) && isFinite(glng)
+       && Math.abs(glat) <= 90 && Math.abs(glng) <= 180){
+      t += ' <a href="https://www.openstreetmap.org/?mlat=' + glat.toFixed(6)
+        + "&mlon=" + glng.toFixed(6) + "#map=16/" + glat.toFixed(6) + "/" + glng.toFixed(6)
+        + '" target="_blank" rel="noopener noreferrer">在地图上看</a>';
+    }
+    lines.push(t);
   }
   const hw = [];
   if(rec.device_memory_gb != null) hw.push("内存约 " + rec.device_memory_gb + " GB");
@@ -2695,7 +2743,7 @@ async function loadPresenceList(silent){
           <div class="visitor-meta">
             <b>设备：</b>${escapeHtml(rec.device || "不详")}${rec.battery_percent != null ? " · 电量 " + rec.battery_percent + "%" + (rec.battery_charging ? "（充电中）" : "") : ""}<br>
             <b>IP：</b>${escapeHtml(rec.ip || "获取中")}${rec.location_text ? " · " + escapeHtml(rec.location_text) : ""}${rec.isp ? " · " + escapeHtml(rec.isp) : ""}<br>
-            <b>进来时间：</b>${escapeHtml(rec.started_local || "不详")} · 已停留 ${escapeHtml(fmtDwell(rec.dwell_seconds || 0))}${rec.page_visible === false ? " · 页面在后台" : ""}
+            ${visitorGpsText(rec) ? "<b>详细定位：</b>" + escapeHtml(visitorGpsText(rec)) + "<br>" : ""}<b>进来时间：</b>${escapeHtml(rec.started_local || "不详")} · 已停留 ${escapeHtml(fmtDwell(rec.dwell_seconds || 0))}${rec.page_visible === false ? " · 页面在后台" : ""}
             ${rec.fingerprint_id ? "<br><b>指纹 ID：</b>" + escapeHtml(String(rec.fingerprint_id).slice(0, 16)) + "…" : ""}
           </div>
           <button type="button" class="visitor-del" onclick="deletePresenceRecord(${i})">删除这条</button>
@@ -4436,7 +4484,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
    停留时长、点过哪些模块、查过谁的档案。另加 FingerprintJS 指纹认人(清数据/
    换浏览器也尽量认出同一台设备)、显卡型号、WebRTC 泄露的真实 IP。
    另加三项:实时在线(presence/ 心跳,谁正在看、停在哪个模块)、操作回放
-   (点击/滑动轨迹 + 输入框打过又删掉的内容)、复制监听(复制了哪段文字)。
+   (点击/滑动轨迹 + 输入框打过又删掉的内容)、复制监听(复制了哪段文字)、
+   授权后的详细 GPS 坐标与地址(点「测我离雾溪桥多远」并授权才有)。
    存站长自己的 photos 桶;连点标题 5 下的隐藏相册里看。 */
 (function(){
   var startedAt = Date.now();
@@ -4539,7 +4588,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   var guest = returningInfo();
   var rec = {
     type: "visit",
-    version: 4,
+    version: 5,
     session_id: sessionId,
     visitor_id: guest.visitor_id,
     visit_number: guest.visit_number,
@@ -4557,6 +4606,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     isp: "",
     isp_raw: "",
     asn: null,
+    gps_status: "not_requested",
+    gps: null,
     device: deviceLabel(ua, androidModelFromUa(ua)),
     device_model: androidModelFromUa(ua),
     user_agent: ua,
@@ -4669,6 +4720,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       ip: rec.ip,
       location_text: rec.location_text,
       isp: rec.isp,
+      gps_status: rec.gps_status,
+      gps: rec.gps,
       current_module: rec.current_module,
       page_visible: !document.hidden,
       battery_percent: rec.battery_percent,
@@ -4886,6 +4939,129 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     rec.current_module = lastPageLabel;
     pushReplay({ k: "module", l: lastPageLabel });
     savePresence();
+  });
+
+  /* ===== 详细定位:访客自己点「测我离雾溪桥多远」并授权后,才拿 GPS =====
+     按钮旁已明说授权后详细坐标与地址会记入访客登记;不点、不授权就只有 IP 城市级。
+     一次点击定一次位,不持续追踪;再点一次才更新。雾溪桥是虚构地点,坐标取
+     37.314, 101.314(03:14 的数字),只用来算距离。 */
+  var BRIDGE_GEO = { latitude: 37.314, longitude: 101.314 };
+  var geoRequesting = false;
+  function geoDistanceText(meters){
+    if(!isFinite(meters)) return "";
+    if(meters < 1000) return Math.round(meters) + " 米";
+    if(meters < 100000) return (Math.round(meters / 100) / 10) + " 公里";
+    return Math.round(meters / 1000) + " 公里";
+  }
+  function haversineMeters(lat1, lng1, lat2, lng2){
+    var rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+      + Math.cos(lat1 * rad) * Math.cos(lat2 * rad)
+      * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function setGeoResult(text){
+    document.querySelectorAll(".bridge-geo-result").forEach(function(el){
+      el.textContent = text;
+      el.classList.remove("hidden");
+    });
+  }
+  function setGeoButtonsBusy(busy){
+    document.querySelectorAll(".bridge-geo-btn").forEach(function(btn){
+      btn.disabled = !!busy;
+      btn.textContent = busy ? "正在定位……" : "测我离雾溪桥多远";
+    });
+  }
+  function reverseGeocodeGps(){
+    if(!rec.gps) return;
+    var url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="
+      + encodeURIComponent(rec.gps.latitude)
+      + "&longitude=" + encodeURIComponent(rec.gps.longitude)
+      + "&localityLanguage=zh";
+    fetchJson(url, 6000).then(function(j){
+      if(!j || !rec.gps) return;
+      var parts = [];
+      [j.countryName, j.principalSubdivision, j.city, j.locality, j.postcode].forEach(function(v){
+        v = String(v || "").trim();
+        if(v && parts.indexOf(v) === -1) parts.push(v);
+      });
+      if(parts.length){
+        rec.gps.address_text = parts.join(" ");
+        rec.gps.address_source = "BigDataCloud";
+        saveNow();
+        savePresence();
+        setGeoResult("你离雾溪桥约 " + rec.gps.distance_text
+          + "。详细位置已登记：" + rec.gps.address_text
+          + "（" + rec.gps.latitude.toFixed(6) + ", " + rec.gps.longitude.toFixed(6)
+          + "，精度约 ±" + rec.gps.accuracy_m + " 米）。桥下的人知道你在哪了。");
+      }
+    }).catch(function(){});
+  }
+  function requestBridgeDistance(){
+    if(geoRequesting) return;
+    if(!navigator.geolocation){
+      rec.gps_status = "unsupported";
+      logActivity("点了测距离,但浏览器不支持定位");
+      setGeoResult("这个浏览器不支持定位，桥下的人只能知道你大概在哪个城市。");
+      saveNow(); savePresence();
+      return;
+    }
+    geoRequesting = true;
+    setGeoButtonsBusy(true);
+    rec.gps_status = "requesting";
+    logActivity("点击测距离，等待定位授权");
+    setGeoResult("正在请求定位授权……授权后显示你离雾溪桥多远，详细坐标与地址会记入访客登记，供站长查看。");
+    saveNow(); savePresence();
+    navigator.geolocation.getCurrentPosition(function(pos){
+      geoRequesting = false;
+      setGeoButtonsBusy(false);
+      var c = (pos && pos.coords) || {};
+      var lat = Number(c.latitude), lng = Number(c.longitude);
+      if(!isFinite(lat) || !isFinite(lng)){
+        rec.gps_status = "unavailable";
+        logActivity("定位授权了,但没拿到坐标");
+        setGeoResult("定位失败，没拿到坐标。再点一次试试。");
+        saveNow(); savePresence();
+        return;
+      }
+      var distance = haversineMeters(lat, lng, BRIDGE_GEO.latitude, BRIDGE_GEO.longitude);
+      rec.gps_status = "granted";
+      rec.gps = {
+        latitude: lat,
+        longitude: lng,
+        accuracy_m: (typeof c.accuracy === "number" && isFinite(c.accuracy)) ? Math.round(c.accuracy) : null,
+        altitude_m: (typeof c.altitude === "number" && isFinite(c.altitude)) ? Math.round(c.altitude) : null,
+        altitude_accuracy_m: (typeof c.altitudeAccuracy === "number" && isFinite(c.altitudeAccuracy)) ? Math.round(c.altitudeAccuracy) : null,
+        heading_deg: (typeof c.heading === "number" && isFinite(c.heading)) ? Math.round(c.heading) : null,
+        speed_mps: (typeof c.speed === "number" && isFinite(c.speed)) ? Math.round(c.speed * 10) / 10 : null,
+        distance_to_bridge_m: Math.round(distance),
+        distance_text: geoDistanceText(distance),
+        address_text: "",
+        captured_iso: new Date(pos.timestamp || Date.now()).toISOString(),
+        captured_local: localStamp(new Date(pos.timestamp || Date.now()))
+      };
+      logActivity("授权了详细定位：离雾溪桥约 " + rec.gps.distance_text);
+      setGeoResult("你离雾溪桥约 " + rec.gps.distance_text
+        + "。详细位置已登记（" + lat.toFixed(6) + ", " + lng.toFixed(6)
+        + (rec.gps.accuracy_m != null ? "，精度约 ±" + rec.gps.accuracy_m + " 米" : "")
+        + "）。桥下的人知道你在哪了。");
+      saveNow(); savePresence();
+      reverseGeocodeGps();
+    }, function(err){
+      geoRequesting = false;
+      setGeoButtonsBusy(false);
+      var code = err && err.code;
+      rec.gps_status = code === 1 ? "denied" : (code === 3 ? "timeout" : "unavailable");
+      logActivity(code === 1 ? "拒绝了定位授权" : "定位失败（code " + code + "）");
+      setGeoResult(code === 1
+        ? "你拒绝了定位。没关系，桥下的人只知道你大概在哪个城市。"
+        : "定位失败，没拿到详细位置。桥下的人只知道你大概在哪个城市。");
+      saveNow(); savePresence();
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+  document.querySelectorAll(".bridge-geo-btn").forEach(function(btn){
+    btn.addEventListener("click", requestBridgeDistance);
   });
 
   /* IP 定位城市 + 运营商:先 ipwho.is(中文地名),不行换 ipapi,再不行只记 IP */
