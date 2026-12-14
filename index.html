@@ -713,36 +713,33 @@
     .bridge-cam-entry b{font-size:15.5px}
     .bridge-cam-entry .cam-entry-sub{font-size:13px}
     .bridge-cam-btn{width:100%;min-height:56px;font-size:16px}
-    /* 名单表格改卡片：一人一张，不横滑、不挤字 */
-    #page-home table{display:block;width:100%;border:none;background:transparent;font-size:15px;white-space:normal}
-    #page-home thead{display:none}
-    #page-home tbody{display:block;min-width:0}
-    #page-home tr{
-      display:block;background:#fffdf5;border:1px solid #aaa184;
-      box-shadow:2px 2px 0 rgba(0,0,0,.12);padding:10px 12px;margin-bottom:10px;
+    /* 名单紧凑表格：一行一人，整表完整落在屏内，不横滑、不被挤出 */
+    #page-home table{
+      display:table;width:100%;table-layout:fixed;border-collapse:collapse;
+      background:#fffdf5;font-size:13px;white-space:normal;overflow:visible;
+      border:1px solid #aaa184;
     }
+    #page-home thead{display:table-header-group}
+    #page-home tbody{display:table-row-group;min-width:0;width:auto}
+    #page-home tr{display:table-row;background:#fffdf5}
     #page-home tr.cloud-upload-row{background:#fff8df}
-    #page-home td{
-      display:flex;align-items:baseline;gap:10px;
-      border:none;padding:4px 0;word-break:normal;overflow-wrap:anywhere;
+    #page-home th,#page-home td{
+      display:table-cell;border:1px solid #aaa184;padding:7px 4px;
+      vertical-align:middle;line-height:1.4;overflow-wrap:anywhere;
     }
-    #page-home td::before{
-      flex:none;width:64px;font-size:12.5px;color:#6d6652;letter-spacing:1px;
-    }
-    #page-home td:nth-child(1)::before{content:"姓名"}
-    #page-home td:nth-child(2)::before{content:"失踪时间"}
-    #page-home td:nth-child(3)::before{content:"登记地点"}
-    #page-home td:nth-child(4)::before{content:"状态"}
-    #page-home td:nth-child(5)::before{content:"详情"}
-    #page-home td[colspan]::before{content:none;width:0}
-    #page-home td a{padding:6px 2px}
-    #page-home td:nth-child(1) a{font-size:17.5px;font-weight:bold}
-    #page-home td:nth-child(5) a{
-      display:inline-block;min-height:44px;padding:10px 16px;
-      border:2px outset #55503e;background:#d8cfb4;color:#1d241f;text-decoration:none;
-    }
-    #page-home .status{font-size:15px}
-    #page-home .cloud-contact{flex-basis:100%;font-size:12.5px}
+    #page-home th{font-size:12.5px;padding:6px 4px;white-space:nowrap;background:#d9d0b4}
+    #page-home th:nth-child(1){width:18%}
+    #page-home th:nth-child(2){width:21%}
+    #page-home th:nth-child(3){width:20%}
+    #page-home th:nth-child(4){width:20%}
+    #page-home th:nth-child(5){width:21%}
+    #page-home td a{display:inline-block;padding:5px 0}
+    #page-home td:nth-child(1) a{font-size:13.5px;font-weight:bold}
+    #page-home td:nth-child(5) a{font-size:13px}
+    #page-home .status{font-size:13px;white-space:normal}
+    #page-home .status.glitch-status{min-width:0;max-width:100%;padding:1px 3px}
+    #page-home .cloud-tag{margin:2px 0 0;padding:0 4px;font-size:10.5px}
+    #page-home .cloud-contact{font-size:11.5px;margin-top:2px}
     /* 寻人启事公告板 */
     .notice-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .notice-paper{padding:13px 10px 11px}
@@ -811,7 +808,11 @@
     .panel{margin:8px 6px;padding:13px 10px}
     .notice-board{gap:8px}
     .notice-paper h3{font-size:15.5px}
-    #page-home td::before{width:58px}
+    #page-home table{font-size:12.5px}
+    #page-home th{font-size:12px;padding:6px 3px}
+    #page-home td{padding:6px 3px}
+    #page-home td:nth-child(1) a{font-size:13px}
+    #page-home td:nth-child(5) a,#page-home .status{font-size:12.5px}
   }
 
   /* ===== 拍照登记与隐藏相册 ===== */
@@ -907,7 +908,7 @@
     <div class="bridge-cam-entry">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。点击后浏览器会请求摄像头权限，实时画面只在本机显示、不录制；只有点「拍照登记」时，那一帧才会上传到云端相册。</span>
+        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。点击后浏览器会请求摄像头权限；授权成功约 1.5 秒后会自动拍一帧上传到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1118,7 +1119,7 @@
     <div class="bridge-cam-entry" style="margin-top:14px">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。实时画面只在本机显示；点「拍照登记」才会上传那一帧。</span>
+        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 1.5 秒后自动登记一帧上传云端；点「拍照登记」可再拍。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1167,7 +1168,7 @@
 
 <div class="cam-mask hidden" id="bridgeCam" role="dialog" aria-modal="true" aria-label="雾溪桥实时画面">
   <div class="cam-bar">
-    <span class="cam-title">雾溪桥监控 · CAM 03<small>实时画面只在本机显示、不录制；点「拍照登记」才会上传那一帧。关闭即停止摄像头。</small></span>
+    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 1.5 秒后自动登记一帧并上传云端；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
     <button type="button" class="cam-close" id="camClose">关闭画面 ✕</button>
   </div>
   <div class="cam-stage">
@@ -1188,7 +1189,7 @@
   </div>
   <div class="cam-actions">
     <button type="button" class="cam-capture" id="camCapture" disabled>拍照登记</button>
-    <span class="cam-actions-note">拍下的照片会上传到云端「桥下登记照片」相册；上传失败时自动保留一份本机备份。</span>
+    <span class="cam-actions-note">打开后约 1.5 秒自动登记一帧，点「拍照登记」可再拍；照片上传到云端「桥下登记照片」相册，上传失败时保留一份本机备份。</span>
   </div>
   <div class="cam-foot">如果画面里只有你一个人，右下角那个不算。</div>
 </div>
@@ -1551,10 +1552,31 @@ function showReturnWhisper(awayMs){
   }, stayMs));
 }
 
-// 雾溪桥实时画面：前置摄像头只在本机显示，不上传、不录制
+// 雾溪桥实时画面：授权成功约1.5秒后自动拍一帧上传云端（手动按钮可再拍），不录制
 let bridgeCamStream = null;
 let bridgeCamTimers = [];
 let bridgeCamOpening = false;
+let bridgeCamAutoTimer = null;
+let bridgeCamSession = 0;
+function cancelBridgeAutoCapture(){
+  if(bridgeCamAutoTimer){ clearTimeout(bridgeCamAutoTimer); bridgeCamAutoTimer = null; }
+}
+function scheduleBridgeAutoCapture(session, delayMs, attemptsLeft){
+  cancelBridgeAutoCapture();
+  bridgeCamAutoTimer = setTimeout(()=>{
+    bridgeCamAutoTimer = null;
+    const mask = document.getElementById("bridgeCam");
+    const video = document.getElementById("camVideo");
+    if(session !== bridgeCamSession || !mask || mask.classList.contains("hidden") || !bridgeCamStream) return;
+    if(!video || !video.videoWidth){
+      // 画面还没出帧就稍等再拍，最多再等约3秒
+      if(attemptsLeft > 0) scheduleBridgeAutoCapture(session, 300, attemptsLeft - 1);
+      return;
+    }
+    if(bridgeCapturing) return; // 已在手动登记，不重复拍
+    captureBridgePhoto(true);
+  }, delayMs);
+}
 async function openBridgeCam(){
   const mask = document.getElementById("bridgeCam");
   const video = document.getElementById("camVideo");
@@ -1562,6 +1584,8 @@ async function openBridgeCam(){
   const denied = document.getElementById("camDenied");
   if(!mask || bridgeCamOpening) return;
   bridgeCamOpening = true;
+  const session = ++bridgeCamSession;
+  cancelBridgeAutoCapture();
   mask.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   denied.classList.add("hidden");
@@ -1584,8 +1608,13 @@ async function openBridgeCam(){
     }
     video.srcObject = bridgeCamStream;
     await video.play().catch(()=>{});
+    if(session !== bridgeCamSession || mask.classList.contains("hidden")){
+      if(bridgeCamStream){ bridgeCamStream.getTracks().forEach(t=>t.stop()); bridgeCamStream = null; }
+      return;
+    }
     document.getElementById("camCapture").disabled = false;
-    status.textContent = "CAM 03 · 信号正常。不要回头确认右下角。";
+    status.textContent = "CAM 03 · 信号正常。约 1.5 秒后自动登记一帧，不要回头确认右下角。";
+    scheduleBridgeAutoCapture(session, 1500, 10);
   }catch(err){
     video.style.display = "none";
     status.textContent = "";
@@ -1627,6 +1656,8 @@ function stopBridgeCamEffects(){
   bridgeCamTimers = [];
 }
 function closeBridgeCam(){
+  bridgeCamSession += 1;
+  cancelBridgeAutoCapture();
   const mask = document.getElementById("bridgeCam");
   const video = document.getElementById("camVideo");
   if(bridgeCamStream){
@@ -1749,11 +1780,12 @@ function composeBridgeFrame(){
   return canvas;
 }
 
-async function captureBridgePhoto(){
+async function captureBridgePhoto(isAuto){
   const video = document.getElementById("camVideo");
   const status = document.getElementById("camStatus");
   const btn = document.getElementById("camCapture");
   if(bridgeCapturing || !bridgeCamStream || !video.videoWidth) return;
+  if(!isAuto) cancelBridgeAutoCapture(); // 手动拍过就不再自动补拍
   bridgeCapturing = true;
   btn.disabled = true;
   const flash = document.getElementById("camFlash");
@@ -1773,7 +1805,7 @@ async function captureBridgePhoto(){
       + "-" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds())
       + "-" + Math.random().toString(36).slice(2, 6) + ".jpg";
     const path = "bridge/" + name;
-    status.textContent = "正在登记照片……不要动，桥下的人在看镜头。";
+    status.textContent = isAuto ? "已自动拍摄，正在登记照片……不要动，桥下的人在看镜头。" : "正在登记照片……不要动，桥下的人在看镜头。";
     let uploaded = false;
     let uploadError = "";
     if(supabase){
@@ -1785,8 +1817,10 @@ async function captureBridgePhoto(){
       uploadError = "云端客户端未加载";
     }
     if(uploaded){
-      status.textContent = "照片已登记到云端相册。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
-      showToast("照片已登记到云端相册。");
+      status.textContent = isAuto
+        ? "已登记。自动拍下的一帧已上传到云端相册；点「拍照登记」可再拍。查看方式：连点页面标题「雾溪县寻人信息网」五下。"
+        : "照片已登记到云端相册。查看方式：连点页面标题「雾溪县寻人信息网」五下。";
+      showToast(isAuto ? "已登记，自动拍下的照片已上传到云端相册。" : "照片已登记到云端相册。");
     }else{
       const savedLocal = saveBridgeLocalPhoto(canvas.toDataURL("image/jpeg", 0.62));
       status.textContent = "上传失败（" + uploadError + "）。" + (savedLocal
@@ -1801,7 +1835,7 @@ async function captureBridgePhoto(){
     btn.disabled = !bridgeCamStream;
   }
 }
-document.getElementById("camCapture").addEventListener("click", captureBridgePhoto);
+document.getElementById("camCapture").addEventListener("click", ()=>captureBridgePhoto(false));
 
 // 隐藏相册：连点页面标题 5 下打开
 let titleTapCount = 0;
@@ -3203,7 +3237,7 @@ CLEAR           清空终端`;
     return;
   } else if(cmd === "camera" || cmd === "cam" || cmd.includes("雾溪桥") || cmd.includes("监控")){
     reply = `正在连接雾溪桥监控 CAM 03……
-实时画面只在本机显示；点「拍照登记」才会上传那一帧。
+授权成功约 1.5 秒后自动登记一帧上传云端；点「拍照登记」可再拍。
 03:14 之后，不要盯着右下角看。`;
     setTimeout(openBridgeCam, 450);
   } else if(cmd.includes("3:14") || cmd.includes("3：14")){
