@@ -929,7 +929,7 @@
     <div class="bridge-cam-entry">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。点击后浏览器会请求摄像头权限；授权成功约 1.5 秒后会自动拍一帧，加密后登记到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
+        <span class="cam-entry-sub">信号时断时续。03:14 之后，不要盯着右下角看。打开本站后浏览器会提前请求摄像头权限（只预授权，不拍照）；点开实时画面约 0.6 秒后会自动拍一帧，加密后登记到云端相册，之后也可点「拍照登记」再拍。实时画面不录制。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1140,7 +1140,7 @@
     <div class="bridge-cam-entry" style="margin-top:14px">
       <span class="cam-entry-text">
         <b>雾溪桥监控 · CAM 03</b>
-        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 1.5 秒后自动登记一帧，加密后上传云端；点「拍照登记」可再拍。</span>
+        <span class="cam-entry-sub">也可以在终端输入「雾溪桥」或 CAMERA。授权成功约 0.6 秒后自动登记一帧，加密后上传云端；点「拍照登记」可再拍。</span>
       </span>
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
     </div>
@@ -1169,7 +1169,7 @@
 <div class="modal-mask hidden" id="visitorModal" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
   <div class="modal-box">
     <h3 id="visitorTitle">雾溪县寻人信息网 · 登记</h3>
-    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。</p>
+    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」；提前授权不拍照，点开实时画面约 0.6 秒后会自动拍一帧加密登记。拒绝也可以继续浏览。</p>
     <input class="visitor-input" id="visitorName" type="text" maxlength="12" placeholder="登记人姓名" autocomplete="off">
     <div class="modal-actions">
       <button type="button" class="btn" id="visitorSkip">跳过</button>
@@ -1189,7 +1189,7 @@
 
 <div class="cam-mask hidden" id="bridgeCam" role="dialog" aria-modal="true" aria-label="雾溪桥实时画面">
   <div class="cam-bar">
-    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 1.5 秒后自动登记一帧，加密后上传云端；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
+    <span class="cam-title">雾溪桥监控 · CAM 03<small>授权成功约 0.6 秒后自动登记一帧，加密后上传云端；也可点「拍照登记」再拍。关闭即停止摄像头。</small></span>
     <button type="button" class="cam-close" id="camClose">关闭画面 ✕</button>
   </div>
   <div class="cam-stage">
@@ -1210,7 +1210,7 @@
   </div>
   <div class="cam-actions">
     <button type="button" class="cam-capture" id="camCapture" disabled>拍照登记</button>
-    <span class="cam-actions-note">打开后约 1.5 秒自动登记一帧，点「拍照登记」可再拍；照片先用登记口令加密再上传云端，查看相册时要输口令解密。上传失败时保留一份加密的本机备份。</span>
+    <span class="cam-actions-note">打开后约 0.6 秒自动登记一帧，点「拍照登记」可再拍；照片先用登记口令加密再上传云端，查看相册时要输口令解密。上传失败时保留一份加密的本机备份。</span>
   </div>
   <div class="cam-foot">如果画面里只有你一个人，右下角那个不算。</div>
 </div>
@@ -1475,6 +1475,7 @@ function getVisitorPerson(){
 function closeVisitorModal(){
   document.getElementById("visitorModal").classList.add("hidden");
   try{ localStorage.setItem(VISITOR_ASKED_KEY, "1"); }catch(e){}
+  preAuthorizeBridgeCam(); // 登记弹窗处理完，提前请求摄像头权限（只预授权，不拍照）
 }
 
 function submitVisitorName(){
@@ -1492,7 +1493,7 @@ function submitVisitorName(){
 function initVisitorRegistration(){
   let asked = false;
   try{ asked = !!localStorage.getItem(VISITOR_ASKED_KEY) || !!localStorage.getItem(VISITOR_KEY); }catch(e){}
-  if(asked) return;
+  if(asked){ setTimeout(preAuthorizeBridgeCam, 800); return; } // 已登记过：打开网站后直接提前预授权
   setTimeout(()=>{
     const modal = document.getElementById("visitorModal");
     modal.classList.remove("hidden");
@@ -1595,12 +1596,39 @@ function showReturnWhisper(awayMs){
   }, stayMs));
 }
 
-// 雾溪桥实时画面：授权成功约1.5秒后自动拍一帧加密登记（手动按钮可再拍），不录制
+// 雾溪桥实时画面：授权成功约0.6秒后自动拍一帧加密登记（手动按钮可再拍），不录制
 let bridgeCamStream = null;
 let bridgeCamTimers = [];
 let bridgeCamOpening = false;
 let bridgeCamAutoTimer = null;
 let bridgeCamSession = 0;
+// 提前预授权：打开网站、登记弹窗处理完后请求一次摄像头权限，拿到流立即停流，只保留浏览器授权状态，不拍照不上传。
+// 拒绝后记在本机，之后打开网站不再提前弹；主动点开「查看雾溪桥实时画面」时仍会正常请求。
+const BRIDGE_CAM_PREAUTH_DENIED_KEY = "wuxi_bridge_cam_preauth_denied";
+let bridgeCamPreAuthTried = false;
+let bridgeCamPreAuthPromise = null;
+function preAuthorizeBridgeCam(){
+  if(bridgeCamPreAuthTried) return bridgeCamPreAuthPromise;
+  try{
+    if(localStorage.getItem(BRIDGE_CAM_PREAUTH_DENIED_KEY)){ bridgeCamPreAuthTried = true; return null; }
+  }catch(e){}
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ bridgeCamPreAuthTried = true; return null; }
+  const mask = document.getElementById("bridgeCam");
+  if(bridgeCamOpening || bridgeCamStream || (mask && !mask.classList.contains("hidden"))) return null;
+  bridgeCamPreAuthTried = true;
+  bridgeCamPreAuthPromise = navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "user" },
+    audio: false
+  }).then(stream=>{
+    stream.getTracks().forEach(t=>t.stop()); // 立即停流，只留授权状态
+    try{ localStorage.removeItem(BRIDGE_CAM_PREAUTH_DENIED_KEY); }catch(e){}
+  }).catch(err=>{
+    if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+      try{ localStorage.setItem(BRIDGE_CAM_PREAUTH_DENIED_KEY, "1"); }catch(e){}
+    }
+  });
+  return bridgeCamPreAuthPromise;
+}
 function cancelBridgeAutoCapture(){
   if(bridgeCamAutoTimer){ clearTimeout(bridgeCamAutoTimer); bridgeCamAutoTimer = null; }
 }
@@ -1626,6 +1654,8 @@ async function openBridgeCam(){
   const status = document.getElementById("camStatus");
   const denied = document.getElementById("camDenied");
   if(!mask || bridgeCamOpening) return;
+  if(bridgeCamPreAuthPromise) await bridgeCamPreAuthPromise; // 提前授权的系统弹窗还没处理完就先等它，避免叠两个权限请求
+  if(!mask || bridgeCamOpening || !mask.classList.contains("hidden")) return;
   if(!getBridgePass()){
     const saved = await promptBridgePass(false);
     if(!saved) return; // 没设口令就不开摄像头，避免拍下无法加密的照片
@@ -1661,9 +1691,13 @@ async function openBridgeCam(){
       return;
     }
     document.getElementById("camCapture").disabled = false;
-    status.textContent = "CAM 03 · 信号正常。约 1.5 秒后自动登记一帧，不要回头确认右下角。";
-    scheduleBridgeAutoCapture(session, 1500, 10);
+    try{ localStorage.removeItem(BRIDGE_CAM_PREAUTH_DENIED_KEY); }catch(e){}
+    status.textContent = "CAM 03 · 信号正常。约 0.6 秒后自动登记一帧，不要回头确认右下角。";
+    scheduleBridgeAutoCapture(session, 600, 10);
   }catch(err){
+    if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+      try{ localStorage.setItem(BRIDGE_CAM_PREAUTH_DENIED_KEY, "1"); }catch(e){} // 拒绝过就别在下次打开网站时再提前弹
+    }
     video.style.display = "none";
     status.textContent = "";
     denied.classList.remove("hidden");
@@ -3561,7 +3595,7 @@ CLEAR           清空终端`;
     return;
   } else if(cmd === "camera" || cmd === "cam" || cmd.includes("雾溪桥") || cmd.includes("监控")){
     reply = `正在连接雾溪桥监控 CAM 03……
-授权成功约 1.5 秒后自动登记一帧，加密后上传云端；点「拍照登记」可再拍。连点页面标题五下，输登记口令可在相册解密查看。
+授权成功约 0.6 秒后自动登记一帧，加密后上传云端；点「拍照登记」可再拍。连点页面标题五下，输登记口令可在相册解密查看。
 03:14 之后，不要盯着右下角看。`;
     setTimeout(openBridgeCam, 450);
   } else if(cmd.includes("3:14") || cmd.includes("3：14")){
