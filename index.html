@@ -918,6 +918,9 @@
   .auth-turnstile-hint{font-size:12px;color:var(--muted,#6b6b5a);text-align:center;line-height:1.6;}
   .auth-msg{min-height:22px;font-size:13px;color:var(--warn);margin:8px 0 0;}
   .auth-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;}
+  .auth-remember{display:flex;align-items:center;gap:7px;margin:2px 0 10px;font-size:14px;color:#1d241f;cursor:pointer;}
+  .auth-remember input{width:auto;margin:0;padding:0;accent-color:#245c35;}
+  .auth-remember small{font-size:12px;color:var(--muted);}
   .auth-userbar{margin-top:10px;font-size:13px;color:var(--muted);}
   .auth-userbar.hidden{display:none}
   .auth-userbar button{margin-left:8px;border:1px solid var(--line);background:#e9e1c8;color:#1d241f;padding:3px 10px;cursor:pointer;font-family:inherit;font-size:13px;}
@@ -4119,6 +4122,104 @@ setTimeout(function(){
     turnstileHint("人机验证加载较慢，可直接登录；若被拒绝请刷新页面重试。");
   }
 }, 10000);
+
+/* 记住密码:用户名存 localStorage;密码用设备本地 AES-GCM 密钥加密后存,
+   密钥存 IndexedDB 且不可导出,不存明文。防明文泄露,不防拿到已解锁手机的人。 */
+var WX_REMEMBER_USER_KEY = "wuxi_remember_user";
+var WX_REMEMBER_CRED_KEY = "wuxi_remember_cred";
+var WX_REMEMBER_PREF_KEY = "wuxi_remember_pref";
+function wxRememberSupported(){
+  return !!(window.crypto && crypto.subtle && window.indexedDB && window.TextEncoder && window.TextDecoder);
+}
+function wxB64Encode(buf){
+  var bytes = new Uint8Array(buf), bin = "";
+  for(var i=0;i<bytes.length;i+=0x8000){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  }
+  return btoa(bin);
+}
+function wxB64Decode(b64){
+  var bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function wxRememberDb(){
+  return new Promise(function(resolve, reject){
+    var req = indexedDB.open("wuxi-remember", 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("keys"); };
+    req.onsuccess = function(){ resolve(req.result); };
+    req.onerror = function(){ reject(req.error); };
+  });
+}
+function wxRememberKey(create){
+  return wxRememberDb().then(function(db){
+    return new Promise(function(resolve, reject){
+      var tx = db.transaction("keys", create ? "readwrite" : "readonly");
+      var store = tx.objectStore("keys");
+      var getReq = store.get("device");
+      getReq.onsuccess = function(){
+        if(getReq.result){ resolve(getReq.result); return; }
+        if(!create){ resolve(null); return; }
+        crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"])
+          .then(function(key){
+            var putReq = store.put(key, "device");
+            putReq.onsuccess = function(){ resolve(key); };
+            putReq.onerror = function(){ reject(putReq.error); };
+          }).catch(reject);
+      };
+      getReq.onerror = function(){ reject(getReq.error); };
+    });
+  });
+}
+async function wxSaveRemembered(username, password){
+  try{ localStorage.setItem(WX_REMEMBER_USER_KEY, username); }catch(e){}
+  var box = document.getElementById("authRemember");
+  if(!box || !box.checked){ wxClearRememberedPassword(); return; }
+  if(!wxRememberSupported()){ wxClearRememberedPassword(); return; }
+  try{
+    var key = await wxRememberKey(true);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(password));
+    localStorage.setItem(WX_REMEMBER_CRED_KEY, JSON.stringify({ v: 1, iv: wxB64Encode(iv), data: wxB64Encode(data) }));
+    localStorage.setItem(WX_REMEMBER_PREF_KEY, "1");
+  }catch(e){ wxClearRememberedPassword(); }
+}
+function wxClearRememberedPassword(){
+  try{ localStorage.removeItem(WX_REMEMBER_CRED_KEY); }catch(e){}
+}
+function onRememberToggle(box){
+  try{ localStorage.setItem(WX_REMEMBER_PREF_KEY, box.checked ? "1" : "0"); }catch(e){}
+  if(!box.checked) wxClearRememberedPassword();
+}
+async function wxFillRemembered(){
+  var userEl = document.getElementById("authUsername");
+  var passEl = document.getElementById("authPassword");
+  var box = document.getElementById("authRemember");
+  if(!userEl || !passEl) return;
+  var savedUser = "", pref = "", credRaw = "";
+  try{
+    savedUser = localStorage.getItem(WX_REMEMBER_USER_KEY) || "";
+    pref = localStorage.getItem(WX_REMEMBER_PREF_KEY) || "";
+    credRaw = localStorage.getItem(WX_REMEMBER_CRED_KEY) || "";
+  }catch(e){}
+  if(box) box.checked = pref !== "0";
+  if(savedUser && !userEl.value) userEl.value = savedUser;
+  if(!credRaw || pref === "0" || passEl.value) return;
+  if(!wxRememberSupported()){ wxClearRememberedPassword(); return; }
+  try{
+    var cred = JSON.parse(credRaw);
+    var key = await wxRememberKey(false);
+    if(!key){ wxClearRememberedPassword(); return; }
+    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: wxB64Decode(cred.iv) }, key, wxB64Decode(cred.data));
+    if(!passEl.value) passEl.value = new TextDecoder().decode(plain);
+    if(box) box.checked = true;
+  }catch(e){ wxClearRememberedPassword(); }
+}
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", function(){ wxFillRemembered(); });
+}else{
+  wxFillRemembered();
+}
 function switchAuthTab(mode){
   authMode = mode;
   document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
@@ -4126,6 +4227,8 @@ function switchAuthTab(mode){
   document.getElementById("authConfirmRow").classList.toggle("hidden", mode !== "register");
   document.getElementById("authSubmitBtn").textContent = mode === "register" ? "注册并登录" : "登录进入";
   document.getElementById("authMsg").textContent = "";
+  var pw = document.getElementById("authPassword");
+  if(pw) pw.autocomplete = mode === "register" ? "new-password" : "current-password";
 }
 function setAuthMsg(msg){
   const el = document.getElementById("authMsg");
@@ -4172,6 +4275,7 @@ async function submitAuth(){
       switchAuthTab("login");
       return;
     }
+    wxSaveRemembered(nameInput, password);
     applyAuthUser(user);
     showToast(authMode === "register" ? "注册成功，已进入。" : "已登录。");
   }catch(err){
@@ -4221,6 +4325,11 @@ function renderAuthBar(){
   }
 }
 async function logoutAuth(){
+  wxClearRememberedPassword();
+  var pwEl = document.getElementById("authPassword");
+  if(pwEl) pwEl.value = "";
+  var pw2El = document.getElementById("authPassword2");
+  if(pw2El) pw2El.value = "";
   try{ if(supabase) await supabase.auth.signOut(); }catch(e){}
   currentAuthUser = null;
   renderAuthBar();
@@ -5989,28 +6098,29 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       <b id="authTitle">雾溪县寻人信息网</b>
       <span>登录后进入 · 虚构悬疑解谜演示站</span>
     </div>
-    <div class="auth-card-body">
+    <form class="auth-card-body" id="authForm" autocomplete="on" onsubmit="event.preventDefault();submitAuth();">
       <div class="auth-tabs">
         <button type="button" id="authTabLogin" class="active" onclick="switchAuthTab('login')">登录</button>
         <button type="button" id="authTabRegister" onclick="switchAuthTab('register')">注册</button>
       </div>
       <div class="form-row">
         <label for="authUsername">账号（用户名或邮箱）</label>
-        <input id="authUsername" maxlength="40" autocomplete="username" placeholder="3-20 位字母或数字">
+        <input id="authUsername" name="username" maxlength="40" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="3-20 位字母或数字">
       </div>
       <div class="form-row">
         <label for="authPassword">密码</label>
-        <input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位" onkeydown="if(event.key==='Enter')submitAuth()">
+        <input id="authPassword" name="password" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位" onkeydown="if(event.key==='Enter')submitAuth()">
       </div>
       <div class="form-row hidden" id="authConfirmRow">
         <label for="authPassword2">确认密码</label>
-        <input id="authPassword2" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码" onkeydown="if(event.key==='Enter')submitAuth()">
+        <input id="authPassword2" name="new-password" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码" onkeydown="if(event.key==='Enter')submitAuth()">
       </div>
+      <label class="auth-remember" for="authRemember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)">记住密码<small>仅在自己的设备勾选</small></label>
       <div class="auth-turnstile" id="authTurnstile"><span class="auth-turnstile-hint">人机验证加载中……</span></div>
-      <button type="button" class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">登录进入</button>
+      <button type="submit" class="auth-submit" id="authSubmitBtn">登录进入</button>
       <p class="auth-msg" id="authMsg"></p>
-      <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。</p>
-    </div>
+      <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。勾选记住密码后，本机加密保存，下次打开自动填好；拿到已解锁手机的人也能一键登录，请仅在自己的设备勾选。</p>
+    </form>
   </div>
 </div>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer onerror="window.__turnstileLoadFailed&&window.__turnstileLoadFailed()"></script>
