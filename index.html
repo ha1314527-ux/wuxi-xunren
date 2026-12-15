@@ -4833,11 +4833,16 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   function label(){ btn.textContent = off ? "🔇 环境音" : "🔊 环境音"; }
   label();
   function start(){
-    if(started || off) return;
+    if(off) return;
+    if(started){
+      if(ctx && ctx.state === "suspended") ctx.resume().catch(function(){});
+      return;
+    }
     var AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return;
     try{
       ctx = new AC();
+      if(ctx.state === "suspended") ctx.resume().catch(function(){});
       master = ctx.createGain();
       master.gain.value = 0;
       master.connect(ctx.destination);
@@ -4845,11 +4850,11 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       // 电流低鸣 50Hz + 谐波
       humOsc = ctx.createOscillator();
       humOsc.type = "sine"; humOsc.frequency.value = 50;
-      var humGain = ctx.createGain(); humGain.gain.value = 0.012;
+      var humGain = ctx.createGain(); humGain.gain.value = 0.06;
       humOsc.connect(humGain); humGain.connect(master); humOsc.start();
       var hum2 = ctx.createOscillator();
       hum2.type = "sine"; hum2.frequency.value = 100;
-      var hum2Gain = ctx.createGain(); hum2Gain.gain.value = 0.005;
+      var hum2Gain = ctx.createGain(); hum2Gain.gain.value = 0.025;
       hum2.connect(hum2Gain); hum2Gain.connect(master); hum2.start();
       // 底噪嘶声:白噪声过低通
       var len = ctx.sampleRate * 2;
@@ -4860,7 +4865,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       noise.buffer = buf; noise.loop = true;
       var lp = ctx.createBiquadFilter();
       lp.type = "lowpass"; lp.frequency.value = 900;
-      var noiseGain = ctx.createGain(); noiseGain.gain.value = 0.0035;
+      var noiseGain = ctx.createGain(); noiseGain.gain.value = 0.02;
       noise.connect(lp); lp.connect(noiseGain); noiseGain.connect(master);
       noise.start();
       started = true;
@@ -4876,8 +4881,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       var g = ctx.createGain();
       var t = ctx.currentTime + delay;
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.006, t + 0.03);
-      g.gain.setValueAtTime(0.006, t + 0.3);
+      g.gain.linearRampToValueAtTime(0.035, t + 0.03);
+      g.gain.setValueAtTime(0.035, t + 0.3);
       g.gain.linearRampToValueAtTime(0, t + 0.35);
       o.connect(g); g.connect(master);
       o.start(t); o.stop(t + 0.4);
