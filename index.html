@@ -4763,6 +4763,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
   /* 雾溪桥画面拍到人脸时,把那一帧挂到这条访客记录上;没拍到人脸不加。
      站长本人走不到这里(上面已 return),所以永远不会记录站长。 */
+  window.__wxLogActivity = function(action){
+    if(recordingStopped || !action) return;
+    logActivity(String(action).slice(0, 80));
+  };
   window.__wxAttachFacePhoto = function(photoPath){
     if(recordingStopped || rec.face_photo || !photoPath) return;
     rec.face_photo = {
@@ -6034,6 +6038,274 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       });
     }
   }catch(e){}
+})();
+</script>
+
+<script>
+/* ===== 摇一摇:雾散露出隐藏档案 WX-0000 =====
+   安卓/软件端 devicemotion 免授权; iOS 需授权时不弹框打扰,
+   只在用户点过页面后尝试申请一次,申请不到用桌面替代入口
+   (连点标题 3 下 / 按空格,输入框里按空格不触发)。
+   站长标记/认主设备效果照常,但不记录(__wxLogActivity 内部拦截)。 */
+(function(){
+  var HIDDEN = {
+    id: "WX-0000", name: "雾溪桥下的人", gender: "不详", birth: "不详",
+    missing: "03:14", place: "雾溪桥",
+    desc: "特征：站在桥下雾里，脸看不清。监控每一帧里，他都比上一帧近一点。",
+    clue: "不要在雾里喊他的名字。他会答应。"
+  };
+  var unlocked = false;
+  try{ unlocked = sessionStorage.getItem("wuxi_shake_unlocked") === "1"; }catch(e){}
+  var loggedOnce = false, overlayOpen = false, lastTriggerAt = 0;
+
+  /* 首页角落若隐若现的小字提示 */
+  try{
+    var home = document.getElementById("page-home");
+    if(home && !document.getElementById("shakeHint")){
+      var hint = document.createElement("p");
+      hint.id = "shakeHint";
+      hint.textContent = "雾太大了，摇一摇试试";
+      hint.style.cssText = "text-align:right;font-size:12px;color:#5a6b5f;opacity:.35;margin-top:18px;letter-spacing:2px;transition:opacity 2.4s ease;";
+      home.appendChild(hint);
+      setInterval(function(){ hint.style.opacity = hint.style.opacity === "0.75" ? "0.2" : "0.75"; }, 2600);
+    }
+  }catch(e){}
+
+  function siteEntered(){
+    var wall = document.getElementById("authWall");
+    return !wall || wall.classList.contains("hidden");
+  }
+
+  function renderHiddenArchive(){
+    try{
+      if(typeof showPage === "function") showPage("archive");
+      var input = document.getElementById("archiveSearch");
+      if(input) input.value = HIDDEN.name;
+      document.getElementById("archiveResult").innerHTML =
+        '<div class="card">' +
+        '<div class="photo">雾<br>照片无法显影</div>' +
+        '<h3>' + HIDDEN.name + ' <span class="small">' + HIDDEN.id + '</span></h3>' +
+        '<div class="meta">性别：' + HIDDEN.gender + ' ｜ 出生：' + HIDDEN.birth + ' ｜ 失踪时间：' + HIDDEN.missing + '</div>' +
+        '<div class="meta">登记地点：' + HIDDEN.place + ' ｜ 当前状态：<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span></div>' +
+        '<p>' + HIDDEN.desc + '</p>' +
+        '<p><b>档案备注：</b>' + HIDDEN.clue + '</p>' +
+        '<div class="clear"></div>' +
+        '<p class="small">本档案为虚构剧情，不对应任何真实人物或事件。</p>' +
+        '<span class="backlink" onclick="showPage(\'home\')">返回寻人首页</span></div>';
+      if(typeof startGlitchStatus === "function") startGlitchStatus();
+    }catch(e){}
+  }
+
+  /* 摇出后本次会话档案检索能搜到;平时名单/检索都没有它 */
+  try{
+    if(typeof searchArchive === "function"){
+      var origSearch = searchArchive;
+      searchArchive = function(){
+        var q = (document.getElementById("archiveSearch").value || "").trim().toLowerCase();
+        if(unlocked && q && [HIDDEN.name, HIDDEN.id, HIDDEN.place, HIDDEN.desc, HIDDEN.clue].join(" ").toLowerCase().indexOf(q) >= 0){
+          renderHiddenArchive(); return;
+        }
+        return origSearch.apply(this, arguments);
+      };
+    }
+    if(typeof openArchive === "function"){
+      var origOpen = openArchive;
+      openArchive = function(id){
+        if(id === HIDDEN.id && unlocked){ renderHiddenArchive(); return; }
+        return origOpen.apply(this, arguments);
+      };
+    }
+  }catch(e){}
+
+  function trigger(source){
+    var now = Date.now();
+    if(overlayOpen || !siteEntered()) return;
+    if(now - lastTriggerAt < 30000) return; /* 冷却 30 秒防连刷 */
+    lastTriggerAt = now;
+    var first = !unlocked;
+    unlocked = true;
+    try{ sessionStorage.setItem("wuxi_shake_unlocked", "1"); }catch(e){}
+    if(first && !loggedOnce){
+      loggedOnce = true;
+      try{ if(window.__wxLogActivity) window.__wxLogActivity("摇一摇触发：雾散后露出隐藏档案 WX-0000"); }catch(e){}
+    }
+    try{ if(navigator.vibrate) navigator.vibrate([30, 60, 30]); }catch(e){}
+    showFogReveal();
+  }
+
+  function showFogReveal(){
+    overlayOpen = true;
+    var ov = document.createElement("div");
+    ov.id = "shakeFogOverlay";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(6,10,8,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
+    var canvas = document.createElement("canvas");
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;";
+    ov.appendChild(canvas);
+    var card = document.createElement("div");
+    card.style.cssText = "position:relative;max-width:420px;width:100%;background:#f4f1e6;color:#1c2420;border:1px solid #8a9484;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:22px 20px 18px;opacity:0;transform:translateY(14px) scale(.98);transition:opacity 1.1s ease,transform 1.1s ease;font-family:SimSun,serif;box-sizing:border-box;";
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+      '<div><div style="font-size:12px;letter-spacing:3px;color:#5a6b5f;">隐藏档案 · ' + HIDDEN.id + '</div>' +
+      '<div style="font-size:26px;font-weight:bold;margin-top:6px;">' + HIDDEN.name + '</div></div>' +
+      '<button type="button" id="shakeCardClose" aria-label="关闭" style="border:1px solid #8a9484;background:transparent;color:#33403a;width:34px;height:34px;font-size:18px;cursor:pointer;flex:none;">×</button></div>' +
+      '<div style="margin-top:14px;font-size:14px;line-height:1.9;">' +
+      '状态：<span id="shakeCardStatus" style="color:#8a2f23;font-weight:bold;">正在回来</span><br>' +
+      '失踪地点：' + HIDDEN.place + '<br>' + HIDDEN.desc + '</div>' +
+      '<div style="margin-top:12px;font-size:13px;color:#5a6b5f;">' + HIDDEN.clue + '</div>' +
+      '<div style="margin-top:16px;font-size:12px;color:#8a9484;">雾散了。他不在桥下了。</div>';
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+
+    var statusEl = card.querySelector("#shakeCardStatus");
+    var showReturning = true;
+    var flicker = setInterval(function(){
+      showReturning = !showReturning;
+      if(statusEl) statusEl.textContent = showReturning ? "正在回来" : "已回来";
+    }, 1150);
+
+    function close(){
+      clearInterval(flicker);
+      ov.style.transition = "opacity .45s ease";
+      ov.style.opacity = "0";
+      setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); overlayOpen = false; }, 470);
+    }
+    card.querySelector("#shakeCardClose").addEventListener("click", function(e){ e.stopPropagation(); close(); });
+    ov.addEventListener("click", function(e){ if(e.target === ov) close(); });
+
+    /* Canvas 雾效:雾团涌入弥漫 -> 散开露卡片 */
+    var ctx = canvas.getContext("2d");
+    var W = canvas.width = Math.floor(window.innerWidth / 2);
+    var H = canvas.height = Math.floor(window.innerHeight / 2);
+    var blobs = [];
+    for(var i = 0; i < 42; i++){
+      blobs.push({
+        x: Math.random() * W, y: H * (0.35 + Math.random() * 0.75),
+        r: 40 + Math.random() * 130, vx: (Math.random() - 0.5) * 0.55,
+        vy: -(0.12 + Math.random() * 0.4), a: 0.05 + Math.random() * 0.13
+      });
+    }
+    var t0 = performance.now(), revealed = false;
+    function frame(t){
+      var el = (t - t0) / 1000;
+      var fog; /* 0-0.9 涌入, 0.9-1.6 弥漫, 1.6-2.8 散开 */
+      if(el < 0.9) fog = el / 0.9;
+      else if(el < 1.6) fog = 1;
+      else if(el < 2.8) fog = 1 - (el - 1.6) / 1.2;
+      else fog = 0;
+      if(el >= 1.7 && !revealed){
+        revealed = true;
+        card.style.opacity = "1";
+        card.style.transform = "translateY(0) scale(1)";
+      }
+      ctx.clearRect(0, 0, W, H);
+      if(fog > 0){
+        for(var j = 0; j < blobs.length; j++){
+          var b = blobs[j];
+          b.x += b.vx + (el > 1.6 ? (b.x < W / 2 ? -0.9 : 0.9) : 0);
+          b.y += b.vy;
+          if(b.y < -b.r) b.y = H + b.r;
+          var g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+          var alpha = b.a * fog * 2.1;
+          g.addColorStop(0, "rgba(214,224,216," + Math.min(alpha, 0.5).toFixed(3) + ")");
+          g.addColorStop(1, "rgba(214,224,216,0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if(el < 3.1 && ov.parentNode) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, W, H);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* 摇晃检测:峰值偏差>14 记一下(间隔>250ms),1.2 秒内 3 下触发;
+     单次偏差>26 强摇直接触发。阈值防走路/拿起手机误触。 */
+  var peaks = [], lastPeakAt = 0;
+  function onMotion(e){
+    var a = e.accelerationIncludingGravity || e.acceleration;
+    if(!a || a.x == null) return;
+    var mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    var dev = Math.abs(mag - 9.8);
+    var now = Date.now();
+    if(dev > 26){ peaks = []; trigger("shake-strong"); return; }
+    if(dev > 14 && now - lastPeakAt > 250){
+      lastPeakAt = now;
+      peaks.push(now);
+      peaks = peaks.filter(function(t){ return now - t < 1200; });
+      if(peaks.length >= 3){ peaks = []; trigger("shake"); }
+    }
+  }
+  var motionBound = false;
+  function bindMotion(){
+    if(motionBound) return;
+    motionBound = true;
+    window.addEventListener("devicemotion", onMotion, { passive: true });
+  }
+  try{
+    if(typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"){
+      /* iOS:不弹框打扰,用户点过页面按钮后才尝试申请一次 */
+      var asked = false;
+      document.addEventListener("click", function(){
+        if(asked || motionBound) return;
+        asked = true;
+        DeviceMotionEvent.requestPermission().then(function(r){
+          if(r === "granted") bindMotion();
+        }).catch(function(){});
+      }, { passive: true });
+    }else if(typeof DeviceMotionEvent !== "undefined"){
+      bindMotion(); /* 安卓/软件端免授权 */
+    }
+  }catch(e){}
+
+  /* 桌面替代入口:连点标题 3 下 / 按空格(输入框内不触发) */
+  try{
+    var titleClicks = [];
+    var title = document.getElementById("siteTitle");
+    if(title) title.addEventListener("click", function(){
+      var now = Date.now();
+      titleClicks.push(now);
+      titleClicks = titleClicks.filter(function(t){ return now - t < 900; });
+      if(titleClicks.length >= 3){ titleClicks = []; trigger("title"); }
+    });
+    document.addEventListener("keydown", function(e){
+      if(e.code !== "Space" && e.key !== " ") return;
+      var tag = (e.target && e.target.tagName) || "";
+      if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) return;
+      e.preventDefault();
+      trigger("space");
+    });
+  }catch(e){}
+
+
+  /* 安卓软件端兜底:WebView 里 devicemotion 多数可用,但个别机型/版本不给事件。
+     APK 1.4+ 桥有 gyroSummary()(原生传感器摘要),每 500ms 轮询判定摇晃,
+     不用改 APK、免更新。窗口读后重置,且与访客记录的陀螺仪轮询共用窗口,
+     故把累计值缓存到 window.__wxShakeGyroCache 供记录侧参考,不双份丢数。 */
+  try{
+    if(window.WuxiApp && typeof window.WuxiApp.gyroSummary === "function"){
+      var bridgeShakeTotal = 0;
+      setInterval(function(){
+        try{
+          if(overlayOpen || !siteEntered()) return;
+          var raw = window.WuxiApp.gyroSummary();
+          var obj = (typeof raw === "string") ? JSON.parse(raw) : raw;
+          if(!obj) return;
+          bridgeShakeTotal += (obj.shakeEvents || 0);
+          window.__wxShakeGyroCache = {
+            shakeEventsTotal: bridgeShakeTotal,
+            violentShake: !!obj.violentShake,
+            motionState: obj.motionState || "",
+            at: Date.now()
+          };
+          if(obj.violentShake || (obj.shakeEvents || 0) >= 2 || obj.motionState === "shaking"){
+            trigger("apk-bridge");
+          }
+        }catch(e){}
+      }, 500);
+    }
+  }catch(e){}
+
+  window.__wxShakeTrigger = trigger; /* 自测/调试入口 */
 })();
 </script>
 </body>
