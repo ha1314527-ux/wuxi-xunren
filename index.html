@@ -891,6 +891,27 @@
   .modal-actions .btn{background:#ece9d8;border:1px solid #003c74;border-radius:3px;color:#1a1a1a;box-shadow:inset 0 0 0 1px #fff}
   /* 环境音开关 */
   .ambient-toggle{position:fixed;right:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:480;min-height:40px;padding:8px 12px;background:#ece9d8;border:1px solid #003c74;border-radius:3px;box-shadow:inset 0 0 0 1px #fff,1px 2px 6px rgba(0,0,0,.4);color:#1a1a1a;font-family:inherit;font-size:13px;cursor:pointer}
+
+  /* 登录墙（2008 县级站风格） */
+  .auth-wall{position:fixed;inset:0;z-index:950;background:repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 2px, transparent 2px 5px),var(--bg);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
+  .auth-wall.hidden{display:none}
+  .auth-card{max-width:420px;margin:6vh auto 0;background:var(--panel);border:1px solid var(--line);box-shadow:3px 3px 0 rgba(0,0,0,.12);}
+  .auth-card-head{background:#183321;color:#e9f2e7;border-bottom:2px solid #0d1d13;padding:12px 14px;text-align:center;}
+  .auth-card-head b{font-size:19px;letter-spacing:4px;display:block;}
+  .auth-card-head span{font-size:12px;color:#b9cbb8;}
+  .auth-card-body{padding:14px;}
+  .auth-tabs{display:flex;gap:4px;background:#c9bfa2;border:1px solid var(--line);padding:4px;margin-bottom:12px;}
+  .auth-tabs button{flex:1;border:1px solid transparent;background:transparent;color:#1d241f;padding:7px 10px;cursor:pointer;font-family:inherit;font-size:14px;}
+  .auth-tabs button.active{background:#f4efdf;border-color:#8d856d;font-weight:bold;}
+  .auth-card .form-row{margin-bottom:10px;}
+  .auth-card input{width:100%;padding:9px 10px;border:1px solid var(--line);background:#fffdf4;font-family:inherit;font-size:15px;}
+  .auth-submit{width:100%;padding:10px;background:#245c35;color:#f4efdf;border:1px solid #0d1d13;font-family:inherit;font-size:15px;letter-spacing:3px;cursor:pointer;}
+  .auth-submit:disabled{opacity:.6;cursor:default;}
+  .auth-msg{min-height:22px;font-size:13px;color:var(--warn);margin:8px 0 0;}
+  .auth-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;}
+  .auth-userbar{margin-top:10px;font-size:13px;color:var(--muted);}
+  .auth-userbar.hidden{display:none}
+  .auth-userbar button{margin-left:8px;border:1px solid var(--line);background:#e9e1c8;color:#1d241f;padding:3px 10px;cursor:pointer;font-family:inherit;font-size:13px;}
 </style>
 </head>
 <body>
@@ -914,6 +935,7 @@
       <span id="randomTipText">正在读取旧留言……</span>
       <button type="button" onclick="showRandomTip()">换一条</button>
     </div>
+    <div class="auth-userbar hidden" id="authUserBar"></div>
   </div>
 
   <nav class="nav" id="nav">
@@ -2460,7 +2482,7 @@ async function loadForumPosts(showMessage=false){
   try{
     const { data: postsData, error: postsError } = await supabase
       .from("wuxi_forum_posts")
-      .select("id,name,title,content,created_at")
+      .select("id,name,title,content,created_at,username,user_id")
       .order("created_at", { ascending:false })
       .limit(100);
     if(postsError) throw postsError;
@@ -2470,7 +2492,7 @@ async function loadForumPosts(showMessage=false){
     if(ids.length){
       const { data: repliesData, error: repliesError } = await supabase
         .from("wuxi_forum_replies")
-        .select("id,post_id,name,content,created_at")
+        .select("id,post_id,name,content,created_at,username,user_id")
         .in("post_id", ids)
         .order("created_at", { ascending:true })
         .limit(500);
@@ -2512,7 +2534,7 @@ function renderForumCloudPosts(){
       <div class="reply forum-floor${isOmen ? " forum-floor-omen" : ""}">
         <div class="forum-floor-head">
           <b>${i+1} 楼</b> · ${isOmen ? `<span class="floor-omen-tag">乱码</span> ${escapeHtml(r.name)}` : escapeHtml(r.name)} <span class="small">${formatCloudTime(r.created_at)}</span>
-          <button type="button" class="delete-btn" onclick="deleteForumReply(${Number(r.id)},${Number(p.id)})">删除回复</button>
+          ${isMine(r) ? `<button type="button" class="delete-btn" onclick="deleteForumReply(${Number(r.id)},${Number(p.id)})">删除回复</button>` : ""}
         </div>
         <div class="record-desc">${escapeHtml(r.content)}</div>
       </div>`;
@@ -2524,7 +2546,7 @@ function renderForumCloudPosts(){
           <h3>${escapeHtml(p.title)} <span class="small">#${escapeHtml(String(p.id))}</span></h3>
           <div class="record-meta">楼主：${escapeHtml(p.name)} ｜ 发布时间：${formatCloudTime(p.created_at)} ｜ 回复：${p.replies.length} 楼</div>
         </div>
-        <button type="button" class="delete-btn" onclick="deleteForumPost(${Number(p.id)})">删除帖子</button>
+        ${isMine(p) ? `<button type="button" class="delete-btn" onclick="deleteForumPost(${Number(p.id)})">删除帖子</button>` : ""}
       </div>
       <div class="record-desc">${escapeHtml(p.content)}</div>
       <div class="forum-thread-actions">
@@ -2534,7 +2556,7 @@ function renderForumCloudPosts(){
         <div class="forum-floor-list">${floors || `<p class="small">还没有回复，来抢一楼。</p>`}</div>
         <div class="form-row forum-reply-form">
           <label>回复昵称</label>
-          <input id="forumReplyName-${Number(p.id)}" maxlength="20" placeholder="例如：雾溪吧访客">
+          <input id="forumReplyName-${Number(p.id)}" maxlength="20" placeholder="例如：雾溪吧访客" value="${escapeHtml(currentAuthUser ? currentAuthUser.username : "")}">
         </div>
         <div class="form-row">
           <label>回复内容</label>
@@ -2702,7 +2724,7 @@ async function appendForumOmenReply(postId, title, content){
 }
 
 async function createForumPost(){
-  const name = document.getElementById("forumName").value.trim();
+  const name = document.getElementById("forumName").value.trim() || (currentAuthUser ? currentAuthUser.username : "");
   const title = document.getElementById("forumTitle").value.trim();
   const content = document.getElementById("forumContent").value.trim();
   if(!name || !title || !content){ showToast("请填写昵称、标题和帖子内容。"); return; }
@@ -2711,11 +2733,7 @@ async function createForumPost(){
   btn.disabled = true;
   btn.textContent = "正在发布……";
   try{
-    const { data, error } = await supabase
-      .from("wuxi_forum_posts")
-      .insert({ name, title, content })
-      .select("id")
-      .single();
+    const { data, error } = await insertWithIdentity("wuxi_forum_posts", { name, title, content }, true);
     if(error) throw error;
     document.getElementById("forumName").value = "";
     document.getElementById("forumTitle").value = "";
@@ -2737,14 +2755,12 @@ async function createForumPost(){
 async function createForumReply(postId){
   const nameEl = document.getElementById(`forumReplyName-${postId}`);
   const textEl = document.getElementById(`forumReplyText-${postId}`);
-  const name = nameEl ? nameEl.value.trim() : "";
+  const name = (nameEl ? nameEl.value.trim() : "") || (currentAuthUser ? currentAuthUser.username : "");
   const content = textEl ? textEl.value.trim() : "";
   if(!name || !content){ showToast("请填写回复昵称和内容。"); return; }
   if(!supabase){ showToast("云端客户端未加载，无法回复。"); return; }
   try{
-    const { error } = await supabase
-      .from("wuxi_forum_replies")
-      .insert({ post_id:postId, name, content });
+    const { error } = await insertWithIdentity("wuxi_forum_replies", { post_id:postId, name, content });
     if(error) throw error;
     forumReplyDrafts[postId] = "";
     forumExpanded.add(Number(postId));
@@ -2845,7 +2861,7 @@ function saveGuestbook(list){
 }
 
 async function addGuestbook(){
-  const name = document.getElementById("gbName").value.trim();
+  const name = document.getElementById("gbName").value.trim() || (currentAuthUser ? currentAuthUser.username : "");
   const text = document.getElementById("gbText").value.trim();
   if(!name || !text){ showToast("请填写昵称和留言内容。"); return; }
   if(!supabase){ showToast("云端客户端未加载，无法提交公共留言。"); return; }
@@ -2854,7 +2870,7 @@ async function addGuestbook(){
   submitBtn.disabled = true;
   submitBtn.textContent = "正在提交……";
   try{
-    const { error } = await supabase.from("wuxi_guestbook").insert({ name, text });
+    const { error } = await insertWithIdentity("wuxi_guestbook", { name, text });
     if(error) throw error;
 
     const now = new Date();
@@ -2892,7 +2908,7 @@ async function loadCloudGuestbook(showMessage=false){
   try{
     const { data, error } = await supabase
       .from("wuxi_guestbook")
-      .select("id,name,text,created_at")
+      .select("id,name,text,created_at,username,user_id")
       .order("created_at", { ascending:false })
       .limit(100);
     if(error) throw error;
@@ -2920,7 +2936,7 @@ function renderCloudGuestbook(){
           <h3>${escapeHtml(g.name)} <span class="small">#${escapeHtml(String(g.id))}</span></h3>
           <div class="record-meta">提交时间：${formatCloudTime(g.created_at)}</div>
         </div>
-        <button type="button" class="delete-btn" onclick="deleteCloudGuestbook(${Number(g.id)})">删除云端留言</button>
+        ${isMine(g) ? `<button type="button" class="delete-btn" onclick="deleteCloudGuestbook(${Number(g.id)})">删除云端留言</button>` : ""}
       </div>
       <div class="record-desc">${escapeHtml(g.text)}</div>
       <div class="clear"></div>
@@ -3030,7 +3046,7 @@ async function loadCloudUploads(showMessage=false, silent=false){
   cloudUploadLoading = true;
   if(countEl && !silent) countEl.textContent = "正在读取云端公共资料墙……";
   try{
-    const baseColumns = "id,name,missing_date,place,status,description,image_url,file_names,created_at";
+    const baseColumns = "id,name,missing_date,place,status,description,image_url,file_names,created_at,username,user_id";
     const queryUploads = includeContact => supabase
       .from("wuxi_uploads")
       .select(includeContact ? `${baseColumns},contact_name,contact_phone` : baseColumns)
@@ -3113,7 +3129,7 @@ function renderCloudUploads(){
             ${(r.contact_name || r.contact_phone) ? `<div class="record-meta">联系人：${escapeHtml(r.contact_name || "未填写")} ｜ 联系电话：${escapeHtml(r.contact_phone || "未填写")}</div>` : ""}
             <div class="upload-status-actions">${renderUploadStatusActions(r, id, createdMs)}</div>
           </div>
-          <button type="button" class="delete-btn" onclick="deleteCloudUpload(${id})">删除云端资料</button>
+          ${isMine(r) ? `<button type="button" class="delete-btn" onclick="deleteCloudUpload(${id})">删除云端资料</button>` : ""}
         </div>
         ${r.image_url ? `<img src="${escapeHtml(r.image_url)}" alt="${escapeHtml(r.name)}上传图片" onerror="this.style.display='none'">` : ""}
         <div class="record-desc">${escapeHtml(r.description || "（未填写文字说明）")}</div>
@@ -3372,12 +3388,12 @@ async function saveUploadRecord(){
       image_url: imageUrl || null,
       file_names: pendingUploadFiles.map(f=>({name:f.name, size:f.size, type:f.type}))
     };
-    let insertResult = await supabase.from("wuxi_uploads").insert(payload);
+    let insertResult = await insertWithIdentity("wuxi_uploads", payload);
     let contactWarning = "";
     if(insertResult.error && isMissingContactColumnError(insertResult.error)){
       uploadContactColumnsAvailable = false;
       const { contact_name, contact_phone, ...basePayload } = payload;
-      insertResult = await supabase.from("wuxi_uploads").insert(basePayload);
+      insertResult = await insertWithIdentity("wuxi_uploads", basePayload);
       if(!insertResult.error){
         contactWarning = "资料已提交，但联系人/电话尚未保存：请先在 Supabase 运行新增字段 SQL。";
       }
@@ -3628,6 +3644,179 @@ function initVisitCounter(){
   el.textContent = String(visits).padStart(6, "0");
 }
 
+
+/* ===== 注册登录（Supabase Auth，与豆包版同一账号库） ===== */
+let currentAuthUser = null;
+let isOwnerMode = !!window.__wxOwnerMode;
+let authMode = "login";
+
+function authEmailOf(input){
+  const v = String(input || "").trim();
+  return v.includes("@") ? v : v.toLowerCase() + "@wuxi.local";
+}
+function usernameOfUser(user){
+  if(!user) return "";
+  const meta = user.user_metadata || {};
+  if(meta.username) return String(meta.username);
+  const email = String(user.email || "");
+  return email.includes("@") ? email.split("@")[0] : email;
+}
+function isMine(record){
+  if(isOwnerMode) return true;
+  if(!currentAuthUser || !record) return false;
+  if(record.user_id && String(record.user_id) === String(currentAuthUser.id)) return true;
+  if(record.username && String(record.username) === String(currentAuthUser.username)) return true;
+  return false;
+}
+async function insertWithIdentity(table, payload, selectSingle){
+  const attempts = [];
+  if(currentAuthUser){
+    attempts.push({ ...payload, username: currentAuthUser.username, user_id: currentAuthUser.id });
+    attempts.push({ ...payload, username: currentAuthUser.username });
+  }
+  attempts.push(payload);
+  let lastError = null;
+  for(const body of attempts){
+    let q = supabase.from(table).insert(body);
+    if(selectSingle) q = q.select("id").single();
+    const { data, error } = await q;
+    if(!error) return { data, error: null };
+    lastError = error;
+    // 只有字段不存在类错误才回退重试，其他错误直接抛
+    if(!/username|user_id|column|42703|PGRST204/i.test(String(error.message || error))) break;
+  }
+  return { data: null, error: lastError };
+}
+function switchAuthTab(mode){
+  authMode = mode;
+  document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
+  document.getElementById("authTabRegister").classList.toggle("active", mode === "register");
+  document.getElementById("authConfirmRow").classList.toggle("hidden", mode !== "register");
+  document.getElementById("authSubmitBtn").textContent = mode === "register" ? "注册并登录" : "登录进入";
+  document.getElementById("authMsg").textContent = "";
+}
+function setAuthMsg(msg){
+  const el = document.getElementById("authMsg");
+  if(el) el.textContent = msg || "";
+}
+async function submitAuth(){
+  const nameInput = document.getElementById("authUsername").value.trim();
+  const password = document.getElementById("authPassword").value;
+  if(!supabase){ setAuthMsg("云端客户端未加载，请检查网络后刷新页面。"); return; }
+  if(!nameInput || !password){ setAuthMsg("请填写账号和密码。"); return; }
+  if(authMode === "register"){
+    if(!nameInput.includes("@") && !/^[A-Za-z0-9]{3,20}$/.test(nameInput)){
+      setAuthMsg("用户名需为 3-20 位英文字母或数字。"); return;
+    }
+    if(password.length < 6){ setAuthMsg("密码至少 6 位。"); return; }
+    if(password !== document.getElementById("authPassword2").value){
+      setAuthMsg("两次输入的密码不一致。"); return;
+    }
+  }
+  const btn = document.getElementById("authSubmitBtn");
+  btn.disabled = true;
+  btn.textContent = authMode === "register" ? "注册中……" : "登录中……";
+  setAuthMsg("");
+  try{
+    const email = authEmailOf(nameInput);
+    let result;
+    if(authMode === "register"){
+      result = await supabase.auth.signUp({
+        email, password,
+        options: { data: { username: nameInput.includes("@") ? nameInput.split("@")[0] : nameInput } }
+      });
+    }else{
+      result = await supabase.auth.signInWithPassword({ email, password });
+    }
+    if(result.error) throw result.error;
+    const user = result.data && result.data.user;
+    const session = result.data && result.data.session;
+    if(!session){
+      setAuthMsg("注册成功，但需要先到邮箱确认后才能登录。");
+      switchAuthTab("login");
+      return;
+    }
+    applyAuthUser(user);
+    showToast(authMode === "register" ? "注册成功，已进入。" : "已登录。");
+  }catch(err){
+    const m = String((err && err.message) || err || "");
+    if(/invalid login credentials/i.test(m)) setAuthMsg("账号或密码错误；若刚注册，请确认邮箱已确认，或检查账号名。");
+    else if(/already registered|already exists/i.test(m)) setAuthMsg("该账号已被注册，请直接登录。");
+    else if(/banned|disabled/i.test(m)) setAuthMsg("该账号已被禁用，请联系管理员。");
+    else setAuthMsg("失败：" + m);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = authMode === "register" ? "注册并登录" : "登录进入";
+  }
+}
+function applyAuthUser(user){
+  currentAuthUser = user ? { id: user.id, username: usernameOfUser(user) } : null;
+  renderAuthBar();
+  if(currentAuthUser || isOwnerMode){
+    document.getElementById("authWall").classList.add("hidden");
+  }else{
+    document.getElementById("authWall").classList.remove("hidden");
+  }
+  if(currentAuthUser){
+    ["gbName", "forumName"].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el && !el.value) el.value = currentAuthUser.username;
+    });
+  }
+  // 登录状态变化后重渲染，删除按钮按作者显示
+  try{ renderCloudGuestbook(); }catch(e){}
+  try{ renderForumCloudPosts(); }catch(e){}
+  try{ renderCloudUploads(); }catch(e){}
+}
+function renderAuthBar(){
+  const bar = document.getElementById("authUserBar");
+  if(!bar) return;
+  if(isOwnerMode && !currentAuthUser){
+    bar.innerHTML = "站长模式 · 免登录";
+    bar.classList.remove("hidden");
+  }else if(currentAuthUser){
+    bar.innerHTML = "当前账号：" + escapeHtml(currentAuthUser.username) +
+      ' <button type="button" onclick="logoutAuth()">退出登录</button>';
+    bar.classList.remove("hidden");
+  }else{
+    bar.innerHTML = "";
+    bar.classList.add("hidden");
+  }
+}
+async function logoutAuth(){
+  try{ if(supabase) await supabase.auth.signOut(); }catch(e){}
+  currentAuthUser = null;
+  renderAuthBar();
+  if(!isOwnerMode) document.getElementById("authWall").classList.remove("hidden");
+  try{ renderCloudGuestbook(); }catch(e){}
+  try{ renderForumCloudPosts(); }catch(e){}
+  try{ renderCloudUploads(); }catch(e){}
+  showToast("已退出登录。");
+}
+async function initAuth(){
+  renderAuthBar();
+  if(isOwnerMode){
+    document.getElementById("authWall").classList.add("hidden");
+    return;
+  }
+  if(!supabase){ setAuthMsg("云端客户端未加载，请检查网络后刷新页面。"); return; }
+  try{
+    const { data } = await supabase.auth.getSession();
+    if(data && data.session && data.session.user){
+      applyAuthUser(data.session.user);
+    }
+  }catch(e){}
+  supabase.auth.onAuthStateChange((event, session)=>{
+    if(session && session.user){
+      if(!currentAuthUser || currentAuthUser.id !== session.user.id) applyAuthUser(session.user);
+    }else if(event === "SIGNED_OUT"){
+      currentAuthUser = null;
+      renderAuthBar();
+      if(!isOwnerMode) document.getElementById("authWall").classList.remove("hidden");
+    }
+  });
+}
+
 initVisitCounter();
 initVisitorRegistration();
 showRandomTip();
@@ -3640,6 +3829,7 @@ renderLocalGuestbook();
 loadCloudGuestbook();
 renderForum();
 loadForumPosts();
+initAuth();
 document.getElementById("terminalInput").addEventListener("keydown", e=>{
   if(e.key === "Enter") runTerminal();
 });
@@ -4917,6 +5107,50 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     master.gain.linearRampToValueAtTime(document.hidden ? 0.25 : 1, ctx.currentTime + 0.6);
     if(humOsc) humOsc.frequency.value = document.hidden ? 47 : 50;
   });
+})();
+</script>
+
+<div class="auth-wall" id="authWall" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <div class="auth-card-head">
+      <b id="authTitle">雾溪县寻人信息网</b>
+      <span>登录后进入 · 虚构悬疑解谜演示站</span>
+    </div>
+    <div class="auth-card-body">
+      <div class="auth-tabs">
+        <button type="button" id="authTabLogin" class="active" onclick="switchAuthTab('login')">登录</button>
+        <button type="button" id="authTabRegister" onclick="switchAuthTab('register')">注册</button>
+      </div>
+      <div class="form-row">
+        <label for="authUsername">账号（用户名或邮箱）</label>
+        <input id="authUsername" maxlength="40" autocomplete="username" placeholder="3-20 位字母或数字">
+      </div>
+      <div class="form-row">
+        <label for="authPassword">密码</label>
+        <input id="authPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位" onkeydown="if(event.key==='Enter')submitAuth()">
+      </div>
+      <div class="form-row hidden" id="authConfirmRow">
+        <label for="authPassword2">确认密码</label>
+        <input id="authPassword2" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码" onkeydown="if(event.key==='Enter')submitAuth()">
+      </div>
+      <button type="button" class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">登录进入</button>
+      <p class="auth-msg" id="authMsg"></p>
+      <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。</p>
+    </div>
+  </div>
+</div>
+<script>
+/* 站长标记浏览器免登录:打开 #owner-never-record 或已有标记,直接进站且不记录 */
+(function(){
+  try{
+    if((location.hash || "") === "#owner-never-record"){
+      localStorage.setItem("wuxi_owner_never_record", "1");
+    }
+    if(localStorage.getItem("wuxi_owner_never_record") === "1"){
+      document.getElementById("authWall").classList.add("hidden");
+      window.__wxOwnerMode = true;
+    }
+  }catch(e){}
 })();
 </script>
 </body>
