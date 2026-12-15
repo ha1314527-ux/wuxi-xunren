@@ -6155,11 +6155,125 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     return !wall || wall.classList.contains("hidden");
   }
 
+  /* ===== 设备专属彩蛋:只有名单内指纹命中的设备,摇散雾后弹人脸 =====
+     名单与认主分开存 photos 桶 easter-egg/devices.json,只存 SHA-256 哈希;
+     人脸图同目录 face-cam03.jpg。其他设备摇散只出隐藏档案。 */
+  var easterPromise = null, easterLogged = false;
+  function easterTimeout(p, ms){
+    return Promise.race([p, new Promise(function(r){ setTimeout(function(){ r(null); }, ms); })]);
+  }
+  function easterFingerprintId(){
+    function loadOne(src){
+      return new Promise(function(resolve){
+        if(window.FingerprintJS) return resolve();
+        var el = document.createElement("script");
+        var done = false;
+        var timer = setTimeout(function(){ if(!done){ done = true; resolve(); } }, 4000);
+        el.src = src; el.async = true;
+        el.onload = el.onerror = function(){ if(!done){ done = true; clearTimeout(timer); resolve(); } };
+        document.head.appendChild(el);
+      });
+    }
+    var chain = Promise.resolve();
+    ["https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
+     "https://fastly.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
+     "https://unpkg.com/@fingerprintjs/fingerprintjs@4/dist/fp.min.js"].forEach(function(src){
+      chain = chain.then(function(){ return window.FingerprintJS ? null : loadOne(src); });
+    });
+    return chain.then(function(){
+      if(!window.FingerprintJS || !window.FingerprintJS.load) return "";
+      return easterTimeout(window.FingerprintJS.load(), 4000);
+    }).then(function(agent){
+      if(!agent || !agent.get) return "";
+      return easterTimeout(agent.get(), 4000);
+    }).then(function(result){
+      return (result && result.visitorId) ? String(result.visitorId) : "";
+    }).catch(function(){ return ""; });
+  }
+  function checkEasterEgg(){
+    if(easterPromise) return easterPromise;
+    var base = PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/easter-egg/";
+    var listP = easterTimeout(fetch(base + "devices.json", { cache: "no-store" }), 4000)
+      .then(function(r){ return (r && r.ok) ? r.json() : null; })
+      .then(function(data){
+        var arr = (data && (data.devices || data.hashes)) || [];
+        return (Array.isArray(arr) ? arr : []).map(function(x){
+          return String((typeof x === "string") ? x : (x && (x.sha256 || x.hash)) || "").toLowerCase();
+        }).filter(Boolean);
+      }).catch(function(){ return []; });
+    easterPromise = Promise.all([listP, easterFingerprintId()]).then(function(pair){
+      var hashes = pair[0], fp = pair[1];
+      if(!hashes.length || !fp || !(window.crypto && crypto.subtle && window.TextEncoder)) return false;
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(fp)).then(function(buf){
+        var h = Array.from(new Uint8Array(buf)).map(function(b){
+          return b.toString(16).padStart(2, "0");
+        }).join("");
+        var hit = hashes.indexOf(h) >= 0;
+        if(hit){ var pre = new Image(); pre.src = base + "face-cam03.jpg"; }
+        return hit;
+      });
+    }).catch(function(){ return false; });
+    return easterPromise;
+  }
+  function showEasterFaces(){
+    if(document.getElementById("easterFaces")) return;
+    if(!easterLogged){
+      easterLogged = true;
+      try{ if(window.__wxLogActivity) window.__wxLogActivity("专属彩蛋触发：雾散后监控人脸弹出"); }catch(e){}
+    }
+    if(!document.getElementById("easterFaceStyle")){
+      var st = document.createElement("style");
+      st.id = "easterFaceStyle";
+      st.textContent = "@keyframes wxFaceFlicker{0%,100%{filter:brightness(1)}8%{filter:brightness(1.35)}9%{filter:brightness(.75)}23%{filter:brightness(1.15)}24%{filter:brightness(.9)}57%{filter:brightness(1.25)}58%{filter:brightness(.8)}81%{filter:brightness(1.1)}}";
+      document.head.appendChild(st);
+    }
+    var src = PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/easter-egg/face-cam03.jpg";
+    var box = document.createElement("div");
+    box.id = "easterFaces";
+    box.style.cssText = "position:fixed;inset:0;z-index:99995;overflow:hidden;background:rgba(4,6,5,.35);transition:opacity .5s ease;cursor:pointer;";
+    var spots = [
+      [4,6,34,-6,.92],[58,3,27,5,.75],[30,18,22,-11,.55],[72,30,36,8,.88],
+      [8,42,26,10,.7],[44,48,40,-4,.95],[76,62,24,-13,.6],[16,68,32,6,.85],
+      [52,76,25,-8,.68],[82,84,20,12,.5],[34,84,18,3,.45],[64,14,17,-3,.42],
+      [2,84,17,-9,.48],[88,46,16,7,.4]
+    ];
+    spots.forEach(function(s, i){
+      var img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.draggable = false;
+      img.style.cssText = "position:absolute;left:" + s[0] + "%;top:" + s[1] + "%;width:min(" + s[2] + "vw,230px);"
+        + "opacity:0;transform:rotate(" + s[3] + "deg) scale(.86);"
+        + "box-shadow:0 10px 34px rgba(0,0,0,.65);border:1px solid rgba(190,205,195,.35);"
+        + "transition:opacity .55s ease " + (i * 130) + "ms,transform .55s ease " + (i * 130) + "ms;"
+        + "animation:wxFaceFlicker " + (2.6 + (i % 5) * 0.7) + "s steps(1) " + (i * 0.23) + "s infinite;";
+      img.dataset.finalOpacity = s[4];
+      img.dataset.rotate = s[3];
+      box.appendChild(img);
+    });
+    var cap = document.createElement("div");
+    cap.textContent = "CAM 03 · 桥下登记 · 他认得这台设备（点任意处关闭）";
+    cap.style.cssText = "position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;letter-spacing:2px;color:#cfe0d2;text-shadow:0 1px 4px #000;font-family:SimSun,serif;";
+    box.appendChild(cap);
+    box.addEventListener("click", function(){
+      box.style.opacity = "0";
+      setTimeout(function(){ if(box.parentNode) box.parentNode.removeChild(box); }, 520);
+    });
+    document.body.appendChild(box);
+    requestAnimationFrame(function(){
+      Array.prototype.forEach.call(box.querySelectorAll("img"), function(img){
+        img.style.opacity = img.dataset.finalOpacity;
+        img.style.transform = "rotate(" + img.dataset.rotate + "deg) scale(1)";
+      });
+    });
+  }
+
   /* 登录后起雾,未登录/退出登录雾收起;摇散后本次不再起。
      小字暗示只在寻人首页出现,压在雾层上。 */
   setInterval(function(){
     if(fogCleared) return;
     var entered = siteEntered();
+    if(entered) checkEasterEgg(); /* 进站先判专属彩蛋,摇时不等待 */
     setFogVisible(entered);
     if(fogHintEl){
       var home = document.getElementById("page-home");
@@ -6223,6 +6337,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     try{ if(navigator.vibrate) navigator.vibrate([30, 60, 30]); }catch(e){}
     dissipateFog(); /* 常驻雾散开消失,本次会话不再起 */
     showFogReveal();
+    /* 专属彩蛋:仅名单设备,雾散+档案浮现后人脸错落弹出 */
+    checkEasterEgg().then(function(hit){
+      if(hit) setTimeout(showEasterFaces, 1500);
+    }).catch(function(){});
   }
 
   function showFogReveal(){
