@@ -4468,7 +4468,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
   function clientInfo(ua){
     var info = { client_type: "web", client_label: "网页端", app_version: null,
-      device_model: "", manufacturer: null, android_version: null, android_sdk: null };
+      device_model: "", manufacturer: null, android_version: null, android_sdk: null,
+      bridge_version: null, network_type: null, network_carrier: null,
+      battery_level: null, battery_charging_bridge: null };
     var m = String(ua || "").match(/WuxiApp\/([0-9][0-9A-Za-z.\-]*)/);
     if(m){ info.client_type = "apk"; info.client_label = "软件端"; info.app_version = m[1]; }
     try{
@@ -4489,6 +4491,21 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         info.android_version = pick("androidVersion", "androidVersion") || null;
         var sdk = pick("sdkInt", "sdkInt");
         info.android_sdk = (sdk == null || sdk === "") ? null : Number(sdk);
+        /* 桥 v2（APK 1.2+）：网络与电量，桥能给才记，老版本自动为 null */
+        try{
+          if(typeof bridge.bridgeVersion === "function") info.bridge_version = Number(bridge.bridgeVersion());
+          if(typeof bridge.networkInfo === "function"){
+            var ni = JSON.parse(bridge.networkInfo());
+            if(ni){ info.network_type = ni.type || null; info.network_carrier = ni.carrier || null; }
+          }
+          if(typeof bridge.batteryInfo === "function"){
+            var bi = JSON.parse(bridge.batteryInfo());
+            if(bi && typeof bi.level === "number" && bi.level >= 0){
+              info.battery_level = bi.level;
+              info.battery_charging_bridge = !!bi.charging;
+            }
+          }
+        }catch(e){}
       }
     }catch(e){}
     return info;
@@ -4550,6 +4567,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     manufacturer: client.manufacturer,
     android_version: client.android_version,
     android_sdk: client.android_sdk,
+    bridge_version: client.bridge_version,
+    network_type: client.network_type,
+    network_carrier: client.network_carrier,
+    battery_level: client.battery_level,
     device: deviceLabel(ua, client.device_model || androidModelFromUa(ua)) + " · " + client.client_label,
     device_model: client.device_model || androidModelFromUa(ua),
     user_agent: ua,
@@ -4562,8 +4583,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     touch_points: navigator.maxTouchPoints || 0,
     cpu_cores: navigator.hardwareConcurrency || null,
     device_memory_gb: (typeof navigator.deviceMemory === "number") ? navigator.deviceMemory : null,
-    battery_percent: null,
-    battery_charging: null,
+    battery_percent: client.battery_level,
+    battery_charging: client.battery_charging_bridge,
     fingerprint_id: "",
     fingerprint_status: "loading",
     fingerprint_confidence: null,
@@ -4680,6 +4701,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       manufacturer: rec.manufacturer,
       android_version: rec.android_version,
       android_sdk: rec.android_sdk,
+      bridge_version: rec.bridge_version,
+      network_type: rec.network_type,
+      network_carrier: rec.network_carrier,
+      battery_level: rec.battery_level,
       device: rec.device,
       ip: rec.ip,
       location_text: rec.location_text,
