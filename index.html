@@ -874,6 +874,23 @@
     .cam-capture{width:100%;min-height:58px;font-size:16.5px}
     .cam-actions-note{text-align:center;font-size:12.5px}
   }
+
+  /* ===== XP 窗口皮(借 98.css/XP.css 的样式思路,内联实现) ===== */
+  .xp-window{border:1px solid #0831d9;border-radius:8px 8px 4px 4px;overflow:hidden;background:#ece9d8;box-shadow:2px 3px 10px rgba(0,0,0,.45)}
+  .xp-titlebar{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;color:#fff;font-size:13px;font-weight:bold;letter-spacing:.5px;background:linear-gradient(180deg,#0058e6 0%,#3a93ff 4%,#288eff 6%,#127dff 10%,#036ffc 14%,#0262ee 20%,#0057e5 24%,#0054e3 56%,#0136d4 66%,#003dd7 76%,#002fc0 86%,#0030c0 92%,#001ea0 100%);text-shadow:1px 1px 1px rgba(0,0,0,.6)}
+  .xp-titlebar .xp-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .xp-btn{flex:none;width:21px;height:21px;line-height:19px;text-align:center;font-size:12px;font-weight:bold;color:#fff;border:1px solid rgba(255,255,255,.75);border-radius:3px;background:linear-gradient(180deg,#3c81f0,#245edb);cursor:default;user-select:none}
+  .xp-btn.xp-close{background:linear-gradient(180deg,#f0a08c,#d7502f 45%,#c63c1e)}
+  .xp-body{padding:3px}
+  .xp-window .clue{border:1px solid #7f7f7f;margin:0}
+  /* 系统提示/确认弹窗换 XP 对话框皮 */
+  .return-box,.modal-box{background:linear-gradient(180deg,#0058e6 0,#127dff 14px,#036ffc 26px,#ece9d8 27px);border:1px solid #0831d9;border-radius:8px 8px 4px 4px;color:#1a1a1a;box-shadow:2px 3px 12px rgba(0,0,0,.5)}
+  .return-box h3,.modal-box h3{color:#fff;text-shadow:1px 1px 1px rgba(0,0,0,.6);margin-top:-14px;margin-bottom:22px;font-size:14px}
+  .return-box p,.modal-box p{color:#1a1a1a}
+  .return-sign{color:#5a5a4a}
+  .modal-actions .btn{background:#ece9d8;border:1px solid #003c74;border-radius:3px;color:#1a1a1a;box-shadow:inset 0 0 0 1px #fff}
+  /* 环境音开关 */
+  .ambient-toggle{position:fixed;right:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:480;min-height:40px;padding:8px 12px;background:#ece9d8;border:1px solid #003c74;border-radius:3px;box-shadow:inset 0 0 0 1px #fff,1px 2px 6px rgba(0,0,0,.4);color:#1a1a1a;font-family:inherit;font-size:13px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1122,9 +1139,14 @@
     <h2>隐藏线索终端</h2>
     <div class="notice">这里是虚构解谜终端。输入正确关键词后，会显示一段模拟档案线索；不存在真实服务器、IP 或账号。</div>
 
+    <div class="xp-window">
+      <div class="xp-titlebar"><span class="xp-title">C:\雾溪档案\终端.exe</span><span class="xp-btn">_</span><span class="xp-btn">□</span><span class="xp-btn xp-close">×</span></div>
+      <div class="xp-body">
     <div class="clue" id="terminalOutput">雾溪寻人档案终端 v0.8
 输入 HELP 查看可用命令。
 &gt; </div>
+      </div>
+    </div>
 
     <div class="searchbar" style="margin-top:12px">
       <input id="terminalInput" type="text" placeholder="输入命令，例如：HELP / 陈志强 / 3:14">
@@ -4791,6 +4813,105 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   fetchGpu();
   fetchFingerprint();
   fetchWebRtc();
+})();
+</script>
+
+<script>
+/* 环境音:不用音频文件,Web Audio 现场合成——电流低鸣 + 底噪嘶声 + 偶尔远处电话忙音。
+   浏览器要求先交互才能出声:第一次点击/触摸后启动;右下角开关可静音并记住选择。
+   切到后台声音变闷变小,切回来恢复。音量压得很低,只做氛围。 */
+(function(){
+  var KEY = "wuxi_ambient_off";
+  var off = false;
+  try{ off = localStorage.getItem(KEY) === "1"; }catch(e){}
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "ambient-toggle";
+  btn.setAttribute("aria-label", "环境音开关");
+  document.body.appendChild(btn);
+  var ctx = null, master = null, humOsc = null, started = false;
+  function label(){ btn.textContent = off ? "🔇 环境音" : "🔊 环境音"; }
+  label();
+  function start(){
+    if(started || off) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    try{
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+      master.gain.linearRampToValueAtTime(1, ctx.currentTime + 2.5);
+      // 电流低鸣 50Hz + 谐波
+      humOsc = ctx.createOscillator();
+      humOsc.type = "sine"; humOsc.frequency.value = 50;
+      var humGain = ctx.createGain(); humGain.gain.value = 0.012;
+      humOsc.connect(humGain); humGain.connect(master); humOsc.start();
+      var hum2 = ctx.createOscillator();
+      hum2.type = "sine"; hum2.frequency.value = 100;
+      var hum2Gain = ctx.createGain(); hum2Gain.gain.value = 0.005;
+      hum2.connect(hum2Gain); hum2Gain.connect(master); hum2.start();
+      // 底噪嘶声:白噪声过低通
+      var len = ctx.sampleRate * 2;
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      for(var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      var noise = ctx.createBufferSource();
+      noise.buffer = buf; noise.loop = true;
+      var lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 900;
+      var noiseGain = ctx.createGain(); noiseGain.gain.value = 0.0035;
+      noise.connect(lp); lp.connect(noiseGain); noiseGain.connect(master);
+      noise.start();
+      started = true;
+      scheduleBusyTone();
+    }catch(e){}
+  }
+  function busyTone(){
+    if(!ctx || off || document.hidden) return;
+    // 远处电话忙音:425Hz 两短声,很轻
+    [0, 0.45].forEach(function(delay){
+      var o = ctx.createOscillator();
+      o.type = "sine"; o.frequency.value = 425;
+      var g = ctx.createGain();
+      var t = ctx.currentTime + delay;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.006, t + 0.03);
+      g.gain.setValueAtTime(0.006, t + 0.3);
+      g.gain.linearRampToValueAtTime(0, t + 0.35);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + 0.4);
+    });
+  }
+  function scheduleBusyTone(){
+    setTimeout(function(){
+      busyTone();
+      scheduleBusyTone();
+    }, 40000 + Math.random() * 50000);
+  }
+  function applyOff(){
+    label();
+    if(master && ctx){
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.linearRampToValueAtTime(off ? 0 : 1, ctx.currentTime + 0.4);
+    }
+    if(!off) start();
+  }
+  btn.addEventListener("click", function(e){
+    e.stopPropagation();
+    off = !off;
+    try{ localStorage.setItem(KEY, off ? "1" : "0"); }catch(err){}
+    applyOff();
+  });
+  ["pointerdown", "touchstart", "keydown"].forEach(function(ev){
+    document.addEventListener(ev, start, { passive: true });
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(!master || !ctx || off) return;
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.linearRampToValueAtTime(document.hidden ? 0.25 : 1, ctx.currentTime + 0.6);
+    if(humOsc) humOsc.frequency.value = document.hidden ? 47 : 50;
+  });
 })();
 </script>
 </body>
