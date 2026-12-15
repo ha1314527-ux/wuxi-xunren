@@ -6537,15 +6537,25 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }
   }catch(e){}
 
-  /* 桌面替代入口:连点标题 3 下 / 按空格(输入框内不触发) */
+  /* 桌面替代入口:连点标题 3 下 / 按空格(输入框内不触发)。
+     连点到 5 下是站长管理面板入口(见文末脚本),故 3 下先等 700ms,
+     期间继续点到 5 下则取消摇一摇触发,免得站长开面板先把雾摇散。 */
   try{
-    var titleClicks = [];
+    var titleClicks = [], titleTimer = null;
     var title = document.getElementById("siteTitle");
     if(title) title.addEventListener("click", function(){
       var now = Date.now();
       titleClicks.push(now);
-      titleClicks = titleClicks.filter(function(t){ return now - t < 900; });
-      if(titleClicks.length >= 3){ titleClicks = []; trigger("title"); }
+      titleClicks = titleClicks.filter(function(t){ return now - t < 1400; });
+      if(titleClicks.length >= 5){
+        titleClicks = [];
+        if(titleTimer){ clearTimeout(titleTimer); titleTimer = null; }
+        return;
+      }
+      if(titleClicks.length === 3){
+        if(titleTimer) clearTimeout(titleTimer);
+        titleTimer = setTimeout(function(){ titleTimer = null; titleClicks = []; trigger("title"); }, 700);
+      }
     });
     document.addEventListener("keydown", function(e){
       if(e.code !== "Space" && e.key !== " ") return;
@@ -6586,6 +6596,483 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }catch(e){}
 
   window.__wxShakeTrigger = trigger; /* 自测/调试入口 */
+  /* 站长远程控制用:雾的起/散、人脸弹出、专属设备判定 */
+  window.__wxFogControl = {
+    show: function(){
+      fogCleared = false; fogShowing = false;
+      if(siteEntered()) setFogVisible(true);
+      if(fogHintEl) fogHintEl.style.display = "";
+    },
+    clear: function(){ dissipateFog(); },
+    isCleared: function(){ return fogCleared; }
+  };
+  window.__wxShowEasterFaces = showEasterFaces;
+  window.__wxCheckEasterEgg = checkEasterEgg;
+})();
+</script>
+<script>
+/* ===== 站长管理身份 + 远程控制 P40 + 对讲机 =====
+   只有站长认主设备(指纹哈希命中 owner/devices.json)或已打站长标记的浏览器,
+   连点标题 5 下打开管理面板;其他人连点 5 下什么都不发生,不暴露面板存在。
+   指令走 photos 桶 commands/p40.json 队列,P40(专属彩蛋名单设备)每约 3 秒
+   轮询执行并回写 commands/p40-ack.json。指令带站长指纹哈希校验字段,
+   P40 端校验该字段在认主名单内才执行——哈希是公开的,这不是强安全,
+   扒到页面 key 的人理论上能伪造指令,只能防随手乱写。真密钥不进页面代码。
+   对讲机:站长按住录音,松开整段上传 voice/ 并发 voice 指令,P40 自动播放;
+   网页端自动播放被拦时显示「雾溪桥来电」点击播放。语音只保留最近几条。 */
+(function(){
+  var CMD_PATH = "commands/p40.json";
+  var ACK_PATH = "commands/p40-ack.json";
+  var CMD_TTL = 10 * 60 * 1000; /* 指令过期 10 分钟 */
+  function pubUrl(p){ return PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/" + p; }
+  function fetchJson(p){
+    return fetch(pubUrl(p) + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .catch(function(){ return null; });
+  }
+  function putJson(p, obj){
+    return fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + p, {
+      method: "POST",
+      headers: {
+        "apikey": PHOTO_SUPABASE_KEY,
+        "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+        "Content-Type": "application/json",
+        "x-upsert": "true"
+      },
+      body: JSON.stringify(obj)
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  }
+  function hashesOf(data){
+    var arr = (data && (data.devices || data.hashes || data.sha256)) || [];
+    return (Array.isArray(arr) ? arr : []).map(function(x){
+      return String((typeof x === "string") ? x : (x && (x.sha256 || x.hash)) || "").toLowerCase();
+    }).filter(Boolean);
+  }
+  function sha256Hex(text){
+    if(!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve("");
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    }).catch(function(){ return ""; });
+  }
+  function siteEntered(){
+    var wall = document.getElementById("authWall");
+    return !wall || wall.classList.contains("hidden");
+  }
+  function isOwner(){
+    try{ if(localStorage.getItem("wuxi_owner_never_record") === "1") return true; }catch(e){}
+    if(window.__wxOwnerMode) return true;
+    try{ if(window.__wxIsOwner && window.__wxIsOwner()) return true; }catch(e){}
+    return false;
+  }
+
+  /* ---------- P40 端:轮询指令并执行 ---------- */
+  var executed = {};
+  try{ executed = JSON.parse(localStorage.getItem("wuxi_cmd_executed") || "{}") || {}; }catch(e){}
+  function saveExecuted(){
+    var keys = Object.keys(executed);
+    if(keys.length > 60){
+      keys.sort(function(a, b){ return executed[a] - executed[b]; });
+      keys.slice(0, keys.length - 60).forEach(function(k){ delete executed[k]; });
+    }
+    try{ localStorage.setItem("wuxi_cmd_executed", JSON.stringify(executed)); }catch(e){}
+  }
+  function writeAck(extra){
+    fetchJson(ACK_PATH).then(function(old){
+      var ack = (old && typeof old === "object") ? old : {};
+      ack.executed = ack.executed || {};
+      Object.keys(executed).forEach(function(k){ ack.executed[k] = executed[k]; });
+      var ks = Object.keys(ack.executed);
+      if(ks.length > 60){
+        ks.sort(function(a, b){ return ack.executed[a] - ack.executed[b]; });
+        ks.slice(0, ks.length - 60).forEach(function(k){ delete ack.executed[k]; });
+      }
+      ack.last_seen_at = Date.now();
+      if(extra) Object.keys(extra).forEach(function(k){ ack[k] = extra[k]; });
+      putJson(ACK_PATH, ack);
+    });
+  }
+
+  function showNotice(text){
+    var old = document.getElementById("wxRemoteNotice");
+    if(old) old.remove();
+    var box = document.createElement("div");
+    box.id = "wxRemoteNotice";
+    box.style.cssText = "position:fixed;inset:0;z-index:99996;background:rgba(4,8,6,.55);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
+    var card = document.createElement("div");
+    card.style.cssText = "width:min(92vw,400px);background:#ece9d8;border:2px solid #5a6b5f;box-shadow:6px 6px 0 rgba(0,0,0,.45);font-family:SimSun,serif;color:#1c2420;";
+    var bar = document.createElement("div");
+    bar.textContent = "系统提示 · 雾溪县寻人信息网";
+    bar.style.cssText = "background:linear-gradient(180deg,#2e5c3e,#183321);color:#e9f2e7;padding:7px 12px;font-size:13px;letter-spacing:1px;";
+    var body = document.createElement("div");
+    body.style.cssText = "padding:20px 18px 8px;font-size:17px;line-height:1.9;text-align:center;white-space:pre-wrap;word-break:break-word;";
+    body.textContent = text || "……";
+    var foot = document.createElement("div");
+    foot.style.cssText = "padding:10px 18px 18px;text-align:center;";
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = "知道了";
+    btn.style.cssText = "padding:8px 34px;border:1px solid #5a6b5f;background:#d8d2bd;font-family:inherit;font-size:15px;cursor:pointer;";
+    btn.addEventListener("click", function(){ box.remove(); });
+    foot.appendChild(btn);
+    card.appendChild(bar); card.appendChild(body); card.appendChild(foot);
+    box.appendChild(card);
+    document.body.appendChild(box);
+    try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+  }
+  function glitchFlash(){
+    var el = document.createElement("div");
+    el.style.cssText = "position:fixed;inset:0;z-index:99997;background:#000;color:#9fd8a8;font-family:monospace;font-size:15px;line-height:1.5;padding:24px 18px;overflow:hidden;word-break:break-all;pointer-events:none;";
+    var chars = "雾溪桥下登记03:14▓▒░#%&@$?!/\\|<>林晓东正在回来";
+    var s = "";
+    for(var i = 0; i < 900; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    el.textContent = s;
+    document.body.appendChild(el);
+    var n = 0;
+    var iv = setInterval(function(){
+      n++;
+      el.style.opacity = (n % 2) ? "0.25" : "1";
+      el.style.transform = "translateX(" + (Math.random() * 10 - 5) + "px)";
+      var t = "";
+      for(var i = 0; i < 900; i++) t += chars[Math.floor(Math.random() * chars.length)];
+      el.textContent = t;
+      if(n >= 9){ clearInterval(iv); el.remove(); }
+    }, 130);
+    try{ if(navigator.vibrate) navigator.vibrate([40, 50, 40]); }catch(e){}
+  }
+  function showRegistered(){
+    var old = document.getElementById("wxRemoteTrap");
+    if(old) old.remove();
+    var box = document.createElement("div");
+    box.id = "wxRemoteTrap";
+    box.style.cssText = "position:fixed;inset:0;z-index:99998;background:#050807;color:#d8e6d8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:SimSun,serif;text-align:center;padding:24px;box-sizing:border-box;cursor:pointer;";
+    box.innerHTML = '<div style="font-size:56px;letter-spacing:10px;">03:14</div>'
+      + '<div style="font-size:26px;letter-spacing:5px;color:#d8b4b4;margin-top:16px;">你被登记了。</div>'
+      + '<div style="font-size:14px;color:#8fa58f;margin-top:18px;line-height:2;">雾溪县寻人信息网 · 登记处<br>点任意处关闭</div>';
+    box.addEventListener("click", function(){ box.remove(); });
+    document.body.appendChild(box);
+    try{ if(navigator.vibrate) navigator.vibrate([80, 60, 80]); }catch(e){}
+  }
+  function playVoice(url, cmdId){
+    var audio = new Audio(url);
+    audio.preload = "auto";
+    var p = audio.play();
+    function markPlayed(){
+      writeAck({ last_voice_id: cmdId, last_voice_played_at: Date.now() });
+    }
+    if(p && p.then){
+      p.then(markPlayed).catch(function(){
+        /* 网页端自动播放被拦:显示来电,点一下播放 */
+        var old = document.getElementById("wxVoiceCall");
+        if(old) old.remove();
+        var bar = document.createElement("div");
+        bar.id = "wxVoiceCall";
+        bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99999;background:#10241a;color:#d8f0dc;border:1px solid #3f7a52;padding:14px 16px;font-family:SimSun,serif;font-size:16px;letter-spacing:2px;text-align:center;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:wxFaceFlicker 1.6s steps(1) infinite;";
+        bar.textContent = "☎ 雾溪桥来电 · 点这里接听";
+        bar.addEventListener("click", function(){
+          bar.remove();
+          audio.play().then(markPlayed).catch(function(){});
+        });
+        document.body.appendChild(bar);
+        try{ if(navigator.vibrate) navigator.vibrate([120, 80, 120, 80, 200]); }catch(e){}
+      });
+    }else{
+      markPlayed();
+    }
+  }
+  function executeCommand(cmd){
+    switch(cmd.type){
+      case "notice": showNotice(String(cmd.text || "").slice(0, 200)); break;
+      case "faces": if(window.__wxShowEasterFaces) window.__wxShowEasterFaces(); break;
+      case "fog_on": if(window.__wxFogControl) window.__wxFogControl.show(); break;
+      case "fog_off": if(window.__wxFogControl) window.__wxFogControl.clear(); break;
+      case "vibrate":
+        try{
+          if(window.WuxiApp && typeof window.WuxiApp.vibrate === "function") window.WuxiApp.vibrate(400);
+          else if(navigator.vibrate) navigator.vibrate([200, 80, 200, 80, 400]);
+        }catch(e){}
+        break;
+      case "glitch": glitchFlash(); break;
+      case "registered": showRegistered(); break;
+      case "voice": if(cmd.url) playVoice(String(cmd.url), cmd.id); break;
+    }
+    try{ if(window.__wxLogActivity) window.__wxLogActivity("远程指令执行：" + cmd.type); }catch(e){}
+  }
+  var pollBusy = false;
+  function pollCommands(){
+    if(pollBusy || !siteEntered()) return;
+    pollBusy = true;
+    Promise.all([fetchJson(CMD_PATH), fetchJson("owner/devices.json")]).then(function(pair){
+      pollBusy = false;
+      var data = pair[0], ownerHashes = hashesOf(pair[1]);
+      if(!data || !Array.isArray(data.queue) || !ownerHashes.length) return;
+      var now = Date.now(), changed = false;
+      data.queue.forEach(function(cmd){
+        if(!cmd || !cmd.id || executed[cmd.id]) return;
+        if(cmd.expires_at && now > cmd.expires_at){ executed[cmd.id] = now; changed = true; return; }
+        if(ownerHashes.indexOf(String(cmd.owner_hash || "").toLowerCase()) < 0) return; /* 校验不过不执行 */
+        executed[cmd.id] = now; changed = true;
+        executeCommand(cmd);
+      });
+      if(changed){ saveExecuted(); writeAck(); }
+    }).catch(function(){ pollBusy = false; });
+  }
+  /* 只有专属设备(P40)轮询指令;其他访客不轮询、不暴露 */
+  if(window.__wxCheckEasterEgg){
+    window.__wxCheckEasterEgg().then(function(hit){
+      if(!hit) return;
+      writeAck();
+      setInterval(pollCommands, 3000);
+      setTimeout(pollCommands, 800);
+      setInterval(writeAck, 20000); /* 在线心跳供面板看 */
+    }).catch(function(){});
+  }
+
+  /* ---------- 站长端:连点标题 5 下开管理面板 ---------- */
+  var panelEl = null, panelTimer = null, lastSent = null;
+  function ownerHash(){
+    return fetchJson("owner/devices.json").then(function(d){
+      var hs = hashesOf(d);
+      return hs.length ? hs[0] : "";
+    });
+  }
+  function sendCommand(type, extra){
+    return ownerHash().then(function(oh){
+      if(!oh) throw new Error("认主名单读取失败");
+      return fetchJson(CMD_PATH).then(function(old){
+        var queue = (old && Array.isArray(old.queue)) ? old.queue : [];
+        var now = Date.now();
+        queue = queue.filter(function(c){ return c && c.expires_at && now < c.expires_at; }).slice(-19);
+        var cmd = {
+          id: "c" + now.toString(36) + Math.random().toString(36).slice(2, 7),
+          type: type,
+          created_at: now,
+          expires_at: now + CMD_TTL,
+          owner_hash: oh
+        };
+        if(extra) Object.keys(extra).forEach(function(k){ cmd[k] = extra[k]; });
+        queue.push(cmd);
+        return putJson(CMD_PATH, { queue: queue, updated_at: now }).then(function(ok){
+          if(!ok) throw new Error("指令写入失败");
+          lastSent = cmd;
+          return cmd;
+        });
+      });
+    });
+  }
+  function panelStatus(text){
+    var el = document.getElementById("wxPanelStatus");
+    if(el) el.textContent = text;
+  }
+  function refreshPanelState(){
+    Promise.all([fetchJson(ACK_PATH), fetchJson("easter-egg/devices.json")]).then(function(pair){
+      var ack = pair[0], easterHashes = hashesOf(pair[1]);
+      var onlineEl = document.getElementById("wxPanelOnline");
+      var ackOnline = ack && ack.last_seen_at && (Date.now() - ack.last_seen_at < 45000);
+      function setOnline(on, note){
+        if(onlineEl) onlineEl.textContent = on ? "● P40 在线" + (note || "") : "○ P40 不在线（指令排队 10 分钟）";
+        if(onlineEl) onlineEl.style.color = on ? "#7dd87d" : "#c9a86a";
+      }
+      if(lastSent){
+        var done = ack && ack.executed && ack.executed[lastSent.id];
+        var voiceDone = lastSent.type === "voice" && ack && ack.last_voice_id === lastSent.id && ack.last_voice_played_at;
+        panelStatus(voiceDone ? "语音已在 P40 播报 ✓"
+          : done ? "指令已执行 ✓（" + lastSent.type + "）"
+          : "指令已发送，等待 P40 执行…（" + lastSent.type + "）");
+      }
+      if(ackOnline){ setOnline(true); return; }
+      /* ack 心跳没有就查 presence:指纹哈希命中专属名单且心跳新鲜 */
+      fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/list/" + PHOTO_SUPABASE_BUCKET, {
+        method: "POST",
+        headers: {
+          "apikey": PHOTO_SUPABASE_KEY,
+          "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prefix: "presence/", limit: 30, sortBy: { column: "created_at", order: "desc" } })
+      }).then(function(r){ return r.ok ? r.json() : []; }).then(function(files){
+        var names = (Array.isArray(files) ? files : []).map(function(f){ return f.name; }).filter(Boolean).slice(0, 15);
+        return Promise.all(names.map(function(n){ return fetchJson("presence/" + n); }));
+      }).then(function(recs){
+        var checks = (recs || []).filter(function(r){
+          return r && r.fingerprint_id && r.last_seen_iso && (Date.now() - Date.parse(r.last_seen_iso) < 30000);
+        }).map(function(r){
+          return sha256Hex(String(r.fingerprint_id)).then(function(h){
+            return easterHashes.indexOf(h) >= 0 ? r : null;
+          });
+        });
+        return Promise.all(checks);
+      }).then(function(hits){
+        var hit = (hits || []).filter(Boolean)[0];
+        setOnline(!!hit, hit ? "（" + (hit.client_label || "") + " " + (hit.device_model || "") + "）" : "");
+      }).catch(function(){ setOnline(false); });
+    }).catch(function(){});
+  }
+  /* 对讲机录音:按住录、松开整段上传 */
+  var mediaStream = null, recorder = null, recChunks = [], recStartedAt = 0;
+  function cleanupVoice(){
+    /* 只保留最近几条:列 voice/ 超过 5 条删旧的(1 小时过期靠数量兜底) */
+    fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/list/" + PHOTO_SUPABASE_BUCKET, {
+      method: "POST",
+      headers: {
+        "apikey": PHOTO_SUPABASE_KEY,
+        "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ prefix: "voice/", limit: 50, sortBy: { column: "created_at", order: "asc" } })
+    }).then(function(r){ return r.ok ? r.json() : []; }).then(function(files){
+      var names = (Array.isArray(files) ? files : []).map(function(f){ return f.name; }).filter(Boolean);
+      if(names.length <= 5) return;
+      var old = names.slice(0, names.length - 5).map(function(n){ return "voice/" + n; });
+      fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET, {
+        method: "DELETE",
+        headers: {
+          "apikey": PHOTO_SUPABASE_KEY,
+          "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prefixes: old })
+      }).catch(function(){});
+    }).catch(function(){});
+  }
+  function startTalk(btn){
+    if(recorder && recorder.state === "recording") return;
+    function begin(stream){
+      mediaStream = stream;
+      recChunks = [];
+      var mime = "";
+      ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/aac"].forEach(function(m){
+        if(!mime && window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m;
+      });
+      try{ recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+      catch(e){ panelStatus("录音启动失败：" + e.message); return; }
+      recorder.ondataavailable = function(e){ if(e.data && e.data.size) recChunks.push(e.data); };
+      recorder.onstop = function(){ uploadVoice(recorder.mimeType || mime || "audio/webm"); };
+      recStartedAt = Date.now();
+      recorder.start();
+      btn.textContent = "🔴 录音中…松开播报";
+      btn.style.background = "#7a1f1f";
+      panelStatus("正在录音，松开后发到 P40 播报");
+    }
+    if(mediaStream && mediaStream.active){ begin(mediaStream); return; }
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
+      panelStatus("这个浏览器不支持录音");
+      return;
+    }
+    panelStatus("申请麦克风授权…");
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(begin).catch(function(){
+      panelStatus("麦克风被拒绝，去浏览器设置里允许本站麦克风");
+    });
+  }
+  function stopTalk(btn){
+    btn.textContent = "🎙 按住说话";
+    btn.style.background = "#2e5c3e";
+    if(recorder && recorder.state === "recording"){
+      if(Date.now() - recStartedAt < 400){ panelStatus("太短了，按住说完再松"); }
+      recorder.stop();
+    }
+  }
+  function uploadVoice(mime){
+    var blob = new Blob(recChunks, { type: mime });
+    recChunks = [];
+    if(blob.size < 800){ panelStatus("没录到声音"); return; }
+    var ext = mime.indexOf("mp4") >= 0 || mime.indexOf("aac") >= 0 ? "m4a" : "webm";
+    var path = "voice/" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "." + ext;
+    panelStatus("语音上传中…");
+    fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
+      method: "POST",
+      headers: {
+        "apikey": PHOTO_SUPABASE_KEY,
+        "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+        "Content-Type": mime,
+        "x-upsert": "true"
+      },
+      body: blob
+    }).then(function(r){
+      if(!r.ok) throw new Error("上传失败 " + r.status);
+      return sendCommand("voice", { url: pubUrl(path) });
+    }).then(function(){
+      panelStatus("语音已发送，等待 P40 播报…");
+      cleanupVoice();
+    }).catch(function(e){ panelStatus("语音发送失败：" + e.message); });
+  }
+
+  function openPanel(){
+    if(panelEl) return;
+    panelEl = document.createElement("div");
+    panelEl.id = "wxOwnerPanel";
+    panelEl.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(3,6,4,.72);display:flex;align-items:flex-end;justify-content:center;font-family:SimSun,serif;";
+    var sheet = document.createElement("div");
+    sheet.style.cssText = "width:min(100vw,460px);max-height:88vh;overflow-y:auto;background:#101a13;color:#d8e6d8;border:1px solid #3f7a52;border-bottom:none;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;";
+    sheet.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;">'
+      + '<b style="letter-spacing:3px;font-size:16px;">站长管理 · 控制 P40</b>'
+      + '<button type="button" id="wxPanelClose" style="background:transparent;border:1px solid #3f7a52;color:#d8e6d8;width:34px;height:34px;font-size:17px;cursor:pointer;">×</button></div>'
+      + '<div id="wxPanelOnline" style="margin:10px 0 4px;font-size:14px;color:#c9a86a;">○ 正在查 P40 是否在线…</div>'
+      + '<div id="wxPanelStatus" style="font-size:13px;color:#9fb8a4;min-height:20px;margin-bottom:12px;">点下面按钮发指令，P40 在线约 3 秒内执行</div>'
+      + '<button type="button" id="wxTalkBtn" style="width:100%;padding:18px;border:1px solid #3f7a52;background:#2e5c3e;color:#fff;font-family:inherit;font-size:18px;letter-spacing:3px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;">🎙 按住说话</button>'
+      + '<div style="display:flex;gap:8px;margin-top:12px;">'
+      + '<input id="wxNoticeText" maxlength="120" placeholder="弹一句话给 P40…" style="flex:1;min-width:0;padding:11px;border:1px solid #3f7a52;background:#0a120d;color:#e8f4e8;font-family:inherit;font-size:15px;">'
+      + '<button type="button" id="wxNoticeSend" style="padding:11px 18px;border:1px solid #3f7a52;background:#245c35;color:#fff;font-family:inherit;font-size:15px;cursor:pointer;">弹出</button></div>'
+      + '<div id="wxCmdGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;"></div>'
+      + '<div style="margin-top:14px;font-size:12px;color:#7d927f;line-height:1.7;">只有你的认主/标记设备连点标题 5 下能开这个面板。指令 10 分钟过期，P40 不在线会排队上线执行。</div>';
+    panelEl.appendChild(sheet);
+    document.body.appendChild(panelEl);
+    var cmds = [
+      ["faces", "👁 弹监控人脸"],
+      ["registered", "03:14 你被登记了"],
+      ["fog_on", "🌫 起雾"],
+      ["fog_off", "散雾"],
+      ["vibrate", "📳 震动"],
+      ["glitch", "▓ 闪屏乱码"]
+    ];
+    var grid = sheet.querySelector("#wxCmdGrid");
+    cmds.forEach(function(c){
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = c[1];
+      b.style.cssText = "padding:14px 8px;border:1px solid #3f7a52;background:#16241a;color:#d8e6d8;font-family:inherit;font-size:15px;cursor:pointer;";
+      b.addEventListener("click", function(){
+        panelStatus("发送中…");
+        sendCommand(c[0]).then(function(){ panelStatus("指令已发送，等待 P40 执行…"); refreshPanelState(); })
+          .catch(function(e){ panelStatus("发送失败：" + e.message); });
+      });
+      grid.appendChild(b);
+    });
+    sheet.querySelector("#wxNoticeSend").addEventListener("click", function(){
+      var text = (sheet.querySelector("#wxNoticeText").value || "").trim();
+      if(!text){ panelStatus("先写一句话"); return; }
+      panelStatus("发送中…");
+      sendCommand("notice", { text: text }).then(function(){ panelStatus("指令已发送，等待 P40 执行…"); refreshPanelState(); })
+        .catch(function(e){ panelStatus("发送失败：" + e.message); });
+    });
+    var talk = sheet.querySelector("#wxTalkBtn");
+    talk.addEventListener("pointerdown", function(e){ e.preventDefault(); try{ talk.setPointerCapture(e.pointerId); }catch(err){} startTalk(talk); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function(ev){
+      talk.addEventListener(ev, function(){ stopTalk(talk); });
+    });
+    sheet.querySelector("#wxPanelClose").addEventListener("click", closePanel);
+    panelEl.addEventListener("click", function(e){ if(e.target === panelEl) closePanel(); });
+    refreshPanelState();
+    panelTimer = setInterval(refreshPanelState, 3000);
+  }
+  function closePanel(){
+    if(panelTimer){ clearInterval(panelTimer); panelTimer = null; }
+    if(panelEl){ panelEl.remove(); panelEl = null; }
+  }
+  try{
+    var clicks = [];
+    var title = document.getElementById("siteTitle");
+    if(title) title.addEventListener("click", function(){
+      var now = Date.now();
+      clicks.push(now);
+      clicks = clicks.filter(function(t){ return now - t < 1400; });
+      if(clicks.length >= 5){
+        clicks = [];
+        if(isOwner()) openPanel(); /* 非站长:什么都不发生 */
+      }
+    });
+  }catch(e){}
+  window.__wxOpenOwnerPanel = function(){ if(isOwner()) openPanel(); };
 })();
 </script>
 </body>
