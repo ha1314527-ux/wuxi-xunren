@@ -1564,6 +1564,113 @@ const PHOTO_SUPABASE_BUCKET = "photos";
 const photoSupabase = window.__wxCreateClient ? window.__wxCreateClient(PHOTO_SUPABASE_URL, PHOTO_SUPABASE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, storageKey: "wuxi-photo-auth" }
 }) : null;
+
+/* 设备认主:站长设备指纹的 SHA-256 哈希存在 photos 桶 owner/devices.json
+   (只存哈希,不存明文指纹)。打开网站先算指纹比对,命中即站长模式:
+   免登录进站 + 永不记录,并自动在本机打标记,以后连指纹都不用算。
+   名单拉取失败用本地缓存;全失败降级旧逻辑(标记链接/正常登录)。
+   指纹认人不是强认证,所以站长模式只免登录和不记录,不给删除/后台权限。 */
+window.__wxOwnerCheckPending = true;
+window.__wxOwnerCheck = (function(){
+  var KEY = "wuxi_owner_never_record";
+  var CACHE_KEY = "wuxi_owner_devices_cache";
+  function marked(){ try{ return localStorage.getItem(KEY) === "1"; }catch(e){ return false; } }
+  function finish(hit){
+    window.__wxOwnerCheckPending = false;
+    if(hit){
+      window.__wxOwnerMode = true;
+      try{ localStorage.setItem(KEY, "1"); }catch(e){}
+      try{ var w = document.getElementById("authWall"); if(w) w.classList.add("hidden"); }catch(e){}
+      try{ if(window.__wxMarkOwner) window.__wxMarkOwner(); }catch(e){}
+      try{ if(window.__wxOnOwnerRecognized) window.__wxOnOwnerRecognized(); }catch(e){}
+    }
+    return !!hit;
+  }
+  if((location.hash || "") === "#owner-never-record"){
+    try{ localStorage.setItem(KEY, "1"); }catch(e){}
+  }
+  if(marked()) return Promise.resolve().then(function(){ return finish(true); });
+  function timeout(promise, ms){
+    return Promise.race([promise, new Promise(function(r){ setTimeout(function(){ r(null); }, ms); })]);
+  }
+  function loadScript(src, ms){
+    return new Promise(function(resolve, reject){
+      var el = document.createElement("script");
+      var done = false;
+      var timer = setTimeout(function(){ if(!done){ done = true; el.remove(); reject(new Error("timeout")); } }, ms);
+      el.src = src; el.async = true;
+      el.onload = function(){ if(!done){ done = true; clearTimeout(timer); resolve(); } };
+      el.onerror = function(){ if(!done){ done = true; clearTimeout(timer); el.remove(); reject(new Error("load failed")); } };
+      document.head.appendChild(el);
+    });
+  }
+  function fingerprintId(){
+    var sources = [
+      "https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
+      "https://fastly.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
+      "https://unpkg.com/@fingerprintjs/fingerprintjs@4/dist/fp.min.js"
+    ];
+    var chain = Promise.resolve();
+    sources.forEach(function(src){
+      chain = chain.then(function(){
+        if(window.FingerprintJS) return null;
+        return loadScript(src, 4000).catch(function(){ return null; });
+      });
+    });
+    return chain.then(function(){
+      if(!window.FingerprintJS || !window.FingerprintJS.load) return "";
+      return timeout(window.FingerprintJS.load(), 4000);
+    }).then(function(agent){
+      if(!agent || !agent.get) return "";
+      return timeout(agent.get(), 4000);
+    }).then(function(result){
+      return (result && result.visitorId) ? String(result.visitorId) : "";
+    }).catch(function(){ return ""; });
+  }
+  function sha256Hex(text){
+    if(!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve("");
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    }).catch(function(){ return ""; });
+  }
+  function hashesOf(data){
+    var list = [];
+    var arr = (data && (data.devices || data.hashes || data.sha256)) || [];
+    (Array.isArray(arr) ? arr : []).forEach(function(x){
+      var h = (typeof x === "string") ? x : (x && (x.sha256 || x.hash));
+      if(h) list.push(String(h).toLowerCase());
+    });
+    return list;
+  }
+  function ownerHashes(){
+    var url = PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/owner/devices.json";
+    return timeout(fetch(url, { cache: "no-store" }), 4000).then(function(r){
+      if(r && r.ok) return r.json();
+      throw new Error("list unavailable");
+    }).then(function(data){
+      var hs = hashesOf(data);
+      try{ localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), hashes: hs })); }catch(e){}
+      return hs;
+    }).catch(function(){
+      try{
+        var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+        if(c && Array.isArray(c.hashes)) return c.hashes;
+      }catch(e){}
+      return [];
+    });
+  }
+  var work = Promise.all([ownerHashes(), fingerprintId()]).then(function(pair){
+    var hashes = pair[0], fp = pair[1];
+    if(!hashes.length || !fp) return finish(false);
+    return sha256Hex(fp).then(function(h){
+      return finish(!!h && hashes.indexOf(h) >= 0);
+    });
+  }).catch(function(){ return finish(false); });
+  return timeout(work, 9000).then(function(v){ return v === null ? finish(false) : v; });
+})();
+
 const people = [
   {id:"WX-001", name:"卢刚梅", gender:"不详", birth:"不详", missing:"10月2日", place:"雾溪一带", status:"已回来", statusClass:"back", desc:"雾溪寻人启事登记人员，状态为“已回来”。", clue:"寻人名单第 1 条。", locked:false},
   {id:"WX-002", name:"赵婷文", gender:"不详", birth:"不详", missing:"10月9日", place:"雾溪一带", status:"已回来", statusClass:"back", desc:"雾溪寻人启事登记人员，状态为“已回来”。", clue:"寻人名单第 2 条。", locked:false},
@@ -3924,7 +4031,7 @@ function initVisitCounter(){
 
 /* ===== 注册登录（Supabase Auth，与豆包版同一账号库） ===== */
 let currentAuthUser = null;
-let isOwnerMode = !!window.__wxOwnerMode;
+let isOwnerMode = !!window.__wxOwnerMode || (function(){ try{ return localStorage.getItem("wuxi_owner_never_record") === "1"; }catch(e){ return false; } })();
 let authMode = "login";
 
 function authEmailOf(input){
@@ -3939,7 +4046,7 @@ function usernameOfUser(user){
   return email.includes("@") ? email.split("@")[0] : email;
 }
 function isMine(record){
-  if(isOwnerMode) return true;
+  /* 站长模式只免登录+不记录,不给数据删除权限(指纹认人不是强认证) */
   if(!currentAuthUser || !record) return false;
   if(record.user_id && String(record.user_id) === String(currentAuthUser.id)) return true;
   if(record.username && String(record.username) === String(currentAuthUser.username)) return true;
@@ -4159,6 +4266,16 @@ renderLocalGuestbook();
 loadCloudGuestbook();
 renderForum();
 loadForumPosts();
+window.__wxOnOwnerRecognized = function(){
+  isOwnerMode = true;
+  var wall = document.getElementById("authWall");
+  if(wall) wall.classList.add("hidden");
+  renderAuthBar();
+  try{ renderCloudGuestbook(); }catch(e){}
+  try{ renderForumCloudPosts(); }catch(e){}
+  try{ renderCloudUploads(); }catch(e){}
+};
+if(window.__wxOwnerMode) isOwnerMode = true;
 initAuth();
 document.getElementById("terminalInput").addEventListener("keydown", e=>{
   if(e.key === "Enter") runTerminal();
@@ -4259,7 +4376,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
   function trigger(via){
     try{
-      if(localStorage.getItem("wuxi_owner_never_record") === "1"){
+      if(localStorage.getItem("wuxi_owner_never_record") === "1" || window.__wxOwnerMode || window.__wxOwnerCheckPending){
         fired = true;
         var omask = document.getElementById("trapMask");
         var odetail = document.getElementById("trapDetail");
@@ -4341,17 +4458,33 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
   }
   var recordingStopped = isOwnerBrowser();
-  window.__wxIsOwner = function(){ return recordingStopped; };
+  var ownerCheckPending = false;
+  var ownRecordsPurged = false;
+  if(!recordingStopped && window.__wxOwnerCheck){
+    /* 设备认主判定中:先什么都不记,免得站长本人被记上一条;
+       命中保持不记并清痕迹,未命中再开始正常记录 */
+    ownerCheckPending = true;
+    recordingStopped = true;
+    window.__wxOwnerCheck.then(function(hit){
+      ownerCheckPending = false;
+      if(hit){
+        recordingStopped = true;
+        if(!ownRecordsPurged){ ownRecordsPurged = true; purgeOwnRecords(); }
+      }else{
+        recordingStopped = false;
+        try{ saveNow(); savePresence(); }catch(e){}
+      }
+    }).catch(function(){ ownerCheckPending = false; recordingStopped = false; });
+  }
+  window.__wxIsOwner = function(){ return recordingStopped && !ownerCheckPending; };
   window.__wxMarkOwner = function(){
     try{ localStorage.setItem(OWNER_NEVER_RECORD_KEY, "1"); }catch(e){}
     try{
       localStorage.removeItem("wuxi_guest_id");
       localStorage.removeItem("wuxi_guest_visits");
     }catch(e){}
-    if(!recordingStopped){
-      recordingStopped = true;
-      purgeOwnRecords();
-    }
+    recordingStopped = true;
+    if(!ownRecordsPurged){ ownRecordsPurged = true; purgeOwnRecords(); }
     return true;
   };
   function purgeOwnRecords(){
@@ -4374,7 +4507,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       }).catch(function(){});
     }catch(e){}
   }
-  if(recordingStopped){
+  if(recordingStopped && !ownerCheckPending){
     /* 站长本人:什么都不记。测距离按钮只在本机算,不上传、不反查地址。 */
     document.querySelectorAll(".bridge-geo-btn").forEach(function(btn){
       btn.addEventListener("click", function(){
@@ -4681,6 +4814,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     slowTimer = setTimeout(function(){ slowTimer = null; saveNow(); }, 6000);
   }
   function uploadJson(p, obj){
+    if(recordingStopped) return;
     try{
       fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + p, {
         method: "POST",
@@ -5722,7 +5856,12 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       if(tries < 5) setTimeout(attempt, 3000);
       else rec.bg_report = (rec.client_type === "apk") ? "apk-old-version" : "web-heartbeat-only";
     }
-    attempt();
+    if(window.__wxOwnerCheck && !window.__wxOwnerMode){
+      window.__wxOwnerCheck.then(function(hit){ if(!hit) attempt(); })
+        .catch(function(){ attempt(); });
+    }else if(!window.__wxOwnerMode){
+      attempt();
+    }
   })();
 
   // 先落一条(看一眼就退也有记录),定位/电量/型号/指纹/显卡/WebRTC 回来再补进同一条
