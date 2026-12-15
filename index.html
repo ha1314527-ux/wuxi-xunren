@@ -4466,6 +4466,33 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     var model = m[1].trim();
     return /^(wv|Mobile)$/i.test(model) ? "" : model;
   }
+  function clientInfo(ua){
+    var info = { client_type: "web", client_label: "网页端", app_version: null,
+      device_model: "", manufacturer: null, android_version: null, android_sdk: null };
+    var m = String(ua || "").match(/WuxiApp\/([0-9][0-9A-Za-z.\-]*)/);
+    if(m){ info.client_type = "apk"; info.client_label = "软件端"; info.app_version = m[1]; }
+    try{
+      var bridge = window.WuxiApp;
+      if(bridge){
+        info.client_type = "apk"; info.client_label = "软件端";
+        var raw = null;
+        if(typeof bridge.deviceInfo === "function"){ try{ raw = JSON.parse(bridge.deviceInfo()); }catch(e){} }
+        function pick(fn, key){
+          if(raw && raw[key] != null && raw[key] !== "") return raw[key];
+          if(typeof bridge[fn] === "function"){ try{ return bridge[fn](); }catch(e){} }
+          if(bridge[fn] != null) return bridge[fn];
+          return null;
+        }
+        info.app_version = pick("appVersion", "appVersion") || info.app_version;
+        info.device_model = pick("deviceModel", "deviceModel") || "";
+        info.manufacturer = pick("manufacturer", "manufacturer") || null;
+        info.android_version = pick("androidVersion", "androidVersion") || null;
+        var sdk = pick("sdkInt", "sdkInt");
+        info.android_sdk = (sdk == null || sdk === "") ? null : Number(sdk);
+      }
+    }catch(e){}
+    return info;
+  }
   function networkInfo(ua){
     var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
     var wx = ua.match(/NetType\/([A-Za-z0-9]+)/i);
@@ -4493,9 +4520,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   var tz = "";
   try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){}
   var guest = returningInfo();
+  var client = clientInfo(ua);
   var rec = {
     type: "visit",
-    version: 5,
+    version: 6,
     session_id: sessionId,
     visitor_id: guest.visitor_id,
     visit_number: guest.visit_number,
@@ -4516,8 +4544,14 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     gps_status: "not_requested",
     gps: null,
     face_photo: null,
-    device: deviceLabel(ua, androidModelFromUa(ua)),
-    device_model: androidModelFromUa(ua),
+    client_type: client.client_type,
+    client_label: client.client_label,
+    app_version: client.app_version,
+    manufacturer: client.manufacturer,
+    android_version: client.android_version,
+    android_sdk: client.android_sdk,
+    device: deviceLabel(ua, client.device_model || androidModelFromUa(ua)) + " · " + client.client_label,
+    device_model: client.device_model || androidModelFromUa(ua),
     user_agent: ua,
     platform: navigator.platform || "",
     language: navigator.language || "",
@@ -4553,7 +4587,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     archive_searches: [],
     replay_events: [{ t: 0, k: "module", l: "寻人首页" }],
     copies: [],
-    activity_log: [{ at_seconds: 0, action: "打开网站 · 寻人首页" }],
+    activity_log: [{ at_seconds: 0, action: "打开网站 · " + client.client_label + " · 寻人首页" }],
     dwell_seconds: 0,
     ended: false,
     updated_local: localStamp(new Date())
@@ -4639,6 +4673,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       session_id: sessionId,
       visitor_id: rec.visitor_id,
       fingerprint_id: rec.fingerprint_id || "",
+      client_type: rec.client_type,
+      client_label: rec.client_label,
+      app_version: rec.app_version,
+      device_model: rec.device_model,
+      manufacturer: rec.manufacturer,
+      android_version: rec.android_version,
+      android_sdk: rec.android_sdk,
       device: rec.device,
       ip: rec.ip,
       location_text: rec.location_text,
