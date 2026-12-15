@@ -1,0 +1,32 @@
+{
+  "background_color": "#000000",
+  "description": "雾溪县寻人信息网（虚构解谜演示）",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "https://uyixbibowisghhtpjogv.supabase.co/storage/v1/object/public/photos/pwa/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "https://uyixbibowisghhtpjogv.supabase.co/storage/v1/object/public/photos/pwa/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "https://uyixbibowisghhtpjogv.supabase.co/storage/v1/object/public/photos/pwa/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "zh-CN",
+  "name": "雾溪档案",
+  "orientation": "portrait",
+  "scope": "/wuxi-xunren/",
+  "short_name": "雾溪档案",
+  "start_url": "/wuxi-xunren/",
+  "theme_color": "#000000"
+}

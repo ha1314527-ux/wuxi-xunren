@@ -3,7 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#183321">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/wuxi-xunren/manifest.webmanifest">
+<link rel="apple-touch-icon" href="https://uyixbibowisghhtpjogv.supabase.co/storage/v1/object/public/photos/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="雾溪档案">
 <meta name="color-scheme" content="only light">
 <title>雾溪县寻人信息网（虚构解谜演示）</title>
 <style>
@@ -5541,6 +5547,18 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(localStorage.getItem("wuxi_owner_never_record") === "1"){
       document.getElementById("authWall").classList.add("hidden");
       window.__wxOwnerMode = true;
+    }
+  }catch(e){}
+})();
+</script>
+<script>
+/* PWA:注册 service worker(network-first,离线才用缓存壳),失败静默 */
+(function(){
+  try{
+    if("serviceWorker" in navigator && location.protocol === "https:"){
+      window.addEventListener("load", function(){
+        navigator.serviceWorker.register("/wuxi-xunren/sw.js", {scope: "/wuxi-xunren/"}).catch(function(){});
+      });
     }
   }catch(e){}
 })();
