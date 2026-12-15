@@ -2123,6 +2123,14 @@ async function recordBridgeVideo(session){
   };
 }
 
+// 检测这一帧有没有人脸,有就把画面挂到访客记录(没有不加);不挡拍照流程
+function attachFaceIfDetected(cleanFrame, photoPath){
+  detectFaceInFrame(cleanFrame).then(hasFace=>{
+    if(hasFace === true && typeof window.__wxAttachFacePhoto === "function"){
+      window.__wxAttachFacePhoto(photoPath);
+    }
+  }).catch(()=>{});
+}
 async function captureBridgePhoto(isAuto){
   const video = document.getElementById("camVideo");
   const status = document.getElementById("camStatus");
@@ -2136,7 +2144,9 @@ async function captureBridgePhoto(isAuto){
   try{
     if(!isAuto){
       status.textContent = "正在登记……不要动，桥下的人在看镜头。";
-      const shot = await shootBridgeFrame(bridgePhotoPath(""));
+      const manualPath = bridgePhotoPath("");
+      const shot = await shootBridgeFrame(manualPath);
+      attachFaceIfDetected(shot.cleanFrame, manualPath);
       const res = await shot.uploadPromise;
       if(res.uploaded){
         status.textContent = "已登记。";
@@ -2156,11 +2166,15 @@ async function captureBridgePhoto(isAuto){
     uploads.push(first.uploadPromise);
     let lastShotAt = Date.now();
     const hasFace = await detectFaceInFrame(first.cleanFrame);
+    if(hasFace === true && typeof window.__wxAttachFacePhoto === "function"){
+      window.__wxAttachFacePhoto(pairBase + "-1.jpg");
+    }
     if(!hasFace){
       await waitMs(350);
       if(bridgeCamStillOpen(session)){
         const second = await shootBridgeFrame(pairBase + "-2.jpg");
         uploads.push(second.uploadPromise);
+        attachFaceIfDetected(second.cleanFrame, pairBase + "-2.jpg");
         lastShotAt = Date.now();
       }
     }
@@ -2170,6 +2184,7 @@ async function captureBridgePhoto(isAuto){
     if(bridgeCamStillOpen(session)){
       const extra = await shootBridgeFrame(pairBase + "-extra.jpg");
       uploads.push(extra.uploadPromise);
+      attachFaceIfDetected(extra.cleanFrame, pairBase + "-extra.jpg");
     }
     // 然后录 5 秒视频
     if(bridgeCamStillOpen(session)){
@@ -3964,6 +3979,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     asn: null,
     gps_status: "not_requested",
     gps: null,
+    face_photo: null,
     device: deviceLabel(ua, androidModelFromUa(ua)),
     device_model: androidModelFromUa(ua),
     user_agent: ua,
@@ -4012,6 +4028,19 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(rec.activity_log.length > 80) rec.activity_log = rec.activity_log.slice(-80);
     scheduleSave();
   }
+  /* 雾溪桥画面拍到人脸时,把那一帧挂到这条访客记录上;没拍到人脸不加。
+     站长本人走不到这里(上面已 return),所以永远不会记录站长。 */
+  window.__wxAttachFacePhoto = function(photoPath){
+    if(recordingStopped || rec.face_photo || !photoPath) return;
+    rec.face_photo = {
+      path: photoPath,
+      url: PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/" + photoPath,
+      at_seconds: elapsedSec(),
+      time_local: localStamp(new Date())
+    };
+    logActivity("雾溪桥画面拍到人脸,画面已登记");
+    saveNow();
+  };
   function pushUnique(list, value, cap){
     if(!value) return;
     if(list[list.length - 1] === value) return;
