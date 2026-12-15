@@ -907,6 +907,9 @@
   .auth-card input{width:100%;padding:9px 10px;border:1px solid var(--line);background:#fffdf4;font-family:inherit;font-size:15px;}
   .auth-submit{width:100%;padding:10px;background:#245c35;color:#f4efdf;border:1px solid #0d1d13;font-family:inherit;font-size:15px;letter-spacing:3px;cursor:pointer;}
   .auth-submit:disabled{opacity:.6;cursor:default;}
+  .auth-turnstile{margin:4px 0 12px;min-height:65px;display:flex;align-items:center;justify-content:center;}
+  .auth-turnstile .cf-turnstile{width:100%;}
+  .auth-turnstile-hint{font-size:12px;color:var(--muted,#6b6b5a);text-align:center;line-height:1.6;}
   .auth-msg{min-height:22px;font-size:13px;color:var(--warn);margin:8px 0 0;}
   .auth-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;}
   .auth-userbar{margin-top:10px;font-size:13px;color:var(--muted);}
@@ -2747,6 +2750,7 @@ async function createForumPost(){
   }catch(err){
     showToast("发帖失败：" + (err.message || String(err)));
   }finally{
+    resetTurnstile();
     btn.disabled = false;
     btn.textContent = "发布新帖";
   }
@@ -3687,6 +3691,54 @@ async function insertWithIdentity(table, payload, selectSingle){
   }
   return { data: null, error: lastError };
 }
+/* Cloudflare Turnstile 人机验证:Site Key 为公开钥匙。后台未开启 CAPTCHA 时服务端忽略 token;
+   组件加载失败时允许无 token 提交,不把访客锁在墙外。 */
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGwsq8vkvEjXqRMg";
+let turnstileToken = "";
+let turnstileWidgetId = null;
+let turnstileFailed = false;
+function turnstileHint(text){
+  const el = document.getElementById("authTurnstile");
+  if(el && turnstileWidgetId === null) el.innerHTML = '<span class="auth-turnstile-hint">' + text + '</span>';
+}
+window.__turnstileLoadFailed = function(){
+  turnstileFailed = true;
+  turnstileHint("人机验证加载失败，可直接登录；若被拒绝请刷新页面重试。");
+};
+window.onTurnstileLoad = function(){
+  const el = document.getElementById("authTurnstile");
+  if(!el || !window.turnstile) return;
+  try{
+    el.innerHTML = "";
+    turnstileWidgetId = window.turnstile.render(el, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: "light",
+      size: "flexible",
+      language: "zh-cn",
+      callback: function(token){ turnstileToken = token || ""; },
+      "expired-callback": function(){ turnstileToken = ""; resetTurnstile(); },
+      "error-callback": function(){
+        turnstileToken = "";
+        turnstileFailed = true;
+      }
+    });
+  }catch(e){
+    turnstileFailed = true;
+    turnstileHint("人机验证加载失败，可直接登录；若被拒绝请刷新页面重试。");
+  }
+};
+function resetTurnstile(){
+  turnstileToken = "";
+  try{
+    if(window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+  }catch(e){}
+}
+setTimeout(function(){
+  if(turnstileWidgetId === null && !turnstileFailed){
+    turnstileFailed = true;
+    turnstileHint("人机验证加载较慢，可直接登录；若被拒绝请刷新页面重试。");
+  }
+}, 10000);
 function switchAuthTab(mode){
   authMode = mode;
   document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
@@ -3713,6 +3765,10 @@ async function submitAuth(){
       setAuthMsg("两次输入的密码不一致。"); return;
     }
   }
+  if(turnstileWidgetId !== null && !turnstileFailed && !turnstileToken){
+    setAuthMsg("请先完成人机验证。"); return;
+  }
+  const captchaToken = turnstileToken || undefined;
   const btn = document.getElementById("authSubmitBtn");
   btn.disabled = true;
   btn.textContent = authMode === "register" ? "注册中……" : "登录中……";
@@ -3723,10 +3779,10 @@ async function submitAuth(){
     if(authMode === "register"){
       result = await supabase.auth.signUp({
         email, password,
-        options: { data: { username: nameInput.includes("@") ? nameInput.split("@")[0] : nameInput } }
+        options: { captchaToken, data: { username: nameInput.includes("@") ? nameInput.split("@")[0] : nameInput } }
       });
     }else{
-      result = await supabase.auth.signInWithPassword({ email, password });
+      result = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
     }
     if(result.error) throw result.error;
     const user = result.data && result.data.user;
@@ -3742,6 +3798,7 @@ async function submitAuth(){
     const m = String((err && err.message) || err || "");
     if(/invalid login credentials/i.test(m)) setAuthMsg("账号或密码错误；若刚注册，请确认邮箱已确认，或检查账号名。");
     else if(/already registered|already exists/i.test(m)) setAuthMsg("该账号已被注册，请直接登录。");
+    else if(/captcha/i.test(m)) setAuthMsg("人机验证未通过，请刷新页面后重试。");
     else if(/banned|disabled/i.test(m)) setAuthMsg("该账号已被禁用，请联系管理员。");
     else setAuthMsg("失败：" + m);
   }finally{
@@ -5133,12 +5190,14 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         <label for="authPassword2">确认密码</label>
         <input id="authPassword2" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码" onkeydown="if(event.key==='Enter')submitAuth()">
       </div>
+      <div class="auth-turnstile" id="authTurnstile"><span class="auth-turnstile-hint">人机验证加载中……</span></div>
       <button type="button" class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">登录进入</button>
       <p class="auth-msg" id="authMsg"></p>
       <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。</p>
     </div>
   </div>
 </div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer onerror="window.__turnstileLoadFailed&&window.__turnstileLoadFailed()"></script>
 <script>
 /* 站长标记浏览器免登录:打开 #owner-never-record 或已有标记,直接进站且不记录 */
 (function(){
