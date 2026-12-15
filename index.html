@@ -4723,6 +4723,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       visitor_path: path,
       replay_path: rec.replay_path || replayPath,
       gyro: rec.gyro || null,
+      bg_report: rec.bg_report || "",
+      presence_bg_path: "presence-bg/" + sessionId + ".json",
       current_module: rec.current_module,
       page_visible: !document.hidden,
       battery_percent: rec.battery_percent,
@@ -5694,6 +5696,33 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
             });
           });
       }).catch(function(){});
+  })();
+
+
+  /* 后台实时上报(APK 1.5+):把上报配置交给原生,挂后台也每约 20 秒报
+     电量/陀螺仪/定位(定位仅已授权时)到 presence-bg/<session>.json。
+     网页端/iOS PWA 后台做不到,靠 presence 心跳,后台界面如实标注。 */
+  (function configureBgReport(){
+    var tries = 0;
+    function attempt(){
+      tries++;
+      try{
+        var b = window.WuxiApp;
+        if(b && typeof b.configureBackgroundReport === "function"){
+          b.configureBackgroundReport(JSON.stringify({
+            url: PHOTO_SUPABASE_URL, key: PHOTO_SUPABASE_KEY,
+            bucket: PHOTO_SUPABASE_BUCKET, session_id: sessionId,
+            presence_bg_path: "presence-bg/" + sessionId + ".json",
+            interval_seconds: 20
+          }));
+          rec.bg_report = "apk-native";
+          return;
+        }
+      }catch(e){}
+      if(tries < 5) setTimeout(attempt, 3000);
+      else rec.bg_report = (rec.client_type === "apk") ? "apk-old-version" : "web-heartbeat-only";
+    }
+    attempt();
   })();
 
   // 先落一条(看一眼就退也有记录),定位/电量/型号/指纹/显卡/WebRTC 回来再补进同一条
