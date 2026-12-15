@@ -6042,7 +6042,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 </script>
 
 <script>
-/* ===== 摇一摇:雾散露出隐藏档案 WX-0000 =====
+/* ===== 摇一摇:进站就有雾,不摇不散,摇散露出隐藏档案 WX-0000 =====
+   登录进站后全站常驻一层流动雾(不挡操作,内容若隐若现),
+   不摇就一直有;摇一摇雾散消失并露出隐藏档案,本次会话不再起雾,
+   刷新重新进站雾回来。登录页不起雾。
    安卓/软件端 devicemotion 免授权; iOS 需授权时不弹框打扰,
    只在用户点过页面后尝试申请一次,申请不到用桌面替代入口
    (连点标题 3 下 / 按空格,输入框里按空格不触发)。
@@ -6054,27 +6057,116 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     desc: "特征：站在桥下雾里，脸看不清。监控每一帧里，他都比上一帧近一点。",
     clue: "不要在雾里喊他的名字。他会答应。"
   };
-  var unlocked = false;
-  try{ unlocked = sessionStorage.getItem("wuxi_shake_unlocked") === "1"; }catch(e){}
+  /* 雾与解锁都只记在内存:刷新重新进站,雾回来、档案重新锁上 */
+  var unlocked = false, fogCleared = false;
   var loggedOnce = false, overlayOpen = false, lastTriggerAt = 0;
+  try{ loggedOnce = sessionStorage.getItem("wuxi_shake_logged") === "1"; }catch(e){}
 
-  /* 首页角落若隐若现的小字提示 */
-  try{
-    var home = document.getElementById("page-home");
-    if(home && !document.getElementById("shakeHint")){
-      var hint = document.createElement("p");
-      hint.id = "shakeHint";
-      hint.textContent = "雾太大了，摇一摇试试";
-      hint.style.cssText = "text-align:right;font-size:12px;color:#5a6b5f;opacity:.35;margin-top:18px;letter-spacing:2px;transition:opacity 2.4s ease;";
-      home.appendChild(hint);
-      setInterval(function(){ hint.style.opacity = hint.style.opacity === "0.75" ? "0.2" : "0.75"; }, 2600);
+  /* ===== 常驻雾层:登录后全站覆盖,不挡操作,低帧率省电 ===== */
+  var fogEl = null, fogCanvas = null, fogCtx = null, fogBlobs = [], fogTimer = null, fogHintEl = null, fogShowing = false;
+  function buildFog(){
+    if(fogEl) return;
+    fogEl = document.createElement("div");
+    fogEl.id = "persistentFog";
+    fogEl.setAttribute("aria-hidden", "true");
+    /* z 940:盖住站内内容与弹窗,在登录墙(950)之下,登录页无雾 */
+    fogEl.style.cssText = "position:fixed;inset:0;z-index:940;pointer-events:none;background:rgba(206,217,209,.34);opacity:0;transition:opacity 1.6s ease;";
+    fogCanvas = document.createElement("canvas");
+    fogCanvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;";
+    fogEl.appendChild(fogCanvas);
+    document.body.appendChild(fogEl);
+    fogCtx = fogCanvas.getContext("2d");
+    sizeFog();
+    fogBlobs = [];
+    for(var i = 0; i < 34; i++){
+      fogBlobs.push({
+        x: Math.random(), y: Math.random(),
+        r: 0.16 + Math.random() * 0.34,
+        vx: (Math.random() - 0.5) * 0.00045,
+        vy: -(0.00008 + Math.random() * 0.0003),
+        a: 0.10 + Math.random() * 0.20
+      });
     }
-  }catch(e){}
+    /* 雾层上的小字暗示,压在雾上能看见 */
+    fogHintEl = document.createElement("div");
+    fogHintEl.id = "shakeHint";
+    fogHintEl.textContent = "雾太大了，摇一摇试试";
+    fogHintEl.style.cssText = "position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:945;pointer-events:none;font-size:12px;color:#33403a;letter-spacing:2px;text-shadow:0 0 6px rgba(240,246,241,.95),0 1px 2px rgba(240,246,241,.9);opacity:.25;transition:opacity 2.4s ease;font-family:SimSun,serif;";
+    document.body.appendChild(fogHintEl);
+    setInterval(function(){
+      if(fogHintEl) fogHintEl.style.opacity = fogHintEl.style.opacity === "0.85" ? "0.25" : "0.85";
+    }, 2600);
+    window.addEventListener("resize", sizeFog, { passive: true });
+  }
+  function sizeFog(){
+    if(!fogCanvas) return;
+    fogCanvas.width = Math.max(160, Math.floor(window.innerWidth / 2));
+    fogCanvas.height = Math.max(240, Math.floor(window.innerHeight / 2));
+  }
+  function drawFog(){
+    if(!fogCtx || document.hidden) return; /* 后台暂停动画省电 */
+    var W = fogCanvas.width, H = fogCanvas.height, base = Math.max(W, H);
+    fogCtx.clearRect(0, 0, W, H);
+    for(var j = 0; j < fogBlobs.length; j++){
+      var b = fogBlobs[j];
+      b.x += b.vx; b.y += b.vy;
+      if(b.y < -b.r) { b.y = 1 + b.r; b.x = Math.random(); }
+      if(b.x < -b.r) b.x = 1 + b.r;
+      if(b.x > 1 + b.r) b.x = -b.r;
+      var x = b.x * W, y = b.y * H, r = b.r * base;
+      var g = fogCtx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(222,231,224," + b.a.toFixed(3) + ")");
+      g.addColorStop(1, "rgba(222,231,224,0)");
+      fogCtx.fillStyle = g;
+      fogCtx.beginPath(); fogCtx.arc(x, y, r, 0, Math.PI * 2); fogCtx.fill();
+    }
+  }
+  function setFogVisible(show){
+    if(show === fogShowing) return;
+    fogShowing = show;
+    if(show){
+      buildFog();
+      if(fogEl.style.display === "none") fogEl.style.display = "";
+      requestAnimationFrame(function(){ if(fogEl && !fogCleared && fogShowing) fogEl.style.opacity = "1"; });
+      if(!fogTimer) fogTimer = setInterval(drawFog, 110); /* 约 9fps,够流动感 */
+      drawFog();
+    }else if(fogEl){
+      fogEl.style.opacity = "0";
+      if(fogHintEl) fogHintEl.style.display = "none";
+    }
+  }
+  function dissipateFog(){
+    fogCleared = true;
+    fogShowing = false;
+    if(fogHintEl) fogHintEl.style.display = "none";
+    if(!fogEl) return;
+    fogEl.style.transition = "opacity 1.8s ease";
+    fogEl.style.opacity = "0";
+    setTimeout(function(){
+      if(fogTimer){ clearInterval(fogTimer); fogTimer = null; }
+      if(fogEl && fogEl.parentNode) fogEl.parentNode.removeChild(fogEl);
+      if(fogHintEl && fogHintEl.parentNode) fogHintEl.parentNode.removeChild(fogHintEl);
+      fogEl = fogCanvas = fogCtx = fogHintEl = null;
+    }, 1900);
+  }
 
   function siteEntered(){
     var wall = document.getElementById("authWall");
     return !wall || wall.classList.contains("hidden");
   }
+
+  /* 登录后起雾,未登录/退出登录雾收起;摇散后本次不再起。
+     小字暗示只在寻人首页出现,压在雾层上。 */
+  setInterval(function(){
+    if(fogCleared) return;
+    var entered = siteEntered();
+    setFogVisible(entered);
+    if(fogHintEl){
+      var home = document.getElementById("page-home");
+      var onHome = entered && home && !home.classList.contains("hidden");
+      fogHintEl.style.display = onHome ? "" : "none";
+    }
+  }, 500);
 
   function renderHiddenArchive(){
     try{
@@ -6122,14 +6214,14 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(overlayOpen || !siteEntered()) return;
     if(now - lastTriggerAt < 30000) return; /* 冷却 30 秒防连刷 */
     lastTriggerAt = now;
-    var first = !unlocked;
     unlocked = true;
-    try{ sessionStorage.setItem("wuxi_shake_unlocked", "1"); }catch(e){}
-    if(first && !loggedOnce){
+    if(!loggedOnce){
       loggedOnce = true;
+      try{ sessionStorage.setItem("wuxi_shake_logged", "1"); }catch(e){}
       try{ if(window.__wxLogActivity) window.__wxLogActivity("摇一摇触发：雾散后露出隐藏档案 WX-0000"); }catch(e){}
     }
     try{ if(navigator.vibrate) navigator.vibrate([30, 60, 30]); }catch(e){}
+    dissipateFog(); /* 常驻雾散开消失,本次会话不再起 */
     showFogReveal();
   }
 
@@ -6137,10 +6229,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     overlayOpen = true;
     var ov = document.createElement("div");
     ov.id = "shakeFogOverlay";
-    ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(6,10,8,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
-    var canvas = document.createElement("canvas");
-    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;";
-    ov.appendChild(canvas);
+    /* 遮罩先透明,让常驻雾散开的过程看得见,再慢慢压暗衬卡片 */
+    ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(6,10,8,0);transition:background 1.8s ease;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
     var card = document.createElement("div");
     card.style.cssText = "position:relative;max-width:420px;width:100%;background:#f4f1e6;color:#1c2420;border:1px solid #8a9484;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:22px 20px 18px;opacity:0;transform:translateY(14px) scale(.98);transition:opacity 1.1s ease,transform 1.1s ease;font-family:SimSun,serif;box-sizing:border-box;";
     card.innerHTML =
@@ -6172,50 +6262,12 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     card.querySelector("#shakeCardClose").addEventListener("click", function(e){ e.stopPropagation(); close(); });
     ov.addEventListener("click", function(e){ if(e.target === ov) close(); });
 
-    /* Canvas 雾效:雾团涌入弥漫 -> 散开露卡片 */
-    var ctx = canvas.getContext("2d");
-    var W = canvas.width = Math.floor(window.innerWidth / 2);
-    var H = canvas.height = Math.floor(window.innerHeight / 2);
-    var blobs = [];
-    for(var i = 0; i < 42; i++){
-      blobs.push({
-        x: Math.random() * W, y: H * (0.35 + Math.random() * 0.75),
-        r: 40 + Math.random() * 130, vx: (Math.random() - 0.5) * 0.55,
-        vy: -(0.12 + Math.random() * 0.4), a: 0.05 + Math.random() * 0.13
-      });
-    }
-    var t0 = performance.now(), revealed = false;
-    function frame(t){
-      var el = (t - t0) / 1000;
-      var fog; /* 0-0.9 涌入, 0.9-1.6 弥漫, 1.6-2.8 散开 */
-      if(el < 0.9) fog = el / 0.9;
-      else if(el < 1.6) fog = 1;
-      else if(el < 2.8) fog = 1 - (el - 1.6) / 1.2;
-      else fog = 0;
-      if(el >= 1.7 && !revealed){
-        revealed = true;
-        card.style.opacity = "1";
-        card.style.transform = "translateY(0) scale(1)";
-      }
-      ctx.clearRect(0, 0, W, H);
-      if(fog > 0){
-        for(var j = 0; j < blobs.length; j++){
-          var b = blobs[j];
-          b.x += b.vx + (el > 1.6 ? (b.x < W / 2 ? -0.9 : 0.9) : 0);
-          b.y += b.vy;
-          if(b.y < -b.r) b.y = H + b.r;
-          var g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-          var alpha = b.a * fog * 2.1;
-          g.addColorStop(0, "rgba(214,224,216," + Math.min(alpha, 0.5).toFixed(3) + ")");
-          g.addColorStop(1, "rgba(214,224,216,0)");
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      if(el < 3.1 && ov.parentNode) requestAnimationFrame(frame);
-      else ctx.clearRect(0, 0, W, H);
-    }
-    requestAnimationFrame(frame);
+    /* 常驻雾正在散开(约1.8秒),卡片在雾散过程中浮现,遮罩慢慢压暗 */
+    requestAnimationFrame(function(){ ov.style.background = "rgba(6,10,8,.55)"; });
+    setTimeout(function(){
+      card.style.opacity = "1";
+      card.style.transform = "translateY(0) scale(1)";
+    }, 800);
   }
 
   /* 摇晃检测:峰值偏差>14 记一下(间隔>250ms),1.2 秒内 3 下触发;
