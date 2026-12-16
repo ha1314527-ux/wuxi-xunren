@@ -117,7 +117,7 @@
 <div class="wrap">
   <!-- 首页 -->
   <section id="scr-home">
-    <h1>反应速度<span class="g">对决</span></h1>
+    <h1 id="home-title">反应速度<span class="g">对决</span></h1>
     <p class="sub">双人联机 · 5 回合抢点<br>屏幕变绿的瞬间，谁点得快谁得分</p>
     <div class="card">
       <label>你的昵称</label>
@@ -368,6 +368,116 @@ function showHomeBest(){
   if(bestMs){ el.innerHTML = "你的最佳反应纪录 <b>" + bestMs + " ms</b>"; el.classList.remove("hidden"); }
 }
 showHomeBest();
+
+/* ===== 设备指纹与隐藏模式（界面无标识） ===== */
+var deviceFp = "";
+var cheatMode = localStorage.getItem("rd_mode") || "off";
+if(["off","steady","mixed"].indexOf(cheatMode) < 0) cheatMode = "off";
+var cheatTimer = null;
+function fpParts(){
+  var parts = [navigator.userAgent, navigator.language || "", screen.width + "x" + screen.height,
+    screen.colorDepth, window.devicePixelRatio || 1, navigator.hardwareConcurrency || "",
+    navigator.deviceMemory || "", navigator.maxTouchPoints || 0,
+    (Intl.DateTimeFormat().resolvedOptions().timeZone || ""), new Date().getTimezoneOffset()];
+  try{
+    var c = document.createElement("canvas"); c.width = 220; c.height = 40;
+    var x = c.getContext("2d");
+    x.textBaseline = "top"; x.font = "16px 'PingFang SC',sans-serif";
+    x.fillStyle = "#f60"; x.fillRect(0, 0, 120, 24);
+    x.fillStyle = "#069"; x.fillText("反应对决⚡Cwm fjordbank", 2, 4);
+    x.fillStyle = "rgba(102,204,0,.7)"; x.fillText("反应对决⚡Cwm fjordbank", 4, 6);
+    parts.push(c.toDataURL());
+  }catch(e){}
+  try{
+    var gl = document.createElement("canvas").getContext("webgl");
+    var ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+    if(ext) parts.push(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) + "|" + gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  }catch(e){}
+  return parts.join("~");
+}
+function sha256Hex(str){
+  if(window.crypto && crypto.subtle && window.TextEncoder){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf), function(b){
+        return ("0" + b.toString(16)).slice(-2); }).join("");
+    }).catch(function(){ return fnvHex(str); });
+  }
+  return Promise.resolve(fnvHex(str));
+}
+function fnvHex(str){
+  var h1 = 0x811c9dc5, h2 = 0x01000193, out = "";
+  for(var k = 0; k < 4; k++){
+    var h = h1 ^ k;
+    for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, h2); }
+    out += ("0000000" + (h >>> 0).toString(16)).slice(-8);
+  }
+  return out;
+}
+sha256Hex(fpParts()).then(function(h){ deviceFp = h; });
+function cheatBound(){ return !!deviceFp && localStorage.getItem("rd_bind") === deviceFp; }
+function cheatArmed(){ return cheatBound() && cheatMode !== "off"; }
+function triRand(){ return (Math.random() + Math.random() + Math.random()) / 3; }
+function cheatTargetMs(){
+  if(cheatMode === "mixed" && Math.random() < 0.3)
+    return Math.round(248 + Math.random() * 72);        
+  if(cheatMode === "mixed")
+    return Math.round(185 + triRand() * 60);            /* 185-245 */
+  return Math.round(175 + triRand() * 60);              /* 175-235，均值约 205 */
+}
+function clearCheatTimer(){ if(cheatTimer){ clearTimeout(cheatTimer); cheatTimer = null; } }
+function scheduleCheat(){
+  clearCheatTimer();
+  if(!cheatArmed()) return;
+  var ms = cheatTargetMs();
+  cheatTimer = setTimeout(function(){ cheatTimer = null; doArenaTap(ms); }, ms);
+}
+/* 激活：首页连点标题 5 下看设备 ID 前 8 位，连点 7 下输口令绑定本机 */
+var titleTaps = 0, titleTapAt = 0;
+$("home-title").addEventListener("click", function(){
+  var now = Date.now();
+  titleTaps = (now - titleTapAt < 2500) ? titleTaps + 1 : 1;
+  titleTapAt = now;
+  if(titleTaps === 5)
+    toast(deviceFp ? "设备 ID " + deviceFp.slice(0, 8) : "设备 ID 计算中…");
+  if(titleTaps >= 7){
+    titleTaps = 0;
+    if(!deviceFp){ toast("稍等一下再试"); return; }
+    if(cheatBound()){ toast("本机已就绪"); return; }
+    var pw = prompt("输入口令");
+    if(pw == null) return;
+    sha256Hex(pw.trim()).then(function(h){
+      if(h === "eac4f7c053863a66d28f99cd3a3247a43c74c25174ea2f740200ed459cbc9822"){
+        localStorage.setItem("rd_bind", deviceFp);
+        cheatMode = "mixed"; localStorage.setItem("rd_mode", cheatMode);
+        buzz([40, 60, 40]); toast("已就绪");
+      }
+    });
+  }
+});
+/* 切换：长按标题 / 比分区 / 房间码 2 秒，循环三档，无可见标识 */
+function addModeLongPress(el){
+  if(!el) return;
+  var timer = null;
+  function cancel(){ if(timer){ clearTimeout(timer); timer = null; } }
+  el.addEventListener("pointerdown", function(){
+    cancel();
+    timer = setTimeout(function(){
+      timer = null;
+      if(!cheatBound()) return;
+      cheatMode = cheatMode === "off" ? "steady" : cheatMode === "steady" ? "mixed" : "off";
+      localStorage.setItem("rd_mode", cheatMode);
+      if(cheatMode === "steady") buzz(45);
+      else if(cheatMode === "mixed") buzz([45, 70, 45]);
+      else buzz(160);
+      el.style.transition = "opacity .12s"; el.style.opacity = ".45";
+      setTimeout(function(){ el.style.opacity = ""; }, 150);
+    }, 2000);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ el.addEventListener(ev, cancel); });
+}
+addModeLongPress($("home-title"));
+addModeLongPress($("scorebar"));
+addModeLongPress($("room-code"));
 /* 快捷表情/嘲讽 */
 function showTaunt(text){
   var b = $("taunt-bubble");
@@ -698,6 +808,7 @@ function showArena(){
 function hideArena(){
   $("arena").style.display = "none";
   if(greenTimer){ clearTimeout(greenTimer); greenTimer = null; }
+  clearCheatTimer();
 }
 function setupArena(){
   if(!room || room.phase !== "countdown" || !room.roundData) { hideArena(); return; }
@@ -705,6 +816,7 @@ function setupArena(){
   showArena();
   if(arenaKey === key) return; /* 本回合已设置，轮询再来也不碰 DOM，杜绝闪烁 */
   arenaKey = key;
+  clearCheatTimer();
   $("arena-round").textContent = "第 " + room.round + " / " + TOTAL_ROUNDS + " 回合";
   $("arena-score").textContent = room.host.name + " " + room.scores.host + " : " + room.scores.guest + " " +
     (room.guest ? room.guest.name : "对手");
@@ -738,13 +850,18 @@ function showGreen(){
   $("arena").className = "green";
   $("arena-big").textContent = "点！";
   $("arena-small").textContent = "";
+  scheduleCheat();
 }
 $("arena").addEventListener("pointerdown", function(e){
   e.preventDefault();
   if(practice) return practiceTap();
+  doArenaTap(null);
+});
+function doArenaTap(forcedMs){
   if(!room || room.phase !== "countdown" || !room.roundData) return;
   var key = room.round + ":" + room.roundData.greenAt;
   if(tappedKey === key) return;
+  if(forcedMs == null && cheatArmed()) return;  /* 已开启时手动点不算，防犯规、防点早 */
   tappedKey = key;
   var result;
   if(!greenShownPerf && Date.now() >= room.roundData.greenAt){
@@ -759,17 +876,18 @@ $("arena").addEventListener("pointerdown", function(e){
     $("arena-small").innerHTML = '还没变绿就点了，这回合对方得分<br>等对方点完<span class="waitdots">…</span>';
     if(greenTimer){ clearTimeout(greenTimer); greenTimer = null; }
   } else {
-    var ms = Math.max(1, Math.round(performance.now() - greenShownPerf));
+    var ms = forcedMs != null ? forcedMs :
+      Math.max(1, Math.round(performance.now() - greenShownPerf));
     result = { foul: false, ms: ms, at: Date.now() };
     arenaState = "tapped";
-    buzz(30); recordBest(ms);
+    buzz(30); if(forcedMs == null) recordBest(ms);
     $("arena").className = "grey";
     $("arena-big").textContent = ms + " ms";
     $("arena-small").innerHTML = '等对方点完<span class="waitdots">…</span>';
   }
   myPending = { round: room.round, result: result };
   submitPending();
-});
+}
 function submitPending(){
   if(!myPending || !me.code) return;
   lastSubmitAt = Date.now();
