@@ -187,17 +187,42 @@ var BUCKET = "photos";
 var TOTAL_ROUNDS = 5;
 
 function roomPath(code){ return "game/rooms/" + code + ".json"; }
+/* 15 秒超时（慢网络单次写入约 1 秒级，太短必挂）；超时错误单独标记 */
+function fetchT(url, opts){
+  opts = opts || {};
+  if(typeof AbortController === "undefined") return fetch(url, opts);
+  var ctl = new AbortController();
+  opts.signal = ctl.signal;
+  var timer = setTimeout(function(){ ctl.abort(); }, 15000);
+  return fetch(url, opts).then(function(r){ clearTimeout(timer); return r; },
+    function(e){ clearTimeout(timer);
+      if(e && (e.name === "AbortError")){ var t = new Error("timeout"); t.kind = "timeout"; throw t; }
+      var n = new Error("network"); n.kind = "network"; throw n; });
+}
+function httpErr(what, status){ var e = new Error(what + " " + status); e.kind = "http"; e.status = status; return e; }
+function errText(e){
+  if(e && e.kind === "timeout") return "连接超时，网络太慢，再点一次试试";
+  if(e && e.kind === "http") return "服务器拒绝了请求（" + e.status + "），稍后再试";
+  return "网络不通，检查一下网络再试";
+}
 function readRoom(code){
-  return fetch(SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + roomPath(code) + "?t=" + Date.now(), {cache:"no-store"})
-    .then(function(r){ if(r.status===404) return null; if(!r.ok) throw new Error("read "+r.status); return r.json(); });
+  return fetchT(SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + roomPath(code) + "?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){
+      if(r.ok) return r.json();
+      /* Supabase 读不存在的对象返回 HTTP 400，body 里 statusCode:"404"/code:"NoSuchKey"，不是真 404 */
+      return r.text().then(function(t){
+        if(r.status === 404 || t.indexOf("NoSuchKey") >= 0 || t.indexOf('"statusCode":"404"') >= 0) return null;
+        throw httpErr("read", r.status);
+      });
+    });
 }
 function writeRoom(room){
-  return fetch(SB_URL + "/storage/v1/object/" + BUCKET + "/" + roomPath(room.code), {
+  return fetchT(SB_URL + "/storage/v1/object/" + BUCKET + "/" + roomPath(room.code), {
     method:"POST",
     headers:{ "apikey":SB_KEY, "Authorization":"Bearer "+SB_KEY, "Content-Type":"application/json",
               "x-upsert":"true", "cache-control":"max-age=0" },
     body: JSON.stringify(room)
-  }).then(function(r){ if(!r.ok) throw new Error("write "+r.status); return room; });
+  }).then(function(r){ if(!r.ok) throw httpErr("write", r.status); return room; });
 }
 /* 读-合并-写；verify 校验自己的写入没被对方覆盖，被覆盖就重试 */
 function mutate(code, fn, verify){
@@ -263,12 +288,14 @@ function genCode(){
 $("btn-create").addEventListener("click", function(){
   var name = getName(); if(!name) return;
   $("home-err").textContent = ""; $("btn-create").disabled = true;
-  var tries = 0;
+  $("btn-create").textContent = "创建中…";
+  var codeTries = 0, netTries = 0;
+  function done(){ $("btn-create").disabled = false; $("btn-create").textContent = "创建房间"; }
   (function attemptCreate(){
-    tries++;
+    codeTries++;
     var code = genCode();
     readRoom(code).then(function(existing){
-      if(existing && Date.now() - (existing.updatedAt||0) < 10*60*1000 && tries < 8){
+      if(existing && Date.now() - (existing.updatedAt||0) < 10*60*1000 && codeTries < 8){
         return attemptCreate(); /* 房间码被占用且未过期，换一个 */
       }
       var now = Date.now();
@@ -281,10 +308,17 @@ $("btn-create").addEventListener("click", function(){
         roundData: null, resultAt: 0
       };
       return writeRoom(fresh).then(function(){
-        enterRoom(code, "host", name, fresh);
+        enterRoom(code, "host", name, fresh); done();
       });
-    }).catch(function(){ $("home-err").textContent = "网络不通，稍后再试"; })
-    .then(function(){ $("btn-create").disabled = false; });
+    }).catch(function(e){
+      /* 网络类错误自动重试 3 次，间隔递增；服务器明确拒绝不重试 */
+      if((!e || e.kind !== "http") && netTries < 3){
+        netTries++;
+        $("home-err").textContent = "连接不稳，自动重试中（" + netTries + "/3）…";
+        return new Promise(function(res){ setTimeout(res, 800 * netTries); }).then(attemptCreate);
+      }
+      $("home-err").textContent = errText(e); done();
+    });
   })();
 });
 $("btn-join").addEventListener("click", function(){
@@ -308,7 +342,7 @@ $("btn-join").addEventListener("click", function(){
       if(joined && joined.guest && joined.guest.id === myId) enterRoom(code, "guest", name, joined);
       else $("home-err").textContent = "加入失败，房间可能刚满了";
     });
-  }).catch(function(){ $("home-err").textContent = "网络不通，稍后再试"; })
+  }).catch(function(e){ $("home-err").textContent = errText(e); })
   .then(function(){ $("btn-join").disabled = false; });
 });
 
