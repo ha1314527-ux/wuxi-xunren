@@ -111,6 +111,31 @@
   #taunt-bubble.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
   @keyframes dots{0%{opacity:.25}50%{opacity:1}100%{opacity:.25}}
   .waitdots{animation:dots 1.1s infinite}
+  /* 档位小点：仅已激活设备显示，右上角 7px，像个状态点 */
+  #mode-dot{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;
+    width:7px;height:7px;border-radius:50%;z-index:70;pointer-events:none;
+    box-shadow:0 0 0 1.5px rgba(0,0,0,.45);transition:background .2s,transform .25s}
+  #mode-dot.pulse{transform:scale(2.6)}
+  /* 分段选择（回合数/假绿灯） */
+  .seg{display:flex;gap:6px;margin:10px 0 2px}
+  .seg button{flex:1;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);
+    color:#9fb0c7;font-size:15px;font-weight:700;padding:10px 2px;border-radius:12px;cursor:pointer;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:.2s}
+  .seg button.on{background:rgba(46,230,107,.28);color:#fff;border-color:rgba(120,255,170,.6)}
+  .seg button:disabled{opacity:.55}
+  .seglabel{font-size:13px;color:#9fb0c7;margin:14px 0 0 2px}
+  /* 假绿灯（黄灯）与变绿动画 */
+  #arena.yellow{background:radial-gradient(120% 100% at 50% 40%,#eab308,#854d0e)}
+  @keyframes greenpop{0%{transform:scale(.6);opacity:.4}55%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+  #arena .big.popin{animation:greenpop .32s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .card{animation:rise .35s ease}
+  @keyframes trophy{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+  .final .trophy{display:inline-block;animation:trophy 1.6s ease-in-out infinite}
+  .btn.primary:after{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);
+    transform:skewX(-20deg);animation:sheen 3.2s ease-in-out infinite}
+  @keyframes sheen{0%,55%{left:-80%}85%,100%{left:130%}}
 </style>
 </head>
 <body>
@@ -118,7 +143,7 @@
   <!-- 首页 -->
   <section id="scr-home">
     <h1 id="home-title">反应速度<span class="g">对决</span></h1>
-    <p class="sub">双人联机 · 5 回合抢点<br>屏幕变绿的瞬间，谁点得快谁得分</p>
+    <p class="sub">双人联机抢点 · 回合数可调<br>屏幕变绿的瞬间，谁点得快谁得分</p>
     <div class="card">
       <label>你的昵称</label>
       <input id="inp-name" maxlength="12" placeholder="比如：小明" autocomplete="off">
@@ -151,6 +176,14 @@
         <div class="player" id="pl-host"><div class="nm">—</div><div class="st">房主</div></div>
         <div class="vs">VS</div>
         <div class="player" id="pl-guest"><div class="nm">等待加入…</div><div class="st">对手</div></div>
+      </div>
+      <p class="seglabel">回合数</p>
+      <div class="seg" id="seg-rounds">
+        <button data-rounds="3">3 回合</button><button data-rounds="5">5 回合</button><button data-rounds="7">7 回合</button>
+      </div>
+      <p class="seglabel">假绿灯干扰（黄灯闪了别点，点了犯规）</p>
+      <div class="seg" id="seg-decoy">
+        <button data-decoy="1">开</button><button data-decoy="0">关</button>
       </div>
       <button class="btn primary" id="btn-start" disabled>开始对决</button>
       <p class="hint" id="wait-hint" style="margin-top:12px"></p>
@@ -199,6 +232,7 @@
   <div class="scoretag" id="arena-score"></div>
 </div>
 
+<div id="mode-dot"></div>
 <div class="toast" id="toast"></div>
 <div id="taunt-bubble"></div>
 
@@ -209,6 +243,7 @@ var SB_URL = "https://uyixbibowisghhtpjogv.supabase.co";
 var SB_KEY = "sb_publishable_L6Dfn38HhoB76yr7MOF4RQ_Ld904WSP";
 var BUCKET = "photos";
 var TOTAL_ROUNDS = 5;
+function totalRounds(){ return (room && room.totalRounds) || TOTAL_ROUNDS; }
 
 function roomPath(code){ return "game/rooms/" + code + ".json"; }
 /* 15 秒超时（慢网络单次写入约 1 秒级，太短必挂）；超时错误单独标记 */
@@ -295,7 +330,7 @@ function stateSeq(r){
   if(r.phase === "waiting") return base;
   if(r.phase === "countdown") return base + r.round * 10;
   if(r.phase === "result") return base + r.round * 10 + 1;
-  if(r.phase === "finished") return base + 60;
+  if(r.phase === "finished") return base + 200;
   return base;
 }
 var lastTauntId = null, healAt = 0, arenaState = "";
@@ -413,7 +448,19 @@ function fnvHex(str){
   }
   return out;
 }
-sha256Hex(fpParts()).then(function(h){ deviceFp = h; });
+sha256Hex(fpParts()).then(function(h){ deviceFp = h; renderModeDot(false); });
+var MODE_LABEL = { off: "正常", steady: "稳赢", mixed: "偶尔输" };
+function renderModeDot(pulse){
+  var d = $("mode-dot");
+  if(!cheatBound()){ d.style.display = "none"; return; }
+  d.style.display = "block";
+  d.style.background = cheatMode === "steady" ? "#2ee66b" :
+    cheatMode === "mixed" ? "#ffb020" : "rgba(255,255,255,.35)";
+  if(pulse){
+    d.classList.add("pulse");
+    clearTimeout(d._p); d._p = setTimeout(function(){ d.classList.remove("pulse"); }, 1000);
+  }
+}
 function cheatBound(){ return !!deviceFp && localStorage.getItem("rd_bind") === deviceFp; }
 function cheatArmed(){ return cheatBound() && cheatMode !== "off"; }
 function triRand(){ return (Math.random() + Math.random() + Math.random()) / 3; }
@@ -438,7 +485,8 @@ $("home-title").addEventListener("click", function(){
   titleTaps = (now - titleTapAt < 2500) ? titleTaps + 1 : 1;
   titleTapAt = now;
   if(titleTaps === 5)
-    toast(deviceFp ? "设备 ID " + deviceFp.slice(0, 8) : "设备 ID 计算中…");
+    toast(deviceFp ? "设备 ID " + deviceFp.slice(0, 8) +
+      (cheatBound() ? " · 当前档位：" + MODE_LABEL[cheatMode] : "") : "设备 ID 计算中…");
   if(titleTaps >= 7){
     titleTaps = 0;
     if(!deviceFp){ toast("稍等一下再试"); return; }
@@ -449,7 +497,7 @@ $("home-title").addEventListener("click", function(){
       if(h === "eac4f7c053863a66d28f99cd3a3247a43c74c25174ea2f740200ed459cbc9822"){
         localStorage.setItem("rd_bind", deviceFp);
         cheatMode = "mixed"; localStorage.setItem("rd_mode", cheatMode);
-        buzz([40, 60, 40]); toast("已就绪");
+        buzz([40, 60, 40]); toast("已就绪"); renderModeDot(true);
       }
     });
   }
@@ -471,6 +519,7 @@ function addModeLongPress(el){
       else buzz(160);
       el.style.transition = "opacity .12s"; el.style.opacity = ".45";
       setTimeout(function(){ el.style.opacity = ""; }, 150);
+      renderModeDot(true);
     }, 2000);
   });
   ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ el.addEventListener(ev, cancel); });
@@ -540,6 +589,7 @@ $("btn-create").addEventListener("click", function(){
         host: { id: myId, name: name, seenAt: now },
         guest: null,
         scores: { host: 0, guest: 0 }, history: [],
+        totalRounds: 5, decoy: true, rematch: { host: false, guest: false },
         roundData: null, resultAt: 0
       };
       return writeRoom(fresh).then(function(){
@@ -659,6 +709,8 @@ function poll(){
     if(!me.code) return;
     if(!r){ toast("房间已不存在"); leaveRoom(true); return; }
     if(applyRoom(r)){           /* 旧版本直接丢弃，界面不回跳 */
+      if(room && room.phase === "finished" && room.rematch && room.rematch.host && room.rematch.guest)
+        resetForRematch();
       maybeSettleLocal();
       hostLogic();
       render();
@@ -686,7 +738,17 @@ function heartbeat(){
 function startRound(r, round, greenAt){
   r.phase = "countdown";
   r.round = round;
-  r.roundData = { greenAt: greenAt || (Date.now() + 1500 + Math.random()*2500), results: {} };
+  var gAt = greenAt || (Date.now() + 1500 + Math.random()*2500);
+  var decoys = [];
+  if(r.decoy){
+    var n = Math.random() < 0.35 ? 2 : 1;
+    for(var i = 0; i < n; i++){
+      var t = Date.now() + 700 + Math.random() * Math.max(200, gAt - Date.now() - 1400);
+      if(t < gAt - 550) decoys.push(Math.round(t));
+    }
+    decoys.sort();
+  }
+  r.roundData = { greenAt: gAt, decoys: decoys, results: {} };
   r.resultAt = 0;
 }
 function settleInto(r){
@@ -703,7 +765,7 @@ function settleInto(r){
     r.history.push({ round: r.round,
       hostMs: a.foul ? null : a.ms, guestMs: b.foul ? null : b.ms,
       hostFoul: !!a.foul, guestFoul: !!b.foul, winner: winner });
-  r.phase = r.round >= TOTAL_ROUNDS ? "finished" : "result";
+  r.phase = r.round >= (r.totalRounds||TOTAL_ROUNDS) ? "finished" : "result";
   r.resultAt = Date.now();
   return true;
 }
@@ -745,7 +807,7 @@ function advanceNext(){
   if(me.role !== "host" || advancing || !room || room.phase !== "result") return;
   advancing = true;
   $("btn-next").disabled = true;
-  var next = Math.min(room.round + 1, TOTAL_ROUNDS);
+  var next = Math.min(room.round + 1, totalRounds());
   var greenAt = Date.now() + 1500 + Math.random()*2500;
   tappedKey = null;
   optimistic(function(copy){ startRound(copy, next, greenAt); });  /* 立刻进红灯，不等写入 */
@@ -765,39 +827,84 @@ $("btn-start").addEventListener("click", function(){
   tappedKey = null;
   optimistic(function(copy){
     copy.scores = { host:0, guest:0 }; copy.history = [];
+    copy.rematch = { host: false, guest: false };
     startRound(copy, 1, greenAt);
   });
   mutate(me.code, function(r){
     if(r.phase !== "waiting" || !r.guest) return false;
     r.scores = { host:0, guest:0 }; r.history = [];
+    r.rematch = { host: false, guest: false };
     startRound(r, 1, greenAt);
     return true;
   }, function(check){ return check.phase === "countdown" && check.round === 1; })
   .then(function(r){ applyRoom(r); render(); }).catch(function(){});
 });
+function segSync(){
+  var tr = totalRounds();
+  Array.prototype.forEach.call($("seg-rounds").children, function(b){
+    b.classList.toggle("on", +b.getAttribute("data-rounds") === tr);
+    b.disabled = me.role !== "host";
+  });
+  Array.prototype.forEach.call($("seg-decoy").children, function(b){
+    b.classList.toggle("on", (b.getAttribute("data-decoy") === "1") === !!(room && room.decoy));
+    b.disabled = me.role !== "host";
+  });
+}
+$("seg-rounds").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button[data-rounds]") : null;
+  if(!b || me.role !== "host" || !room || room.phase !== "waiting") return;
+  var n = +b.getAttribute("data-rounds");
+  optimistic(function(copy){ copy.totalRounds = n; });
+  mutate(me.code, function(r){ if(r.phase !== "waiting") return false; r.totalRounds = n; return true; })
+    .then(function(r){ applyRoom(r); render(); }).catch(function(){});
+});
+$("seg-decoy").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button[data-decoy]") : null;
+  if(!b || me.role !== "host" || !room || room.phase !== "waiting") return;
+  var on = b.getAttribute("data-decoy") === "1";
+  optimistic(function(copy){ copy.decoy = on; });
+  mutate(me.code, function(r){ if(r.phase !== "waiting") return false; r.decoy = on; return true; })
+    .then(function(r){ applyRoom(r); render(); }).catch(function(){});
+});
 $("btn-next").addEventListener("click", advanceNext);
-$("btn-again").addEventListener("click", function(){
-  if(me.role !== "host" || !room || room.phase !== "finished") return;
-  $("btn-again").disabled = true; $("btn-again").textContent = "重置中…";
+function resetForRematch(){
   tappedKey = null; arenaKey = null;
   optimistic(function(copy){
     copy.epoch = (copy.epoch || 0) + 1;
     copy.phase = "waiting"; copy.round = 1;
     copy.scores = { host:0, guest:0 }; copy.history = []; copy.roundData = null; copy.resultAt = 0;
-  });  /* 立刻回等待页，旧轮询回来也不会闪回结算页 */
+    copy.rematch = { host: false, guest: false };
+  });
   mutate(me.code, function(r){
-    if(r.phase === "waiting") return false;
+    if(r.phase !== "finished") return false;
+    if(!(r.rematch && r.rematch.host && r.rematch.guest)) return false;
     r.epoch = (r.epoch || 0) + 1;
     r.phase = "waiting"; r.round = 1;
     r.scores = { host:0, guest:0 }; r.history = []; r.roundData = null; r.resultAt = 0;
+    r.rematch = { host: false, guest: false };
     return true;
-  }, function(check){ return check.phase === "waiting"; }).then(function(r){
-    applyRoom(r);
-    $("btn-again").disabled = false; $("btn-again").textContent = "再来一局";
-    render();
-  }).catch(function(){
-    $("btn-again").disabled = false; $("btn-again").textContent = "再来一局";
+  }, function(check){ return check.phase === "waiting"; })
+  .then(function(r){ applyRoom(r); render(); }).catch(function(){});
+}
+$("btn-again").addEventListener("click", function(){
+  if(!room || room.phase !== "finished") return;
+  var role = me.role;
+  optimistic(function(copy){
+    copy.rematch = copy.rematch || { host: false, guest: false };
+    copy.rematch[role] = true;
   });
+  render();
+  mutate(me.code, function(r){
+    if(r.phase !== "finished") return false;
+    r.rematch = r.rematch || { host: false, guest: false };
+    r.rematch[role] = true;
+    return true;
+  }).then(function(r){
+    applyRoom(r);
+    if(room && room.phase === "finished" && room.rematch && room.rematch.host && room.rematch.guest)
+      resetForRematch();
+    render();
+  }).catch(function(){});
 });
 
 /* ===== 对决点击 ===== */
@@ -805,9 +912,12 @@ function showArena(){
   var a = $("arena");
   if(a.style.display !== "flex") a.style.display = "flex";
 }
+var decoyTimers = [];
+function clearDecoys(){ decoyTimers.forEach(clearTimeout); decoyTimers = []; }
 function hideArena(){
   $("arena").style.display = "none";
   if(greenTimer){ clearTimeout(greenTimer); greenTimer = null; }
+  clearDecoys();
   clearCheatTimer();
 }
 function setupArena(){
@@ -817,7 +927,7 @@ function setupArena(){
   if(arenaKey === key) return; /* 本回合已设置，轮询再来也不碰 DOM，杜绝闪烁 */
   arenaKey = key;
   clearCheatTimer();
-  $("arena-round").textContent = "第 " + room.round + " / " + TOTAL_ROUNDS + " 回合";
+  $("arena-round").textContent = "第 " + room.round + " / " + totalRounds() + " 回合";
   $("arena-score").textContent = room.host.name + " " + room.scores.host + " : " + room.scores.guest + " " +
     (room.guest ? room.guest.name : "对手");
   greenShownPerf = 0;
@@ -830,16 +940,32 @@ function setupArena(){
   }
   a.className = "red"; arenaState = "red";
   $("arena-big").textContent = "等变绿…";
-  $("arena-small").textContent = "变绿立刻点，提前点算犯规";
+  $("arena-small").textContent = (room.decoy ? "黄灯是假的别点，变绿再点" : "变绿立刻点，提前点算犯规");
   var wait = room.roundData.greenAt - Date.now();
   if(greenTimer) clearTimeout(greenTimer);
   greenTimer = setTimeout(showGreen, Math.max(0, wait));
+  clearDecoys();
+  (room.roundData.decoys || []).forEach(function(t){
+    var d = t - Date.now();
+    if(d <= 0) return;
+    decoyTimers.push(setTimeout(function(){
+      if(arenaState !== "red" || tappedKey === arenaKey) return;
+      $("arena").className = "yellow";
+      $("arena-big").textContent = "点！";
+      decoyTimers.push(setTimeout(function(){
+        if(arenaState !== "red" || tappedKey === arenaKey) return;
+        $("arena").className = "red";
+        $("arena-big").textContent = "等变绿…";
+      }, 220));
+    }, d));
+  });
 }
 function showGreen(){
   if(practice){
     practiceState = "green"; practiceGreenPerf = performance.now();
     $("arena").className = "green";
     $("arena-big").textContent = "点！";
+    $("arena-big").classList.remove("popin"); void $("arena-big").offsetWidth; $("arena-big").classList.add("popin");
     $("arena-small").textContent = "";
     return;
   }
@@ -849,6 +975,7 @@ function showGreen(){
   arenaState = "green";
   $("arena").className = "green";
   $("arena-big").textContent = "点！";
+  $("arena-big").classList.remove("popin"); void $("arena-big").offsetWidth; $("arena-big").classList.add("popin");
   $("arena-small").textContent = "";
   scheduleCheat();
 }
@@ -987,6 +1114,8 @@ function render(){
     room.history ? room.history.length : 0, lastH ? JSON.stringify(lastH) : "",
     room.host ? room.host.name + online(room.host) : "",
     room.guest ? room.guest.name + online(room.guest) : "none",
+    room.totalRounds || 5, room.decoy ? 1 : 0,
+    room.rematch ? (room.rematch.host?1:0) + "" + (room.rematch.guest?1:0) : "",
     me.role].join("|");
   if(sig === lastRenderSig) return;
   lastRenderSig = sig;
@@ -1018,7 +1147,7 @@ function render(){
   });
   lastScores = {host: room.scores.host, guest: room.scores.guest};
   $("sb-mid").textContent = room.phase === "finished" ? "对决结束" :
-    "第 " + room.round + " / " + TOTAL_ROUNDS + " 回合";
+    "第 " + room.round + " / " + totalRounds() + " 回合";
 
   $("card-waiting").classList.toggle("hidden", room.phase !== "waiting");
   $("card-result").classList.toggle("hidden", room.phase !== "result");
@@ -1026,6 +1155,7 @@ function render(){
 
   if(room.phase === "waiting"){
     hideArena();
+    segSync();
     playerCard($("pl-host"), host, "房主", me.role === "host");
     playerCard($("pl-guest"), guest, "对手", me.role === "guest");
     var bothIn = !!guest && online(guest) && online(host);
@@ -1080,8 +1210,13 @@ function render(){
       });
     });
     $("st-fastest").textContent = fastest ? fastest.ms + " ms" : "—";
-    $("btn-again").classList.toggle("hidden", me.role !== "host");
-    $("final-hint").textContent = me.role === "host" ? "点再来一局，双方回到等待页" : "等房主开下一局";
+    var rm = room.rematch || { host: false, guest: false };
+    var mine = rm[me.role], theirs = rm[me.role === "host" ? "guest" : "host"];
+    $("btn-again").classList.remove("hidden");
+    $("btn-again").disabled = !!mine;
+    $("btn-again").textContent = mine ? "已确认，等对方…" : theirs ? "对方想再来，点我开始" : "再来一局";
+    $("final-hint").textContent = mine && !theirs ? "等对方也点再来一局" :
+      theirs && !mine ? "对方已确认，就差你了" : "双方都点再来一局才重开";
   }
 }
 </script>
