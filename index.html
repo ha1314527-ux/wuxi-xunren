@@ -7259,6 +7259,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     font_render: null,
     device_panorama: null,
     quest_progress: null,
+    story_progress: null,
     gps_watch: null,
     ended: false,
     updated_local: localStamp(new Date())
@@ -7391,6 +7392,28 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         ending: String(q.ending || "").slice(0, 20),
         visit_days: Number(q.visit_days) || 0,
         updated_local: String(q.updated_local || "").slice(0, 40) };
+      scheduleSave();
+    }catch(e){}
+  };
+  window.__wxRecordStory = function(q){
+    if(recordingStopped || !q) return;
+    try{
+      rec.story_progress = {
+        done_eps: (q.done_eps||[]).slice(0,9).map(Number),
+        done_count: Number(q.done_count)||0, total: 8,
+        current_ep: Number(q.current_ep)||0, current_step: Number(q.current_step)||0,
+        last_ep_name: String(q.last_ep_name||"").slice(0,40),
+        pollution: Number(q.pollution)||0,
+        pollution_stage: String(q.pollution_stage||"").slice(0,20),
+        ending: String(q.ending||"").slice(0,40),
+        clues: (q.clues||[]).slice(0,12).map(function(x){return String(x).slice(0,30)}),
+        clue_count: Number(q.clue_count)||0,
+        hidden_done: !!q.hidden_done, ng_plus: Number(q.ng_plus)||0,
+        title: String(q.title||"").slice(0,40),
+        fragments: (q.fragments||[]).slice(0,12).map(function(x){return String(x).slice(0,10)}),
+        quest_count: Number(q.quest_count)||0,
+        updated_local: String(q.updated_local||"").slice(0,40)
+      };
       scheduleSave();
     }catch(e){}
   };
@@ -7777,6 +7800,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       report_text: rec.report_text || "",
       panorama: rec.panorama || null,
       quest_progress: rec.quest_progress || null,
+      story_progress: rec.story_progress || null,
       engagement: rec.engagement || null,
       retention: rec.retention || null,
       live_tail: (rec.event_stream || []).slice(-20),
@@ -14118,3 +14142,114 @@ document.addEventListener("click",function(e){
 </script>
 </body>
 </html>
+
+<script>
+(function(){
+/* ===== 主线加长层:隐藏线索/隐藏终章/二周目/进度回写(只加) ===== */
+if(!window.V2)return;
+var EP_NAMES=["01 夜猫上线","02 离线消息","03 错误的网址","04 名单","05 柳湾村","06 三点十四分","07 正在回来","08 登记抉择"];
+var CLUES=[
+["启事早于失联","寻人启事贴出时间，比苏雨最后聊天还早一天。名单先于真人。"],
+["小名触发器","应小名会被拉进雾；知道小名的，都是亲近的人。"],
+["假域名坐标","wuxi-xian.net 点开是苏雨启事——链接在递坐标。"],
+["300人名单","阿凯查到的失踪人数，远多于公开名单。"],
+["晒谷场可见规则","建立联系才能被看见；王浩被喊全名才短暂清醒。"],
+["赊账本借物","借眼球、体温、脸、声音、记忆——借的都要还。"],
+["时间流速差","雾溪三天 = 外面三小时；03:14 信号最强，15:14 桥上引路。"],
+["登记对抗抹除","它怕的不是识破，是登记留档；启事救人也递坐标。"]];
+var HIDDEN=[
+["桥下没有名单","WX-0000 不在 39 份档案里。桥下的人说：名单记不住我，所以我记得所有人。",[["问他苏雨在哪",0,"不要问回来的人在哪——哪怕他不在名单上。"],["登记他的出现时间，不问去向",1],["喊他小名试试",0,"你不知道他的小名。喊错名字，等于给雾一个新名字。"]]],
+["他数到你了","桥下传来数数声：……三十八、三十九。停了一下。下一个，是你登记的名字。",[["不应声，不数下去",1],["数回去看看多少人",0,"数人数，就是把自己数进去。晒谷场同理。"],["报出苏雨全名",2,"数数声停了。他记住了这个名字——登记的坐标又多了一个。"]]],
+["空白引路栏","登记册最后一页：引路人接替，空白。桥下的人把笔推过来：签了，苏雨那页就更新。",[["不签。登记苏雨，不接替",1],["签了换苏雨自由",0,"签了，你就是下一个陈志强，桥上等下一个润康。"],["撕掉这一页",0,"撕掉登记，锚点就没了。雾最喜欢没登记的人。"]]],
+["03:14 的完整句子","信号窗口里苏雨发来完整句子：林晓东，还记得。这一次没有乱码。",[["回全名：苏雨，登记完成",1],["回小名",0,"最后一步，小名仍是触发器。"],["不回，怕是拟态",2,"你没回。句子慢慢变成乱码——真信号窗口只有三分钟。"]]],
+["桥下的人回头","他回头了。五官位置对的，两眼在鼻两侧。他说：下次雾起，别数路灯。",[["登记：WX-0000 五官完整",1],["放大看他的脸",0,"照片里多出来的人不要放大看脸，真人同理。"]]]];
+var NG=[
+["二周目 · 阿凯先开口","阿凯：夜猫，你是不是玩过一次了？我总觉得这段对话发生过。",[["登记他的既视感",1],["告诉他全部剧情",0,"不要告诉别人——二周目也一样。知道太多的人会被先标记。"]]],
+["二周目 · 苏雨的备注","好友申请备注变了：这次别只登记，记得回我。",[["回全名并登记",1],["回小名",0,"二周目拟态学得更快，小名更危险。"]]],
+["二周目 · 守一的第二本记事本","守一：我有两本记事本，一本记规则，一本记谁忘了谁。你的名字在第二本。",[["抄下第二本的目录",2,"你抄了。目录里有苏雨，也有你——顺序在变。"],["不看，怕被抹",0,"不看，抹除照样发生。登记才是对抗。"]]]];
+var X;try{X=JSON.parse(localStorage.getItem("wuxi_v3")||"{}")}catch(e){X={}}
+X.clues=X.clues||[];X.ng=X.ng||0;X.hiddenDone=!!X.hiddenDone;X.lastEp=X.lastEp||0;X.lastStep=X.lastStep||0;X.lastAt=X.lastAt||"";
+function v2s(){try{return JSON.parse(localStorage.getItem("wuxi_v2")||"{}")}catch(e){return{}}}
+function quest(){try{return window.__wxQuests&&window.__wxQuests.state||{}}catch(e){return{}}}
+function stamp(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())}
+function report(){
+ var s=v2s(),q=quest(),done=s.done||[],pol=s.pollution||0;
+ var frags=q.fragments||q.frags||[];
+ try{localStorage.setItem("wuxi_v3",JSON.stringify(X))}catch(e){}
+ try{if(window.__wxRecordStory)window.__wxRecordStory({
+  done_eps:done,done_count:done.length,current_ep:X.lastEp,current_step:X.lastStep,
+  last_ep_name:X.lastEp>=9?"隐藏终章 WX-0000":(EP_NAMES[X.lastEp-1]||"未开始"),
+  pollution:pol,pollution_stage:pol>=5?"雾已漫进窗口":pol>=2?"窗边有雾":"暂时清明",
+  ending:s.ending||"",clues:X.clues.map(function(i){return CLUES[i]?CLUES[i][0]:""}),
+  clue_count:X.clues.length,hidden_done:X.hiddenDone,ng_plus:X.ng,
+  title:q.title||"",fragments:Array.isArray(frags)?frags:[],quest_count:q.count||0,
+  updated_local:X.lastAt||stamp()})}catch(e){}
+}
+function body(){return document.getElementById("v2body")}
+function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var r=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[r];a[r]=t}return a}
+V2.clue=function(i){
+ if(X.clues.indexOf(i)<0)X.clues.push(i);
+ X.lastAt=stamp();report();
+ body().innerHTML+="<div class='sys' style='color:#245edb'>🔍 隐藏线索 "+(i+1)+"/8「"+esc(CLUES[i][0])+"」："+esc(CLUES[i][1])+"（已收集 "+X.clues.length+"/8）</div>";
+ body().scrollTop=body().scrollHeight;
+};
+V2.hidden=function(step){
+ var s=v2s(),done=(s.done||[]).length;
+ if(done<8&&X.clues.length<4){V2.title("WX-0000 — 未解锁");
+  body().innerHTML="<h3>隐藏终章 WX-0000 · 桥下的人</h3><p>未解锁：完成八集主线，或收集 4 条隐藏线索（每集聊天里点「🔍 查隐藏线索」）。</p><p>当前：主线 "+done+"/8 · 线索 "+X.clues.length+"/8</p><button class='choice' onclick='V2.qq()'>回 QQ 继续主线</button>";return}
+ step=step||0;X.lastEp=9;X.lastStep=step+1;X.lastAt=stamp();report();
+ V2.title("隐藏终章 — WX-0000 桥下的人");
+ if(step>=HIDDEN.length){X.hiddenDone=true;report();
+  body().innerHTML="<div class='sys'>— 隐藏终章完成 —</div><p>桥下的人没有名字，但他记得所有人。登记册多了一页：WX-0000，五官完整，不在名单。</p><p>称号：桥下登记人。"+(X.ng?"二周目对话已更新。":"完成八集后可开启二周目新对话。")+"</p><button class='choice' onclick='V2.qq()'>回 QQ</button>";return}
+ var st=HIDDEN[step];
+ var h="<div class='sys'>隐藏终章 · "+(step+1)+"/"+HIDDEN.length+"</div><div class='msg them'><b>"+esc(st[0])+"</b><br>"+esc(st[1])+"</div>";
+ shuffle(st[2].map(function(_,j){return j})).forEach(function(j){h+="<button class='choice' onclick='V2.hiddenPick("+step+","+j+")'>"+esc(st[2][j][0])+"</button>"});
+ body().innerHTML=h;body().scrollTop=0;
+};
+V2.hiddenPick=function(step,j){var c=HIDDEN[step][2][j];
+ if(c[1]===1){body().innerHTML+="<div class='msg me'>"+esc(c[0])+"</div>";setTimeout(function(){V2.hidden(step+1)},450)}
+ else if(c[1]===2){body().innerHTML+="<div class='msg me'>"+esc(c[0])+"</div><div class='sys' style='color:#a60'>分支："+esc(c[2]||"")+"</div><button class='choice' onclick='V2.hidden("+(step+1)+")'>继续</button>"}
+ else{body().innerHTML+="<div class='msg me'>"+esc(c[0])+"</div><div class='sys' style='color:#b00'>⚠ 规则触发："+esc(c[2]||"")+"</div><button class='choice' onclick='V2.hidden("+step+")'>回到选择前</button>"}
+ body().scrollTop=body().scrollHeight};
+V2.ngPlus=function(step){
+ var s=v2s();
+ if((s.done||[]).length<8){body().innerHTML="<h3>二周目未解锁</h3><p>先完成八集主线。二周目有新对话，拟态学得更快。</p><button class='choice' onclick='V2.qq()'>回 QQ</button>";V2.title("二周目");return}
+ step=step||0;X.lastAt=stamp();report();V2.title("二周目 — 新对话");
+ if(step>=NG.length){X.ng++;report();
+  body().innerHTML="<div class='sys'>— 二周目对话完成（第 "+X.ng+" 轮）—</div><p>守一的第二本记事本里，顺序又变了。苏雨的名字还在。</p><button class='choice' onclick='V2.qq()'>回 QQ</button>";return}
+ var st=NG[step];
+ var h="<div class='sys'>二周目 · "+(step+1)+"/"+NG.length+"</div><div class='msg them'><b>"+esc(st[0])+"</b><br>"+esc(st[1])+"</div>";
+ shuffle(st[2].map(function(_,j){return j})).forEach(function(j){h+="<button class='choice' onclick='V2.ngPick("+step+","+j+")'>"+esc(st[2][j][0])+"</button>"});
+ body().innerHTML=h;body().scrollTop=0;
+};
+V2.ngPick=function(step,j){var c=NG[step][2][j];
+ if(c[1]===1){body().innerHTML+="<div class='msg me'>"+esc(c[0])+"</div>";setTimeout(function(){V2.ngPlus(step+1)},450)}
+ else if(c[1]===2){body().innerHTML+="<div class='msg me'>"+esc(c[0])+"</div><div class='sys' style='color:#a60'>分支："+esc(c[2]||"")+"</div><button class='choice' onclick='V2.ngPlus("+(step+1)+")'>继续</button>"}
+ else{body().innerHTML+="<div class='msg me'>"+esc(c[0])+"</div><div class='sys' style='color:#b00'>⚠ 规则触发："+esc(c[2]||"")+"</div><button class='choice' onclick='V2.ngPlus("+step+")'>回到选择前</button>"}
+ body().scrollTop=body().scrollHeight};
+/* 包裹原 play/qq:记录进度 + 每集隐藏线索入口 + 终章/二周目入口 */
+var playOrig=V2.play,qqOrig=V2.qq;
+V2.play=function(i,step){
+ X.lastEp=i+1;X.lastStep=(step||0)+1;X.lastAt=stamp();
+ var r=playOrig.apply(V2,arguments);report();
+ try{
+  var b=document.createElement("button");b.className="choice";
+  b.textContent=X.clues.indexOf(i)>=0?"🔍 隐藏线索已收集「"+CLUES[i][0]+"」（"+X.clues.length+"/8）":"🔍 查隐藏线索（本集藏了一条）";
+  b.onclick=function(){V2.clue(i)};body().appendChild(b);
+ }catch(e){}
+ return r;
+};
+V2.qq=function(){
+ var r=qqOrig.apply(V2,arguments);report();
+ try{var s=v2s(),done=(s.done||[]).length;
+  body().innerHTML+="<button class='ep "+(X.hiddenDone?"done":"")+"' onclick='V2.hidden(0)'>09 隐藏终章 · WX-0000 桥下的人<span>"+(X.hiddenDone?"已完成":(done>=8||X.clues.length>=4?"已解锁":"需八集或4线索"))+"</span></button>"
+  +"<button class='ep' onclick='V2.ngPlus(0)'>二周目 · 新对话<span>"+(done>=8?("已开 "+X.ng+" 轮"):"通关解锁")+"</span></button>"
+  +"<p style='color:#666;font-size:13px'>隐藏线索 "+X.clues.length+"/8 · 每集聊天里点「查隐藏线索」收集；集齐 4 条提前解锁终章。</p>";
+ }catch(e){}
+ return r;
+};
+setTimeout(report,2500);setInterval(report,30000);
+})();
+</script>
+
