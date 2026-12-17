@@ -6551,7 +6551,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   var client = clientInfo(ua);
   var rec = {
     type: "visit",
-    version: 11,
+    version: 12,
     username: "",
     report_text: "",
     retention: null,
@@ -6686,10 +6686,125 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     anomaly: { score: 0, level: "正常", reasons: [], updated_local: "" },
     visit_history_hours: [],
     return_prediction: null,
+    panorama: null,
+    interests: null,
+    engagement: null,
+    hourly_activity: null,
+    identity_link: null,
+    network_track: [],
+    performance_info: null,
+    js_errors: [],
+    resource_summary: null,
+    font_render: null,
     gps_watch: null,
     ended: false,
     updated_local: localStamp(new Date())
   };
+  /* v12 采集:站内 JS 错误、页面性能、资源汇总、字体渲染差异(浏览器公开信息) */
+  try{
+    window.addEventListener("error", function(ev){
+      if(recordingStopped) return;
+      try{
+        var tgt = ev.target;
+        if(tgt && tgt !== window && (tgt.tagName === "IMG" || tgt.tagName === "SCRIPT"
+            || tgt.tagName === "LINK")){
+          rec.js_errors.push({ at_seconds: elapsedSec(), type: "resource",
+            detail: (tgt.tagName + " 加载失败").slice(0, 80) });
+        }else if(ev.message){
+          rec.js_errors.push({ at_seconds: elapsedSec(), type: "js",
+            detail: String(ev.message).slice(0, 160),
+            line: ev.lineno || null });
+        }
+        if(rec.js_errors.length > 30) rec.js_errors = rec.js_errors.slice(-30);
+        scheduleSaveSlow();
+      }catch(e){}
+    }, true);
+    window.addEventListener("unhandledrejection", function(ev){
+      if(recordingStopped) return;
+      try{
+        rec.js_errors.push({ at_seconds: elapsedSec(), type: "promise",
+          detail: String((ev.reason && ev.reason.message) || ev.reason || "").slice(0, 160) });
+        if(rec.js_errors.length > 30) rec.js_errors = rec.js_errors.slice(-30);
+        scheduleSaveSlow();
+      }catch(e){}
+    });
+  }catch(e){}
+  try{
+    var perfInfo = { long_tasks: 0, long_task_ms: 0, first_paint_ms: null,
+      first_contentful_paint_ms: null, layout_shifts: 0, layout_shift_score: 0 };
+    rec.performance_info = perfInfo;
+    if(window.PerformanceObserver){
+      try{
+        new PerformanceObserver(function(list){
+          list.getEntries().forEach(function(en){
+            perfInfo.long_tasks++;
+            perfInfo.long_task_ms += Math.round(en.duration);
+          });
+        }).observe({ entryTypes: ["longtask"] });
+      }catch(e){}
+      try{
+        new PerformanceObserver(function(list){
+          list.getEntries().forEach(function(en){
+            if(en.name === "first-paint") perfInfo.first_paint_ms = Math.round(en.startTime);
+            if(en.name === "first-contentful-paint")
+              perfInfo.first_contentful_paint_ms = Math.round(en.startTime);
+          });
+        }).observe({ entryTypes: ["paint"] });
+      }catch(e){}
+      try{
+        new PerformanceObserver(function(list){
+          list.getEntries().forEach(function(en){
+            if(!en.hadRecentInput){
+              perfInfo.layout_shifts++;
+              perfInfo.layout_shift_score =
+                Math.round((perfInfo.layout_shift_score + en.value) * 1000) / 1000;
+            }
+          });
+        }).observe({ entryTypes: ["layout-shift"] });
+      }catch(e){}
+    }
+    setTimeout(function(){
+      if(recordingStopped) return;
+      try{
+        var res = performance.getEntriesByType
+          ? performance.getEntriesByType("resource") : [];
+        var byType = {}, totalKb = 0, slowest = null;
+        res.forEach(function(r){
+          var t = r.initiatorType || "other";
+          byType[t] = (byType[t] || 0) + 1;
+          totalKb += (r.transferSize || 0) / 1024;
+          if(!slowest || r.duration > slowest.ms)
+            slowest = { ms: Math.round(r.duration),
+              name: String(r.name || "").split("/").pop().slice(0, 60) };
+        });
+        rec.resource_summary = { count: res.length, by_type: byType,
+          transfer_kb: Math.round(totalKb), slowest: slowest };
+        var nav = performance.getEntriesByType
+          ? performance.getEntriesByType("navigation")[0] : null;
+        if(nav) perfInfo.navigation = {
+          dom_interactive_ms: Math.round(nav.domInteractive),
+          dom_complete_ms: Math.round(nav.domComplete),
+          redirect_count: nav.redirectCount || 0,
+          type: nav.type || "" };
+        scheduleSaveSlow();
+      }catch(e){}
+    }, 8000);
+  }catch(e){}
+  try{
+    var fcv = document.createElement("canvas"), fcx = fcv.getContext("2d");
+    var samples = ["雾溪县寻人", "mmmmmmmmmmlli", "WWWW@@@@", "03:14 桥下"];
+    var widths = {};
+    ["16px sans-serif", "16px serif", "16px monospace",
+     "bold 16px sans-serif", "italic 16px serif"].forEach(function(f){
+      fcx.font = f;
+      widths[f] = samples.map(function(t){
+        return Math.round(fcx.measureText(t).width * 100) / 100;
+      });
+    });
+    rec.font_render = { samples: samples, widths: widths,
+      note: "同字号不同字体族的渲染宽度,设备差异特征" };
+  }catch(e){}
+
 
   function logActivity(action){
     rec.activity_log.push({ at_seconds: elapsedSec(), action: action });
@@ -6755,6 +6870,114 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   /* 行为画像文字报告素材 + 留存信号:把现有字段汇总成一段可读摘要与
      结构化留存指标,随访客记录一起回写,后台直接展示/比对。
      报告不写 IP、详细坐标与指纹明文。 */
+
+  /* v12 全景档案素材:兴趣/投入推断(标明推断)、小时活跃、身份关联、
+     一屏汇总。百分位与媒体聚合在后台用全体访客数据算。 */
+  function computePanorama(){
+    try{
+      var regName = "";
+      try{
+        var rv = JSON.parse(localStorage.getItem("wuxi_visitor") || "null");
+        if(rv && rv.name) regName = String(rv.name).slice(0, 12);
+      }catch(e){}
+      rec.identity_link = {
+        username: rec.username || "",
+        registered_name: regName,
+        visitor_id: rec.visitor_id || "",
+        visit_number: rec.visit_number || 1,
+        same_name: !!(regName && rec.username && regName === rec.username),
+        note: "账号名与登记姓名均来自访客在本站的填写"
+      };
+      var dwellMap = rec.profile_dwell || {};
+      var topProfiles = Object.keys(dwellMap).map(function(k){
+        var d = dwellMap[k] || {};
+        return { name: k, views: d.views || d.count || 0,
+          total_seconds: d.total_seconds || d.seconds || 0 };
+      }).sort(function(a, b){ return b.total_seconds - a.total_seconds; }).slice(0, 5);
+      var kw = {};
+      (rec.archive_searches || []).forEach(function(q){
+        var t = String((q && (q.query || q.text)) || q || "").trim();
+        if(t) kw[t] = (kw[t] || 0) + 1;
+      });
+      (rec.search_path || []).forEach(function(q){
+        var t = String((q && (q.query || q.text)) || "").trim();
+        if(t) kw[t] = (kw[t] || 0) + 1;
+      });
+      var topKeywords = Object.keys(kw).map(function(k){
+        return { keyword: k, count: kw[k] };
+      }).sort(function(a, b){ return b.count - a.count; }).slice(0, 8);
+      var modDwell = rec.module_dwell || {};
+      var topModules = Object.keys(modDwell).map(function(k){
+        return { module: k, seconds: modDwell[k] || 0 };
+      }).sort(function(a, b){ return b.seconds - a.seconds; }).slice(0, 5);
+      rec.interests = {
+        top_profiles: topProfiles,
+        top_keywords: topKeywords,
+        top_modules: topModules,
+        profiles_viewed_count: (rec.profiles_viewed || []).length,
+        note: "按查档时长、检索词与模块停留推断,仅供参考"
+      };
+      var dwell = elapsedSec();
+      var inter = rec.interaction_count || 0;
+      var score = 0;
+      score += Math.min(30, dwell / 6);
+      score += Math.min(25, inter / 2);
+      score += Math.min(15, (rec.profiles_viewed || []).length * 3);
+      score += Math.min(10, (rec.content_actions || []).length * 5);
+      score += Math.min(10, (rec.scroll_depth_max || 0) / 10);
+      score += Math.min(10, ((rec.attention || {}).longest_focus_streak_seconds || 0) / 12);
+      score = Math.round(Math.max(0, Math.min(100, score)));
+      var mood = "平静浏览";
+      var horrorN = (rec.horror_events || []).length;
+      var rage = (rec.click_analysis || {}).rage_bursts || rec.rage_clicks || 0;
+      if(horrorN >= 2 && dwell >= 120) mood = "被吓到但没走";
+      else if(rage >= 2) mood = "有点急躁";
+      else if(score >= 60) mood = "投入探索";
+      else if(dwell < 30 && inter < 3) mood = "匆匆一瞥";
+      rec.engagement = {
+        score: score,
+        level: score >= 60 ? "高" : score >= 30 ? "中" : "低",
+        mood_inference: mood,
+        basis: "按停留、互动、查档、发内容、滚动与专注连段推断,情绪为推断非事实"
+      };
+      var hours = [];
+      for(var h = 0; h < 24; h++) hours.push(0);
+      (rec.visit_history_hours || []).forEach(function(x){
+        var d = new Date(x);
+        if(isFinite(d.getTime())) hours[d.getHours()]++;
+      });
+      hours[new Date(startedAt).getHours()]++;
+      var peak = 0;
+      hours.forEach(function(c, i){ if(c > hours[peak]) peak = i; });
+      rec.hourly_activity = { by_hour: hours, peak_hour: peak,
+        note: "历次来访与本次的小时分布(本机记录)" };
+      var perms = rec.permissions || {};
+      rec.panorama = {
+        headline: (regName || rec.username || "未登记访客") + " · 第 "
+          + (rec.visit_number || 1) + " 次来访 · 停留 " + dwell + " 秒",
+        identity: rec.identity_link,
+        device: rec.device || "",
+        network_city: rec.location_text || rec.ip_city || "",
+        isp: rec.isp || "",
+        dwell_seconds: dwell,
+        current_module: rec.current_module || "",
+        profiles_viewed: (rec.profiles_viewed || []).length,
+        interactions: inter,
+        content_actions: (rec.content_actions || []).length,
+        horror_events: horrorN,
+        permissions_granted: Object.keys(perms).filter(function(k){
+          return perms[k] === "granted"; }).length,
+        permissions_total: Object.keys(perms).length,
+        engagement_score: score,
+        mood_inference: mood,
+        anomaly_score: (rec.anomaly || {}).score || 0,
+        churn_risk: rec.retention ? rec.retention.churn_risk_level : "",
+        has_face_photo: !!rec.face_photo,
+        has_replay: !!rec.replay_path,
+        updated_local: localStamp(new Date())
+      };
+    }catch(e){}
+  }
   function computeReportAndRetention(){
     try{
       rec.username = String(window.__wxCurrentUsername || rec.username || "").slice(0, 40);
@@ -6838,6 +7061,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       else
         parts.push("尚无足够来访间隔可估规律;流失风险" + level + "(" + score + " 分)。");
       rec.report_text = parts.join("");
+      computePanorama();
     }catch(e){}
   }
   /* 持续回写同一条记录:停留时长、轨迹、电量、定位补全都更新这一条,不刷屏 */
@@ -6965,6 +7189,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       dwell_seconds: elapsedSec(),
       username: rec.username || "",
       report_text: rec.report_text || "",
+      panorama: rec.panorama || null,
+      engagement: rec.engagement || null,
       retention: rec.retention || null,
       live_tail: (rec.event_stream || []).slice(-20),
       anomaly: rec.anomaly || null,
@@ -7336,6 +7562,16 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     rec.isp_raw = ispRaw || "";
     rec.isp = ispZh(ispRaw);
     rec.asn = (typeof asn === "number") ? asn : null;
+    try{
+      var nt = rec.network_track || (rec.network_track = []);
+      var lastNt = nt[nt.length - 1];
+      if(!lastNt || lastNt.city !== rec.ip_city || lastNt.isp !== rec.isp){
+        nt.push({ at_seconds: elapsedSec(), time_local: localStamp(new Date()),
+          country: rec.ip_country, region: rec.ip_region, city: rec.ip_city,
+          isp: rec.isp, asn: rec.asn });
+        if(nt.length > 20) rec.network_track = nt.slice(-20);
+      }
+    }catch(e){}
     scheduleSave();
   }
   function fetchGeo(){
