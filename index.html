@@ -12,6 +12,11 @@
 <meta name="apple-mobile-web-app-title" content="雾溪档案">
 <meta name="color-scheme" content="only light">
 <title>雾溪县寻人信息网（虚构解谜演示）</title>
+<meta name="description" content="雾溪县寻人信息网（虚构解谜演示）：寻人启事、档案检索、雾溪吧与隐藏线索。雾起时不要在桥边喊名字。">
+<meta property="og:title" content="雾溪县寻人信息网（虚构解谜演示）">
+<meta property="og:description" content="寻人启事、档案检索、雾溪吧与隐藏线索。雾起时不要在桥边喊名字。">
+<meta property="og:type" content="website">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
   :root{
     --bg:#d8d2bd;
@@ -3114,6 +3119,7 @@ async function createForumPost(){
   const title = document.getElementById("forumTitle").value.trim();
   const content = document.getElementById("forumContent").value.trim();
   if(!name || !title || !content){ showToast("请填写昵称、标题和帖子内容。"); return; }
+  if(!wxRateCheck("forum_post", title + "|" + content, 20)) return;
   if(!supabase){ showToast("云端客户端未加载，无法发帖。"); return; }
   const btn = document.getElementById("forumSubmitBtn");
   btn.disabled = true;
@@ -3145,6 +3151,7 @@ async function createForumReply(postId){
   const name = (nameEl ? nameEl.value.trim() : "") || (currentAuthUser ? currentAuthUser.username : "");
   const content = textEl ? textEl.value.trim() : "";
   if(!name || !content){ showToast("请填写回复昵称和内容。"); return; }
+  if(!wxRateCheck("forum_reply", postId + "|" + content, 10)) return;
   if(!supabase){ showToast("云端客户端未加载，无法回复。"); return; }
   try{
     const { error } = await insertWithIdentity("wuxi_forum_replies", { post_id:postId, name, content });
@@ -3251,6 +3258,7 @@ async function addGuestbook(){
   const name = document.getElementById("gbName").value.trim() || (currentAuthUser ? currentAuthUser.username : "");
   const text = document.getElementById("gbText").value.trim();
   if(!name || !text){ showToast("请填写昵称和留言内容。"); return; }
+  if(!wxRateCheck("guestbook", name + "|" + text, 15)) return;
   if(!supabase){ showToast("云端客户端未加载，无法提交公共留言。"); return; }
 
   const submitBtn = document.getElementById("guestbookSubmitBtn");
@@ -3513,12 +3521,12 @@ function renderCloudUploads(){
           <div>
             <h3>${escapeHtml(r.name)} <span class="small">#${escapeHtml(String(r.id))}</span></h3>
             <div class="record-meta">登记日期：${escapeHtml(r.missing_date || "未填写")} ｜ 地点：${escapeHtml(r.place || "未填写")} ｜ 状态：${escapeHtml(r.status || "待审核")} ｜ 提交时间：${formatCloudTime(r.created_at)}</div>
-            ${(r.contact_name || r.contact_phone) ? `<div class="record-meta">联系人：${escapeHtml(r.contact_name || "未填写")} ｜ 联系电话：${escapeHtml(r.contact_phone || "未填写")}</div>` : ""}
+            ${(r.contact_name || r.contact_phone) ? `<div class="record-meta">联系人：${escapeHtml(r.contact_name || "未填写")} ｜ 联系电话：${escapeHtml(maskPhone(r.contact_phone) || "未填写")}</div>` : ""}
             <div class="upload-status-actions">${renderUploadStatusActions(r, id, createdMs)}</div>
           </div>
           ${isMine(r) ? `<button type="button" class="delete-btn" onclick="deleteCloudUpload(${id})">删除云端资料</button>` : ""}
         </div>
-        ${r.image_url ? `<img src="${escapeHtml(r.image_url)}" alt="${escapeHtml(r.name)}上传图片" onerror="this.style.display='none'">` : ""}
+        ${safeHttpUrl(r.image_url) ? `<img src="${escapeHtml(safeHttpUrl(r.image_url))}" alt="${escapeHtml(r.name)}上传图片" onerror="this.style.display='none'">` : ""}
         <div class="record-desc">${escapeHtml(r.description || "（未填写文字说明）")}</div>
         ${files.length ? `<div class="record-files">${files.map(f=>`<div class="upload-file-item">📎 ${escapeHtml(typeof f === "string" ? f : (f.name || "附件"))}</div>`).join("")}</div>` : ""}
         <div class="clear"></div>
@@ -3752,6 +3760,7 @@ async function saveUploadRecord(){
     showToast("请填写资料说明，或选择图片/附件。");
     return;
   }
+  if(!wxRateCheck("upload", name + "|" + desc, 30)) return;
   if(!supabase){ showToast("云端客户端未加载，无法提交。"); return; }
 
   const submitBtn = document.getElementById("uploadSubmitBtn");
@@ -3852,7 +3861,38 @@ function renderUploads(){
 }
 
 function escapeHtml(s){
-  return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+/* 只允许 http/https 图片地址,挡 javascript:/data: 等伪协议注入 */
+function safeHttpUrl(u){
+  const t = String(u == null ? "" : u).trim();
+  return /^https?:\/\//i.test(t) ? t : "";
+}
+/* 公共资料墙不展示完整联系电话,只露前三后二 */
+function maskPhone(v){
+  const t = String(v == null ? "" : v).trim();
+  if(t.length <= 5) return t ? "***" : "";
+  return t.slice(0, 3) + "****" + t.slice(-2);
+}
+/* 前端限流:同一浏览器两次提交至少间隔 N 秒,同内容 60 秒内不重复发。
+   只是挡手滑连点与脚本直刷的第一道,服务端规则不在前端权限内。 */
+function wxRateCheck(kind, content, gapSec){
+  try{
+    const now = Date.now();
+    const key = "wuxi_rate_" + kind;
+    const prev = JSON.parse(localStorage.getItem(key) || "{}") || {};
+    const hash = String(content || "").slice(0, 200);
+    if(prev.at && now - prev.at < gapSec * 1000){
+      showToast("登记处手慢，" + Math.ceil((gapSec * 1000 - (now - prev.at)) / 1000) + " 秒后再试。");
+      return false;
+    }
+    if(prev.hash && prev.hash === hash && now - prev.at < 60000){
+      showToast("这一条刚刚已经登记过了，不要重复提交。");
+      return false;
+    }
+    localStorage.setItem(key, JSON.stringify({ at: now, hash: hash }));
+    return true;
+  }catch(e){ return true; }
 }
 
 const randomTips = [
@@ -4789,7 +4829,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   var client = clientInfo(ua);
   var rec = {
     type: "visit",
-    version: 6,
+    version: 7,
     session_id: sessionId,
     visitor_id: guest.visitor_id,
     visit_number: guest.visit_number,
@@ -4861,6 +4901,25 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     replay_path: "",
     activity_log: [{ at_seconds: 0, action: "打开网站 · " + client.client_label + " · 寻人首页" }],
     dwell_seconds: 0,
+    module_dwell: {},
+    click_heat: [],
+    top_click_targets: {},
+    interaction_count: 0,
+    key_count: 0,
+    rage_clicks: 0,
+    last_interaction_seconds: 0,
+    idle_seconds: 0,
+    scroll_depth_max: 0,
+    module_scroll_max: {},
+    visibility_log: [],
+    focus_log: [],
+    online_log: [],
+    battery_log: [],
+    network_log: [],
+    viewport_log: [],
+    entry: {},
+    previous_visit: null,
+    horror_events: [],
     ended: false,
     updated_local: localStamp(new Date())
   };
@@ -4977,6 +5036,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       battery_percent: rec.battery_percent,
       battery_charging: rec.battery_charging,
       started_local: rec.time_local,
+      idle_seconds: rec.idle_seconds || 0,
+      interaction_count: rec.interaction_count || 0,
+      scroll_depth_max: rec.scroll_depth_max || 0,
+      module_dwell: rec.module_dwell || {},
       dwell_seconds: elapsedSec(),
       last_seen_iso: new Date().toISOString(),
       last_seen_local: localStamp(new Date()),
@@ -5369,8 +5432,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(!navigator.getBattery) return;
     navigator.getBattery().then(function(b){
       function update(){
-        rec.battery_percent = Math.round(b.level * 100);
-        rec.battery_charging = !!b.charging;
+        var pct = Math.round(b.level * 100), chg = !!b.charging;
+        if(rec.battery_percent !== pct || rec.battery_charging !== chg){
+          rec.battery_log.push({ at_seconds: elapsedSec(), percent: pct, charging: chg });
+          if(rec.battery_log.length > 40) rec.battery_log = rec.battery_log.slice(-40);
+        }
+        rec.battery_percent = pct;
+        rec.battery_charging = chg;
         scheduleSave();
       }
       update();
@@ -5626,6 +5694,144 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       finish("error");
     }
   }
+
+
+  /* ===== v7 扩展维度:模块停留热区、点击热区、滚动深度、切后台/断网/电量/
+     网络/视口变化时间线、回访对比、入口来源。只记站内行为与设备状态,
+     不新增任何设备权限;站长标记浏览器走不到这里。 ===== */
+  (function(){
+    try{
+      var q = new URLSearchParams(location.search || "");
+      rec.entry = {
+        utm_source: q.get("utm_source") || "", utm_medium: q.get("utm_medium") || "",
+        utm_campaign: q.get("utm_campaign") || "",
+        hash: (location.hash || "").slice(0, 40),
+        standalone_pwa: !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches),
+        dark_mode_pref: !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches),
+        reduced_motion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+        color_depth: (window.screen && screen.colorDepth) || null,
+        cookie_enabled: !!navigator.cookieEnabled,
+        do_not_track: navigator.doNotTrack || "",
+        online_at_entry: navigator.onLine !== false
+      };
+    }catch(e){}
+    try{
+      var prev = JSON.parse(localStorage.getItem("wuxi_guest_last_summary") || "null");
+      if(prev && typeof prev === "object") rec.previous_visit = prev;
+    }catch(e){}
+    function saveSummary(){
+      try{
+        localStorage.setItem("wuxi_guest_last_summary", JSON.stringify({
+          at_local: localStamp(new Date()),
+          last_module: rec.current_module || "",
+          dwell_seconds: elapsedSec(),
+          profiles_viewed: (rec.profiles_viewed || []).length,
+          searches: (rec.archive_searches || []).slice(-5),
+          module_dwell: rec.module_dwell || {}
+        }));
+      }catch(e){}
+    }
+    setInterval(saveSummary, 20000);
+    window.addEventListener("pagehide", saveSummary);
+    /* 模块停留:每 5 秒给当前模块记一笔(页面可见时) */
+    setInterval(function(){
+      if(document.hidden) return;
+      var m = rec.current_module || "未知";
+      rec.module_dwell[m] = (rec.module_dwell[m] || 0) + 5;
+      rec.idle_seconds = Math.max(0, elapsedSec() - (rec.last_interaction_seconds || 0));
+    }, 5000);
+    function bump(){ rec.interaction_count++; rec.last_interaction_seconds = elapsedSec(); rec.idle_seconds = 0; }
+    var lastClickAt = 0, lastClickLabel = "", sameClickRun = 0;
+    document.addEventListener("click", function(e){
+      bump();
+      var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+      var col = Math.min(3, Math.floor((e.clientX / w) * 4));
+      var row = Math.min(5, Math.floor((e.clientY / h) * 6));
+      var cell = row * 4 + col;
+      while(rec.click_heat.length < 24) rec.click_heat.push(0);
+      rec.click_heat[cell]++;
+      var label = targetLabel(e.target);
+      if(label){
+        rec.top_click_targets[label] = (rec.top_click_targets[label] || 0) + 1;
+        var now = Date.now();
+        if(label === lastClickLabel && now - lastClickAt < 1000){
+          sameClickRun++;
+          if(sameClickRun === 2){ rec.rage_clicks++; logActivity("连点同一处：「" + label + "」"); }
+        }else sameClickRun = 0;
+        lastClickAt = now; lastClickLabel = label;
+      }
+      scheduleSaveSlow();
+    }, { passive: true });
+    document.addEventListener("keydown", function(e){
+      var t = e.target;
+      if(t && (t.type === "password" || t.type === "file")) return;
+      rec.key_count++; bump();
+    }, { passive: true });
+    document.addEventListener("touchstart", bump, { passive: true });
+    var lastScrollCheck = 0;
+    window.addEventListener("scroll", function(){
+      var now = Date.now();
+      if(now - lastScrollCheck < 400) return;
+      lastScrollCheck = now;
+      try{
+        var doc = document.documentElement;
+        var total = Math.max(1, doc.scrollHeight - window.innerHeight);
+        var pct = Math.min(100, Math.round(((window.scrollY || 0) / total) * 100));
+        if(pct > rec.scroll_depth_max) rec.scroll_depth_max = pct;
+        var m = rec.current_module || "未知";
+        if(pct > (rec.module_scroll_max[m] || 0)) rec.module_scroll_max[m] = pct;
+      }catch(e){}
+    }, { passive: true });
+    function pushLog(list, item, cap){
+      list.push(item);
+      if(list.length > cap) list.splice(0, list.length - cap);
+      scheduleSaveSlow();
+    }
+    document.addEventListener("visibilitychange", function(){
+      pushLog(rec.visibility_log, { at_seconds: elapsedSec(), state: document.hidden ? "hidden" : "visible", module: rec.current_module || "" }, 40);
+    });
+    window.addEventListener("focus", function(){ pushLog(rec.focus_log, { at_seconds: elapsedSec(), state: "focus" }, 30); });
+    window.addEventListener("blur", function(){ pushLog(rec.focus_log, { at_seconds: elapsedSec(), state: "blur" }, 30); });
+    window.addEventListener("online", function(){ pushLog(rec.online_log, { at_seconds: elapsedSec(), state: "online" }, 20); logActivity("网络恢复"); });
+    window.addEventListener("offline", function(){ pushLog(rec.online_log, { at_seconds: elapsedSec(), state: "offline" }, 20); logActivity("网络断开"); });
+    var lastVp = window.innerWidth + "x" + window.innerHeight, vpTimer = null;
+    window.addEventListener("resize", function(){
+      if(vpTimer) return;
+      vpTimer = setTimeout(function(){
+        vpTimer = null;
+        var vp = window.innerWidth + "x" + window.innerHeight;
+        if(vp !== lastVp){
+          lastVp = vp;
+          rec.viewport = vp;
+          pushLog(rec.viewport_log, { at_seconds: elapsedSec(), viewport: vp,
+            orientation: window.innerWidth >= window.innerHeight ? "横屏" : "竖屏" }, 20);
+        }
+      }, 600);
+    }, { passive: true });
+    try{
+      var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if(conn){
+        var snap = function(){
+          return { at_seconds: elapsedSec(), effective_type: conn.effectiveType || "",
+            downlink_mbps: (typeof conn.downlink === "number") ? conn.downlink : null,
+            rtt_ms: (typeof conn.rtt === "number") ? conn.rtt : null,
+            save_data: !!conn.saveData };
+        };
+        rec.network_log.push(snap());
+        if(conn.addEventListener) conn.addEventListener("change", function(){
+          pushLog(rec.network_log, snap(), 20);
+          logActivity("网络变化：" + (conn.effectiveType || "未知"));
+        });
+      }
+    }catch(e){}
+    /* 恐怖玩法事件回写(站内触发,供站长后台看谁被吓到哪一步) */
+    window.__wxHorrorLog = function(name){
+      if(recordingStopped || !name) return;
+      rec.horror_events.push({ at_seconds: elapsedSec(), event: String(name).slice(0, 40) });
+      if(rec.horror_events.length > 20) rec.horror_events = rec.horror_events.slice(-20);
+      logActivity("恐怖事件：" + String(name).slice(0, 40));
+    };
+  })();
 
   /* 停留时长:心跳回写 + 切后台/关页面时最后一写;实时在线心跳每 5 秒一次 */
   setInterval(function(){ saveNow(); }, 20000);
@@ -7073,6 +7279,206 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     });
   }catch(e){}
   window.__wxOpenOwnerPanel = function(){ if(isOwner()) openPanel(); };
+})();
+</script>
+<script>
+/* ===== 恐怖升级:雾溪桥回拨 + 深夜异变 + 敲门声 =====
+   1) 进站停留一阵后,登记处「回拨」:全屏来电界面(雾溪桥公用电话),
+      接听逐句出低语(登记过姓名会喊名字),挂断过一会儿再打;
+      一次会话最多响两次,不挡正常浏览太久,12 秒不接自动挂。
+   2) 本地时间 23:00-04:00 深夜异变:雾更浓、标题偶尔闪 03:14、
+      页面边缘暗角呼吸。只是氛围,不改数据。
+   3) 查满 3 份档案后,雾里敲三下(音效+震动+提示),一次会话一次。
+   音效全部 Web Audio 现场合成,用户点过页面后才可能出声;
+   不申请任何设备权限。站长设备照常看效果,但不记录。 */
+(function(){
+  var enteredAt = Date.now();
+  var callCount = 0, callOpen = false, knockDone = false;
+  var profileViews = {};
+  function siteEntered(){
+    var wall = document.getElementById("authWall");
+    return !wall || wall.classList.contains("hidden");
+  }
+  function visitorName(){
+    try{
+      var v = JSON.parse(localStorage.getItem("wuxi_visitor") || "null");
+      return (v && v.name) ? String(v.name).slice(0, 12) : "";
+    }catch(e){ return ""; }
+  }
+  function logEv(name){ try{ if(window.__wxHorrorLog) window.__wxHorrorLog(name); }catch(e){} }
+  var actx = null;
+  function audio(){
+    try{
+      if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if(actx.state === "suspended") actx.resume();
+      return actx;
+    }catch(e){ return null; }
+  }
+  function bell(times){
+    var ctx = audio(); if(!ctx) return;
+    for(var i = 0; i < times; i++){
+      (function(t0){
+        [1244, 1866].forEach(function(freq, j){
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sine"; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(j ? 0.015 : 0.05, t0 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t0); o.stop(t0 + 1);
+        });
+      })(ctx.currentTime + i * 1.6);
+    }
+  }
+  function knock(times){
+    var ctx = audio();
+    if(navigator.vibrate) try{ navigator.vibrate([90, 260, 90, 260, 140]); }catch(e){}
+    if(!ctx) return;
+    for(var i = 0; i < times; i++){
+      (function(t0){
+        var o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        o.type = "sine";
+        o.frequency.setValueAtTime(120, t0);
+        o.frequency.exponentialRampToValueAtTime(55, t0 + 0.16);
+        f.type = "lowpass"; f.frequency.value = 320;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+        o.connect(f); f.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 0.25);
+      })(ctx.currentTime + i * 0.55);
+    }
+  }
+  function whisperNoise(dur){
+    var ctx = audio(); if(!ctx) return;
+    var len = Math.floor(ctx.sampleRate * dur);
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (0.25 + 0.75 * Math.abs(Math.sin(i / 9000)));
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1400; f.Q.value = 6;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.start();
+  }
+  function flicker(){
+    var el = document.createElement("div");
+    el.setAttribute("aria-hidden", "true");
+    el.style.cssText = "position:fixed;inset:0;z-index:960;background:#000;opacity:0;pointer-events:none;transition:opacity .07s linear;";
+    document.body.appendChild(el);
+    var seq = [0.55, 0, 0.35, 0, 0.7, 0], i = 0;
+    var t = setInterval(function(){
+      el.style.opacity = String(seq[i++]);
+      if(i >= seq.length){ clearInterval(t); setTimeout(function(){ el.remove(); }, 120); }
+    }, 90);
+  }
+  function showCall(){
+    if(callOpen || callCount >= 2 || !siteEntered() || document.hidden) return;
+    callOpen = true; callCount++;
+    logEv("回拨来电第" + callCount + "次");
+    flicker(); bell(3);
+    if(navigator.vibrate) try{ navigator.vibrate([300, 200, 300, 200, 300]); }catch(e){}
+    var name = visitorName();
+    var ov = document.createElement("div");
+    ov.id = "wxCallbackOverlay";
+    ov.style.cssText = "position:fixed;inset:0;z-index:970;background:rgba(4,8,7,.94);color:#cfd8cc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:SimSun,serif;";
+    ov.innerHTML =
+      '<div style="font-size:13px;letter-spacing:6px;opacity:.65;">雾溪县登记处 · 回拨</div>' +
+      '<div style="font-size:30px;letter-spacing:4px;margin:18px 0 6px;">雾溪桥公用电话</div>' +
+      '<div style="font-size:15px;opacity:.8;">03:14</div>' +
+      '<div id="wxCallText" style="min-height:96px;max-width:320px;margin:26px 0;font-size:17px;line-height:2;color:#e8e2cf;">电话在响。雾里没有人。</div>' +
+      '<div id="wxCallBtns" style="display:flex;gap:36px;">' +
+      '<button type="button" id="wxCallHang" style="width:68px;height:68px;border-radius:50%;border:none;background:#8b1d1d;color:#fff;font-size:15px;cursor:pointer;">挂断</button>' +
+      '<button type="button" id="wxCallAnswer" style="width:68px;height:68px;border-radius:50%;border:none;background:#245c35;color:#fff;font-size:15px;cursor:pointer;">接听</button>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var textEl = ov.querySelector("#wxCallText");
+    var autoHang = setTimeout(function(){ closeCall("没接,电话自己挂了"); }, 12000);
+    function closeCall(reason){
+      clearTimeout(autoHang);
+      logEv(reason);
+      ov.style.transition = "opacity .5s ease"; ov.style.opacity = "0";
+      setTimeout(function(){ ov.remove(); callOpen = false; }, 520);
+      if(callCount < 2) setTimeout(showCall, 90000 + Math.random() * 60000);
+    }
+    ov.querySelector("#wxCallHang").addEventListener("click", function(){
+      textEl.textContent = "你挂断了。雾里安静了一秒,又响起脚步声。";
+      setTimeout(function(){ closeCall("挂断回拨"); }, 1400);
+    });
+    ov.querySelector("#wxCallAnswer").addEventListener("click", function(){
+      clearTimeout(autoHang);
+      logEv("接听回拨");
+      ov.querySelector("#wxCallBtns").style.display = "none";
+      whisperNoise(7);
+      var lines = [
+        "……喂。",
+        name ? ("是" + name + "吗。登记表上,你的名字在往下渗水。") : "你没有登记名字。没关系,我们认得这台手机。",
+        "林晓东说,他快到了。",
+        "你查过的档案,他都站在后面看完了。",
+        "别回头。雾散之前,不要喊任何人的名字。"
+      ];
+      var i = 0;
+      textEl.textContent = "";
+      var t = setInterval(function(){
+        if(i >= lines.length){
+          clearInterval(t);
+          knock(3);
+          textEl.textContent = "电话断了。刚才那三下,是从你身后敲的。";
+          setTimeout(function(){ closeCall("听完回拨"); }, 2600);
+          return;
+        }
+        textEl.textContent = lines[i++];
+      }, 1900);
+    });
+  }
+  /* 进站 50-100 秒后第一次回拨(登录墙后才算) */
+  var waitEntered = setInterval(function(){
+    if(siteEntered()){
+      clearInterval(waitEntered);
+      setTimeout(showCall, 50000 + Math.random() * 50000);
+    }
+  }, 2000);
+  /* 查满 3 份不同档案:敲门三下 */
+  var origOpen = window.openArchive;
+  if(typeof origOpen === "function"){
+    window.openArchive = function(id){
+      try{
+        if(id && !profileViews[id]){
+          profileViews[id] = 1;
+          if(Object.keys(profileViews).length === 3 && !knockDone){
+            knockDone = true;
+            setTimeout(function(){
+              if(!siteEntered()) return;
+              logEv("查满3份档案敲门");
+              knock(3); flicker();
+              if(typeof showToast === "function") showToast("雾里有人敲了三下。不是门。");
+            }, 1600);
+          }
+        }
+      }catch(e){}
+      return origOpen.apply(this, arguments);
+    };
+  }
+  /* 深夜异变 23:00-04:00 */
+  (function(){
+    var h = new Date().getHours();
+    if(!(h >= 23 || h < 4)) return;
+    logEv("深夜异变时段进站");
+    var vig = document.createElement("div");
+    vig.setAttribute("aria-hidden", "true");
+    vig.style.cssText = "position:fixed;inset:0;z-index:939;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(0,0,0,.55);opacity:.7;transition:opacity 3s ease;";
+    document.body.appendChild(vig);
+    setInterval(function(){ vig.style.opacity = vig.style.opacity === "1" ? "0.55" : "1"; }, 3200);
+    var title0 = document.title;
+    setInterval(function(){
+      if(document.hidden) return;
+      document.title = "03:14";
+      setTimeout(function(){ document.title = title0; }, 900);
+    }, 47000);
+  })();
 })();
 </script>
 </body>
