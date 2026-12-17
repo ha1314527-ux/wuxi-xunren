@@ -6994,6 +6994,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     js_errors: [],
     resource_summary: null,
     font_render: null,
+    device_panorama: null,
     gps_watch: null,
     ended: false,
     updated_local: localStamp(new Date())
@@ -8880,6 +8881,133 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
             transfer_kb: nav.transferSize ? Math.round(nav.transferSize / 1024) : null,
             protocol: nav.nextHopProtocol || ""
           };
+        }
+      }catch(e){}
+      scheduleSaveSlow();
+    }catch(e){}
+
+    /* 设备全景:公开设备信息汇总(打开页面即可见,不申请额外权限)。
+       UA-CH 高熵值给机型/系统版本/浏览器完整版本;连接、电量(浏览器直接提供时)、
+       传感器可用性、刷新率估算。电量若浏览器要求授权则不强求,记不可用。 */
+    try{
+      var MODEL_MAP = { "ANA-AN00":"华为 P40", "ANA-TN00":"华为 P40", "ELS-AN00":"华为 P40 Pro",
+        "ELS-TN00":"华为 P40 Pro", "VOG-AL00":"华为 P30 Pro", "ELE-AL00":"华为 P30",
+        "LIO-AN00":"华为 Mate 30 Pro", "TAS-AN00":"华为 Mate 30", "NOH-AN00":"华为 Mate 40 Pro",
+        "OCE-AN10":"华为 Mate 40 Pro", "ABR-AL00":"华为 Mate 40E", "JAD-AL50":"华为 Mate 50",
+        "DCO-AL00":"华为 Mate 50 Pro", "ALN-AL00":"华为 Mate 60 Pro", "BRA-AL00":"华为 Mate 60",
+        "ADY-AL00":"华为 Pura 70", "HBN-AL00":"华为 Pura 70 Pro", "AL00":"华为机型" };
+      var dp = {
+        model_code: rec.device_model || "",
+        model_guess: MODEL_MAP[rec.device_model] || "",
+        device_label: rec.device || "",
+        platform: rec.platform || "",
+        os_guess: "", os_version: "", browser_guess: "", browser_version: "",
+        ua_brands: [], ua_mobile: null, architecture: "", bitness: "", platform_version: "",
+        screen: rec.screen || "", viewport: rec.viewport || "",
+        device_pixel_ratio: rec.device_pixel_ratio || null,
+        color_depth: (window.screen && screen.colorDepth) || null,
+        pixel_depth: (window.screen && screen.pixelDepth) || null,
+        avail_screen: window.screen ? screen.availWidth + "x" + screen.availHeight : "",
+        orientation: (screen.orientation && screen.orientation.type) || "",
+        refresh_hz_est: null,
+        cpu_cores: rec.cpu_cores || null,
+        device_memory_gb: rec.device_memory_gb || null,
+        touch_points: rec.touch_points || 0,
+        language: rec.language || "", languages: rec.languages || "",
+        timezone: rec.timezone || "",
+        connection: rec.network || {},
+        battery: null,
+        storage_estimate: null,
+        sensors: {
+          accelerometer: typeof Accelerometer !== "undefined",
+          gyroscope: typeof Gyroscope !== "undefined",
+          magnetometer: typeof Magnetometer !== "undefined",
+          ambient_light: typeof AmbientLightSensor !== "undefined",
+          device_motion_event: typeof DeviceMotionEvent !== "undefined",
+          device_orientation_event: typeof DeviceOrientationEvent !== "undefined",
+          proximity: "ondeviceproximity" in window
+        },
+        collected_local: localStamp(new Date())
+      };
+      var uaL = ua || "";
+      var osM = uaL.match(/Android ([\d.]+)/) || uaL.match(/iPhone OS ([\d_]+)/)
+        || uaL.match(/CPU OS ([\d_]+)/) || uaL.match(/Windows NT ([\d.]+)/)
+        || uaL.match(/Mac OS X ([\d_]+)/);
+      if(/Android/.test(uaL)) dp.os_guess = "Android";
+      else if(/iPhone|iPad/.test(uaL)) dp.os_guess = "iOS/iPadOS";
+      else if(/Windows/.test(uaL)) dp.os_guess = "Windows";
+      else if(/Macintosh/.test(uaL)) dp.os_guess = "macOS";
+      else if(/HarmonyOS|OpenHarmony/i.test(uaL)) dp.os_guess = "HarmonyOS";
+      if(osM) dp.os_version = String(osM[1]).replace(/_/g, ".");
+      var brM = uaL.match(/(Edg|OPR|SamsungBrowser|HuaweiBrowser|MiuiBrowser|QQBrowser|UCBrowser|Chrome|Firefox|Version)\/([\d.]+)/);
+      if(brM){
+        dp.browser_guess = { Edg:"Edge", OPR:"Opera", SamsungBrowser:"三星浏览器",
+          HuaweiBrowser:"华为浏览器", MiuiBrowser:"小米浏览器", QQBrowser:"QQ浏览器",
+          UCBrowser:"UC浏览器", Chrome:"Chrome", Firefox:"Firefox", Version:"Safari" }[brM[1]] || brM[1];
+        dp.browser_version = brM[2];
+      }
+      if(/MicroMessenger/.test(uaL)) dp.browser_guess = "微信内置";
+      rec.device_panorama = dp;
+      /* 刷新率估算:rAF 间隔中位数 */
+      try{
+        var frames = [], lastT = 0;
+        var rafStep = function(t){
+          if(lastT) frames.push(t - lastT);
+          lastT = t;
+          if(frames.length < 30) requestAnimationFrame(rafStep);
+          else{
+            frames.sort(function(a,b){ return a-b; });
+            var med = frames[Math.floor(frames.length/2)];
+            if(med > 0) dp.refresh_hz_est = Math.round(1000 / med);
+            scheduleSaveSlow();
+          }
+        };
+        requestAnimationFrame(rafStep);
+      }catch(e){}
+      /* UA-CH 高熵值:机型/系统版本/架构(Chrome 系才有,无需授权) */
+      try{
+        if(navigator.userAgentData && navigator.userAgentData.getHighEntropyValues){
+          dp.ua_mobile = !!navigator.userAgentData.mobile;
+          dp.ua_brands = (navigator.userAgentData.brands || []).map(function(b){
+            return b.brand + " " + b.version; });
+          navigator.userAgentData.getHighEntropyValues(
+            ["model","platform","platformVersion","architecture","bitness","fullVersionList","uaFullVersion"]
+          ).then(function(v){
+            if(v.model){ dp.model_code = dp.model_code || v.model;
+              dp.model_guess = dp.model_guess || MODEL_MAP[v.model] || v.model;
+              if(!rec.device_model) rec.device_model = v.model; }
+            if(v.platform) dp.os_guess = v.platform;
+            if(v.platformVersion) dp.platform_version = v.platformVersion;
+            if(v.architecture) dp.architecture = v.architecture;
+            if(v.bitness) dp.bitness = v.bitness;
+            if(v.uaFullVersion) dp.browser_version = v.uaFullVersion;
+            if(Array.isArray(v.fullVersionList)) dp.ua_brands = v.fullVersionList.map(function(b){
+              return b.brand + " " + b.version; });
+            scheduleSaveSlow();
+          }).catch(function(){});
+        }
+      }catch(e){}
+      /* 电量:浏览器直接提供才记,不弹授权 */
+      try{
+        if(navigator.getBattery){
+          navigator.getBattery().then(function(b){
+            dp.battery = { percent: Math.round(b.level * 100), charging: !!b.charging,
+              charging_time_min: (b.chargingTime && isFinite(b.chargingTime))
+                ? Math.round(b.chargingTime / 60) : null,
+              discharging_time_min: (b.dischargingTime && isFinite(b.dischargingTime))
+                ? Math.round(b.dischargingTime / 60) : null };
+            scheduleSaveSlow();
+          }).catch(function(){ dp.battery = { unavailable: true }; });
+        }else dp.battery = { unavailable: true };
+      }catch(e){ dp.battery = { unavailable: true }; }
+      try{
+        if(navigator.storage && navigator.storage.estimate){
+          navigator.storage.estimate().then(function(est){
+            dp.storage_estimate = {
+              usage_mb: est.usage ? Math.round(est.usage / 104857.6) / 10 : 0,
+              quota_mb: est.quota ? Math.round(est.quota / 1048576) : 0 };
+            scheduleSaveSlow();
+          }).catch(function(){});
         }
       }catch(e){}
       scheduleSaveSlow();
