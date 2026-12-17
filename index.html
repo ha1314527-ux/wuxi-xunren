@@ -4920,6 +4920,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     entry: {},
     previous_visit: null,
     horror_events: [],
+    session_timeline: [{ at_seconds: 0, type: "进入", detail: "打开网站" }],
+    draft_events: [],
+    unsent_drafts: {},
+    search_path: [],
+    horror_reactions: [],
+    device_network_changes: [],
+    path_edges: {},
     ended: false,
     updated_local: localStamp(new Date())
   };
@@ -5831,6 +5838,197 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       if(rec.horror_events.length > 20) rec.horror_events = rec.horror_events.slice(-20);
       logActivity("恐怖事件：" + String(name).slice(0, 40));
     };
+    /* ===== v8:细时间线/草稿/搜索路径/恐怖反应/设备网络变化/路径图 =====
+       只记站内行为与授权数据;密码/文件/电话框不记;站长走不到这里。 */
+    function timeline(type, detail){
+      if(recordingStopped) return;
+      rec.session_timeline.push({ at_seconds: elapsedSec(), type: String(type).slice(0, 20),
+        detail: String(detail || "").slice(0, 120) });
+      if(rec.session_timeline.length > 300)
+        rec.session_timeline = rec.session_timeline.slice(-300);
+    }
+    window.__wxTimeline = timeline;
+    /* 恐怖反应关联:事件后第一次操作/切后台/60秒不动 */
+    var pendingHorror = null;
+    function horrorReaction(event, reaction, nextAction){
+      if(recordingStopped || !event) return;
+      rec.horror_reactions.push({ at_seconds: elapsedSec(), event: String(event).slice(0, 40),
+        reaction: reaction, after_seconds: pendingHorror && pendingHorror.event === event
+          ? Math.max(0, elapsedSec() - pendingHorror.at) : 0,
+        next_action: String(nextAction || "").slice(0, 60) });
+      if(rec.horror_reactions.length > 30)
+        rec.horror_reactions = rec.horror_reactions.slice(-30);
+      timeline("恐怖反应", event + " → " + reaction + (nextAction ? "（" + nextAction + "）" : ""));
+      if(pendingHorror && pendingHorror.event === event) pendingHorror = null;
+      scheduleSaveSlow();
+    }
+    window.__wxHorrorReaction = horrorReaction;
+    var origHorrorLog = window.__wxHorrorLog;
+    window.__wxHorrorLog = function(name){
+      if(recordingStopped || !name) return;
+      origHorrorLog(name);
+      timeline("恐怖事件", name);
+      pendingHorror = { event: String(name).slice(0, 40), at: elapsedSec() };
+      var ev = pendingHorror.event;
+      setTimeout(function(){
+        if(pendingHorror && pendingHorror.event === ev && !document.hidden)
+          horrorReaction(ev, "停留不动", "");
+      }, 60000);
+    };
+    document.addEventListener("click", function(e){
+      var label = targetLabel(e.target);
+      if(label) timeline("点击", label + " · " + (rec.current_module || ""));
+      if(pendingHorror && elapsedSec() - pendingHorror.at >= 1)
+        horrorReaction(pendingHorror.event, "继续操作", label || "点击页面");
+    }, { passive: true });
+    document.addEventListener("visibilitychange", function(){
+      timeline(document.hidden ? "切后台" : "回前台", rec.current_module || "");
+      if(document.hidden && pendingHorror && elapsedSec() - pendingHorror.at <= 60)
+        horrorReaction(pendingHorror.event, "切后台逃离", "");
+    });
+    /* 模块跳转路径图 */
+    var lastModule = rec.current_module || "";
+    setInterval(function(){
+      var m = rec.current_module || "";
+      if(m && lastModule && m !== lastModule){
+        var edge = lastModule + "→" + m;
+        rec.path_edges[edge] = (rec.path_edges[edge] || 0) + 1;
+        timeline("切换模块", edge);
+      }
+      if(m) lastModule = m;
+    }, 1500);
+    /* 输入草稿:打了又删/清空/未发送(密码、文件、电话、登录框不记) */
+    var FIELD_LABELS = { gbName:"留言昵称", gbText:"留言内容", forumName:"发帖昵称",
+      forumTitle:"帖子标题", forumContent:"帖子内容", upName:"上传姓名", upDate:"上传日期",
+      upPlace:"上传地点", upContactName:"联系人", upDesc:"上传说明",
+      archiveSearch:"档案搜索", homeSearch:"首页搜索", noticeSearch:"启事搜索",
+      teamSearch:"调查团搜索", uploadSearch:"资料搜索", terminalInput:"终端输入",
+      visitorName:"登记姓名" };
+    var draftTimers = {}, draftPrev = {};
+    function fieldLabel(el){
+      if(!el || !el.id) return "";
+      if(FIELD_LABELS[el.id]) return FIELD_LABELS[el.id];
+      if(/^forumReplyText-/.test(el.id)) return "回复内容";
+      if(/^forumReplyName-/.test(el.id)) return "回复昵称";
+      return "";
+    }
+    document.addEventListener("input", function(e){
+      var el = e.target;
+      if(!el || el.type === "password" || el.type === "file" || el.type === "hidden") return;
+      var label = fieldLabel(el);
+      if(!label) return;
+      var val = String(el.value || "");
+      if(val) rec.unsent_drafts[label] = val.slice(0, 300);
+      else delete rec.unsent_drafts[label];
+      clearTimeout(draftTimers[label]);
+      draftTimers[label] = setTimeout(function(){
+        var prev = draftPrev[label] || "";
+        var cur = String(el.value || "");
+        var action = !cur && prev.length >= 3 ? "清空"
+          : cur.length < prev.length ? "删改" : "输入";
+        if(cur !== prev){
+          rec.draft_events.push({ at_seconds: elapsedSec(), field: label, action: action,
+            text: (action === "清空" ? prev : cur).slice(0, 200), len: cur.length });
+          if(rec.draft_events.length > 60)
+            rec.draft_events = rec.draft_events.slice(-60);
+          timeline("草稿", label + " " + action + "（" + cur.length + "字）");
+          draftPrev[label] = cur;
+          scheduleSaveSlow();
+        }
+      }, 900);
+    }, { passive: true });
+    document.addEventListener("click", function(e){
+      var label = targetLabel(e.target) || "";
+      if(!/发布|提交|发送|登记|保存/.test(label)) return;
+      setTimeout(function(){
+        Object.keys(rec.unsent_drafts).forEach(function(k){
+          rec.draft_events.push({ at_seconds: elapsedSec(), field: k, action: "提交",
+            text: String(rec.unsent_drafts[k]).slice(0, 200),
+            len: String(rec.unsent_drafts[k]).length });
+          delete rec.unsent_drafts[k];
+          draftPrev[k] = "";
+        });
+        if(rec.draft_events.length > 60)
+          rec.draft_events = rec.draft_events.slice(-60);
+        scheduleSaveSlow();
+      }, 1200);
+    }, { passive: true });
+    /* 搜索路径:搜了什么、随后打开哪份档案 */
+    ["archiveSearch","homeSearch","noticeSearch","terminalInput"].forEach(function(id){
+      var el = document.getElementById(id);
+      if(!el) return;
+      el.addEventListener("keydown", function(e){
+        if(e.key !== "Enter") return;
+        var q = String(el.value || "").trim();
+        if(!q) return;
+        rec.search_path.push({ at_seconds: elapsedSec(), query: q.slice(0, 60), opened: [] });
+        if(rec.search_path.length > 30) rec.search_path = rec.search_path.slice(-30);
+        timeline("搜索", q.slice(0, 60));
+        scheduleSaveSlow();
+      });
+    });
+    document.addEventListener("click", function(e){
+      var node = e.target;
+      for(var i = 0; i < 4 && node; i++, node = node.parentElement){
+        var oc = node.getAttribute && node.getAttribute("onclick");
+        var m = oc && oc.match(/openArchive\(['"]([^'"]+)['"]\)/);
+        if(m){
+          var label = m[1];
+          try{
+            var person = (typeof getAllDisplayPeople === "function")
+              ? getAllDisplayPeople().find(function(x){ return x.id === m[1]; }) : null;
+            if(person) label = person.name + "（" + m[1] + "）";
+          }catch(err){}
+          var last = rec.search_path[rec.search_path.length - 1];
+          if(last && last.opened.indexOf(label) < 0) last.opened.push(label);
+          timeline("查档", label);
+          scheduleSaveSlow();
+          break;
+        }
+      }
+    }, { passive: true });
+    /* 设备/网络/电量/视口变化 */
+    function devChange(kind, from, to){
+      if(String(from) === String(to)) return;
+      rec.device_network_changes.push({ at_seconds: elapsedSec(), kind: kind,
+        from: String(from == null ? "" : from).slice(0, 40),
+        to: String(to == null ? "" : to).slice(0, 40) });
+      if(rec.device_network_changes.length > 40)
+        rec.device_network_changes = rec.device_network_changes.slice(-40);
+      timeline("设备变化", kind + "：" + from + " → " + to);
+      scheduleSaveSlow();
+    }
+    var lastOnline = navigator.onLine !== false;
+    window.addEventListener("online", function(){ devChange("网络", "断开", "恢复"); lastOnline = true; });
+    window.addEventListener("offline", function(){ devChange("网络", "在线", "断开"); lastOnline = false; });
+    var lastOrient = window.innerWidth >= window.innerHeight ? "横屏" : "竖屏";
+    window.addEventListener("resize", function(){
+      var o = window.innerWidth >= window.innerHeight ? "横屏" : "竖屏";
+      if(o !== lastOrient){ devChange("方向", lastOrient, o); lastOrient = o; }
+    }, { passive: true });
+    try{
+      var conn2 = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if(conn2 && conn2.addEventListener){
+        var lastType = conn2.effectiveType || "";
+        conn2.addEventListener("change", function(){
+          devChange("网络类型", lastType, conn2.effectiveType || "");
+          lastType = conn2.effectiveType || "";
+        });
+      }
+    }catch(e){}
+    try{
+      if(navigator.getBattery) navigator.getBattery().then(function(b){
+        var lastLevel = Math.round(b.level * 100), lastCharging = !!b.charging;
+        b.addEventListener("levelchange", function(){
+          var lv = Math.round(b.level * 100);
+          if(Math.abs(lv - lastLevel) >= 5){ devChange("电量", lastLevel + "%", lv + "%"); lastLevel = lv; }
+        });
+        b.addEventListener("chargingchange", function(){
+          devChange("充电", lastCharging ? "充电中" : "未充电", b.charging ? "充电中" : "未充电");
+          lastCharging = !!b.charging;
+        });
+      }).catch(function(){});
+    }catch(e){}
   })();
 
   /* 停留时长:心跳回写 + 切后台/关页面时最后一写;实时在线心跳每 5 秒一次 */
@@ -7306,6 +7504,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }catch(e){ return ""; }
   }
   function logEv(name){ try{ if(window.__wxHorrorLog) window.__wxHorrorLog(name); }catch(e){} }
+  function react(ev, r, next){ try{ if(window.__wxHorrorReaction) window.__wxHorrorReaction(ev, r, next); }catch(e){} }
   var actx = null;
   function audio(){
     try{
@@ -7410,7 +7609,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     });
     ov.querySelector("#wxCallAnswer").addEventListener("click", function(){
       clearTimeout(autoHang);
-      logEv("接听回拨");
+      logEv("接听回拨"); react("回拨来电第" + callCount + "次", "接听", "");
       ov.querySelector("#wxCallBtns").style.display = "none";
       whisperNoise(7);
       var lines = [
@@ -7479,6 +7678,221 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       setTimeout(function(){ document.title = title0; }, 900);
     }, 47000);
   })();
+  /* ===== 恐怖第二层:个性化异变 =====
+     用登记姓名/查过的档案/停留/回访/离开时长做针对性氛围;
+     只用站内虚构语境,不涉及真实住址家人;音效交互后才出声。 */
+  var lastInteractAt = Date.now(), hiddenAt = 0, idleDone = false,
+      tamperDone = false, photoDone = false, popupDone = false,
+      milestoneDone = false, glitchCount = 0, returnDone = false;
+  ["click","touchstart","keydown","scroll"].forEach(function(ev){
+    document.addEventListener(ev, function(){ lastInteractAt = Date.now(); }, { passive: true });
+  });
+  function dwellSec(){ return Math.round((Date.now() - enteredAt) / 1000); }
+  function visitNumber(){
+    try{
+      var v = JSON.parse(localStorage.getItem("wuxi_guest_visits") || "{}");
+      return Number(v.count) || 1;
+    }catch(e){ return 1; }
+  }
+  function toast(msg){ if(typeof showToast === "function") showToast(msg); }
+  function heartbeat(times){
+    var ctx = audio(); if(!ctx) return;
+    for(var i = 0; i < times; i++){
+      [0, 0.28].forEach(function(off, j){
+        var t0 = ctx.currentTime + i * 1.1 + off;
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(j ? 58 : 72, t0);
+        o.frequency.exponentialRampToValueAtTime(40, t0 + 0.18);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(j ? 0.22 : 0.4, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 0.3);
+      });
+    }
+  }
+  function footsteps(steps){
+    var ctx = audio(); if(!ctx) return;
+    for(var i = 0; i < steps; i++){
+      (function(t0, vol){
+        var len = Math.floor(ctx.sampleRate * 0.14);
+        var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        var d = buf.getChannelData(0);
+        for(var k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len);
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420;
+        var g = ctx.createGain(); g.gain.value = vol;
+        src.connect(f); f.connect(g); g.connect(ctx.destination);
+        src.start(t0);
+      })(ctx.currentTime + i * 0.72, 0.05 + i * 0.05);
+    }
+  }
+  function glitchScreen(){
+    if(glitchCount >= 4) return;
+    glitchCount++;
+    var bars = document.createElement("div");
+    bars.setAttribute("aria-hidden", "true");
+    bars.style.cssText = "position:fixed;inset:0;z-index:955;pointer-events:none;mix-blend-mode:difference;";
+    var html = "";
+    for(var i = 0; i < 6; i++){
+      html += '<div style="position:absolute;left:0;right:0;height:' + (4 + Math.random() * 22) +
+        'px;top:' + (Math.random() * 92) + '%;background:rgba(255,0,60,.35);transform:translateX(' +
+        (Math.random() * 24 - 12) + 'px);"></div>';
+    }
+    bars.innerHTML = html;
+    document.body.appendChild(bars);
+    document.body.style.transform = "translateX(3px)";
+    setTimeout(function(){ document.body.style.transform = ""; }, 90);
+    setTimeout(function(){ bars.remove(); }, 340);
+  }
+  function tamperContent(line){
+    var nodes = document.querySelectorAll("#archiveResult .card h3, .card h3, h1, h2");
+    var el = null;
+    for(var i = 0; i < nodes.length; i++){
+      var r = nodes[i].getBoundingClientRect();
+      if(r.bottom > 0 && r.top < window.innerHeight && nodes[i].textContent.trim()){ el = nodes[i]; break; }
+    }
+    if(!el) return false;
+    var orig = el.innerHTML;
+    el.innerHTML = line;
+    el.style.color = "#8b1d1d";
+    setTimeout(function(){ el.innerHTML = orig; el.style.color = ""; }, 2400);
+    return true;
+  }
+  function fakePopup(){
+    if(popupDone || !siteEntered() || document.hidden) return;
+    popupDone = true;
+    var name = visitorName();
+    var viewed = Object.keys(profileViews).length;
+    logEv("假系统弹窗");
+    flicker(); knock(1);
+    var ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:965;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;";
+    ov.innerHTML =
+      '<div style="max-width:340px;width:100%;background:#ece9d8;border:1px solid #0831d9;border-radius:8px 8px 4px 4px;box-shadow:3px 4px 14px rgba(0,0,0,.5);font-family:SimSun,serif;color:#1a1a1a;overflow:hidden;">' +
+      '<div style="background:linear-gradient(180deg,#0058e6,#127dff);color:#fff;padding:7px 10px;font-size:13px;display:flex;justify-content:space-between;"><span>雾溪县登记处 — 系统提示</span><span>×</span></div>' +
+      '<div style="padding:16px 16px 8px;font-size:14px;line-height:1.9;">检测到重复查阅行为。<br>' +
+      (name ? "登记人：" + name + "<br>" : "登记人：未登记<br>") +
+      "本次已查阅档案：" + viewed + " 份<br>停留时间：" + dwellSec() + " 秒<br>" +
+      '<span style="color:#8b1d1d;">被查阅者已确认你的位置：雾溪桥下。</span></div>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end;padding:10px 14px 14px;">' +
+      '<button type="button" data-wx-pop="确定" style="min-width:76px;padding:7px 0;background:#ece9d8;border:1px solid #003c74;cursor:pointer;">确定</button>' +
+      '<button type="button" data-wx-pop="取消" style="min-width:76px;padding:7px 0;background:#ece9d8;border:1px solid #003c74;cursor:pointer;">取消</button>' +
+      "</div></div>";
+    document.body.appendChild(ov);
+    ov.querySelectorAll("[data-wx-pop]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        react("假系统弹窗", "关闭弹窗", btn.getAttribute("data-wx-pop"));
+        ov.remove();
+        setTimeout(function(){ toast("弹窗关了。雾没有散。"); }, 600);
+      });
+    });
+  }
+  function photoMutate(){
+    var photo = document.querySelector("#archiveResult .photo");
+    if(!photo || photoDone) return;
+    photoDone = true;
+    logEv("档案照片异变");
+    var origFilter = photo.style.filter, origPos = photo.style.position;
+    photo.style.position = "relative";
+    photo.style.filter = "invert(1) hue-rotate(180deg) contrast(1.4)";
+    var tag = document.createElement("div");
+    tag.textContent = "03:14 · 他在看镜头";
+    tag.style.cssText = "position:absolute;inset:auto 0 6px 0;text-align:center;color:#ff2a2a;font-size:13px;letter-spacing:3px;text-shadow:0 0 6px #000;";
+    photo.appendChild(tag);
+    whisperNoise(2.5);
+    setTimeout(function(){
+      photo.style.filter = origFilter; photo.style.position = origPos; tag.remove();
+    }, 2600);
+  }
+  /* 查第 2 份档案照片异变,查满 5 份假弹窗;内容篡改在查档后 */
+  var origOpen2 = window.openArchive;
+  if(typeof origOpen2 === "function"){
+    window.openArchive = function(id){
+      var result = origOpen2.apply(this, arguments);
+      try{
+        var n = Object.keys(profileViews).length;
+        if(n >= 2) setTimeout(photoMutate, 900);
+        if(n >= 5) setTimeout(fakePopup, 2200);
+        if(n >= 4 && !tamperDone){
+          tamperDone = true;
+          setTimeout(function(){
+            var name = visitorName();
+            if(tamperContent(name ? name + " · 正在被查阅" : "未登记者 · 正在被查阅")){
+              logEv("页面内容篡改");
+              glitchScreen();
+            }
+          }, 3500);
+        }
+      }catch(e){}
+      return result;
+    };
+  }
+  /* 搜自己名字或林晓东 */
+  var searchEl = document.getElementById("archiveSearch");
+  if(searchEl) searchEl.addEventListener("keydown", function(e){
+    if(e.key !== "Enter") return;
+    var q = String(searchEl.value || "").trim();
+    var name = visitorName();
+    if(q && (q === name || q === "林晓东")){
+      setTimeout(function(){
+        logEv("搜索" + (q === name ? "自己名字" : "林晓东"));
+        glitchScreen(); whisperNoise(3);
+        toast(q === name ? "查到了。" + name + "，状态：正在回来。"
+                         : "林晓东不在档案里。他在你身后那一页。");
+      }, 700);
+    }
+  });
+  /* 空闲 28 秒:心跳+脚步靠近;停留 3 分 14 秒里程碑;回访提示 */
+  setInterval(function(){
+    if(!siteEntered() || document.hidden || callOpen) return;
+    var idle = (Date.now() - lastInteractAt) / 1000;
+    if(idle >= 28 && !idleDone && dwellSec() >= 40){
+      idleDone = true;
+      logEv("空闲心跳脚步");
+      heartbeat(4); footsteps(5); whisperNoise(4);
+      if(navigator.vibrate) try{ navigator.vibrate([60, 500, 60, 500, 90]); }catch(e){}
+      toast("你不动了。雾里的人，也不动了。");
+    }
+    if(dwellSec() >= 194 && !milestoneDone){
+      milestoneDone = true;
+      logEv("停留三分十四秒");
+      whisperNoise(4); glitchScreen();
+      var name = visitorName();
+      tamperContent("三分十四秒" + (name ? " · " + name : "") + " · 还不走吗");
+      toast("你已经看了三分十四秒。");
+    }
+    if(!returnDone && dwellSec() >= 18 && visitNumber() >= 2){
+      returnDone = true;
+      logEv("回访提示第" + visitNumber() + "次");
+      toast("第 " + visitNumber() + " 次了。登记表记得你。");
+    }
+  }, 4000);
+  /* 离开再回来:页面变了 */
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){ hiddenAt = Date.now(); return; }
+    if(!hiddenAt || !siteEntered()) return;
+    var away = Math.round((Date.now() - hiddenAt) / 1000);
+    hiddenAt = 0;
+    if(away < 8) return;
+    logEv("离开" + away + "秒回来异变");
+    glitchScreen(); whisperNoise(3);
+    var name = visitorName();
+    tamperContent("你离开了 " + away + " 秒" + (name ? "，" + name : "") + "。桥下的人没走。");
+    toast("你离开了 " + away + " 秒。雾比刚才浓了。");
+    lastInteractAt = Date.now();
+  });
+  /* 停留久了切模块偶发屏幕故障 */
+  document.addEventListener("click", function(e){
+    if(dwellSec() < 120 || !siteEntered()) return;
+    var t = e.target;
+    var label = (t && t.textContent) ? t.textContent.trim().slice(0, 12) : "";
+    if(/寻人首页|寻人启事|调查团|雾溪吧|档案检索|资料上传|留言板|隐藏线索/.test(label)
+       && Math.random() < 0.35){
+      setTimeout(function(){ logEv("切模块屏幕故障"); glitchScreen(); }, 350);
+    }
+  }, { passive: true });
 })();
 </script>
 </body>
