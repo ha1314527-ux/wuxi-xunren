@@ -11451,7 +11451,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     var id = identity();
     var entry = { cmdId: String(cmd.id), type: String(cmd.type || ""),
       at: Date.now(), ok: !!ok };
-    if(detail) entry.detail = String(detail).slice(0, 40);
+    if(detail) entry.detail = String(detail).slice(0, 240); /* 拍照回执 detail 要装下照片路径 */
     id.ids.forEach(function(visitorId){
       ackChain = ackChain.then(function(){
         var path = "commands/ack/" + encodeURIComponent(visitorId) + ".json";
@@ -11824,6 +11824,268 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     });
   }
 
+  /* ---------- 掌控「拍照」指令:明示确认后才开摄像头,保留 REC,不暗拍 ---------- */
+  function putBlob(path, blob, contentType){
+    return fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
+      method: "POST",
+      headers: {
+        "apikey": PHOTO_SUPABASE_KEY,
+        "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+        "Content-Type": contentType,
+        "x-upsert": "true"
+      },
+      body: blob
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  }
+  function photoRequestCmd(cmd, payload){
+    if(!siteEntered()) return Promise.resolve("defer");
+    if(document.getElementById("wxPhotoRequestOverlay") ||
+       document.getElementById("wxPhotoCaptureOverlay"))
+      return Promise.resolve({ ok: false, detail: "photo_busy" });
+    return new Promise(function(resolve){
+      var settled = false;
+      function settle(result){
+        if(settled) return;
+        settled = true;
+        resolve(result);
+      }
+      /* 第一步:明示确认框,访客点同意之前绝不开摄像头 */
+      var box = document.createElement("div");
+      box.id = "wxPhotoRequestOverlay";
+      box.style.cssText = "position:fixed;inset:0;z-index:999996;background:rgba(4,8,6,.55);"
+        + "display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
+      var card = document.createElement("div");
+      card.style.cssText = "width:min(92vw,400px);background:#ece9d8;border:2px solid #5a6b5f;"
+        + "box-shadow:6px 6px 0 rgba(0,0,0,.45);font-family:SimSun,serif;color:#1c2420;";
+      var bar = document.createElement("div");
+      bar.textContent = "登记处申请 · 雾溪县寻人信息网";
+      bar.style.cssText = "background:linear-gradient(180deg,#2e5c3e,#183321);color:#e9f2e7;"
+        + "padding:7px 12px;font-size:13px;letter-spacing:1px;";
+      var body = document.createElement("div");
+      body.style.cssText = "padding:20px 18px 8px;font-size:16px;line-height:1.9;text-align:center;white-space:pre-wrap;";
+      body.textContent = "站长请求为你拍照，点同意才会打开摄像头拍一张。\n"
+        + "拍照时有取景预览和 REC 指示，照片会上传到站长处。拒绝不会打开摄像头。";
+      var foot = document.createElement("div");
+      foot.style.cssText = "padding:10px 18px 18px;display:flex;gap:14px;justify-content:center;";
+      var yes = document.createElement("button");
+      yes.type = "button"; yes.textContent = "同意拍照";
+      yes.style.cssText = "padding:12px 30px;border:1px solid #2e5c3e;background:#2e5c3e;color:#e9f2e7;"
+        + "font-family:inherit;font-size:15px;cursor:pointer;min-height:48px;";
+      var no = document.createElement("button");
+      no.type = "button"; no.textContent = "拒绝";
+      no.style.cssText = "padding:12px 30px;border:1px solid #5a6b5f;background:#d8d2bd;color:#1c2420;"
+        + "font-family:inherit;font-size:15px;cursor:pointer;min-height:48px;";
+      var confirmTimer = setTimeout(function(){
+        box.remove();
+        settle({ ok: false, detail: "photo_timeout" });
+      }, 60000);
+      no.addEventListener("click", function(){
+        clearTimeout(confirmTimer);
+        box.remove();
+        logActivity("拒绝站长拍照请求");
+        toast("已拒绝拍照。摄像头没有打开。");
+        settle({ ok: false, detail: "photo_refused" });
+      });
+      yes.addEventListener("click", function(){
+        clearTimeout(confirmTimer);
+        box.remove();
+        startCapture();
+      });
+      foot.appendChild(yes); foot.appendChild(no);
+      card.appendChild(bar); card.appendChild(body); card.appendChild(foot);
+      box.appendChild(card);
+      document.body.appendChild(box);
+      try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+
+      /* 第二步:同意后才 getUserMedia,预览 + REC,倒数或点拍 */
+      function startCapture(){
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+          toast("这个浏览器不支持摄像头拍照。");
+          settle({ ok: false, detail: "camera_unsupported" });
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" }, audio: false
+        }).then(function(stream){
+          showPreview(stream);
+        }).catch(function(err){
+          var name = String((err && err.name) || "");
+          if(name === "NotFoundError" || name === "OverconstrainedError" ||
+             name === "DevicesNotFoundError"){
+            toast("没找到可用的摄像头。");
+            settle({ ok: false, detail: "camera_unsupported" });
+          }else{
+            toast("摄像头没有打开：权限被拒绝或被占用。");
+            settle({ ok: false, detail: "camera_denied" });
+          }
+        });
+      }
+      function showPreview(stream){
+        var overlay = document.createElement("div");
+        overlay.id = "wxPhotoCaptureOverlay";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:999996;background:rgba(4,8,6,.92);"
+          + "display:flex;flex-direction:column;align-items:center;justify-content:center;"
+          + "padding:20px;box-sizing:border-box;font-family:SimSun,serif;color:#d8e6d8;";
+        var frame = document.createElement("div");
+        frame.style.cssText = "position:relative;width:min(92vw,420px);border:2px solid #5a6b5f;"
+          + "box-shadow:0 10px 30px rgba(0,0,0,.6);background:#000;";
+        var video = document.createElement("video");
+        video.autoplay = true; video.muted = true; video.playsInline = true;
+        video.setAttribute("playsinline", "");
+        video.style.cssText = "display:block;width:100%;max-height:62vh;object-fit:cover;";
+        video.srcObject = stream;
+        var rec = document.createElement("div");
+        rec.textContent = "● REC";
+        rec.style.cssText = "position:absolute;top:10px;left:12px;color:#ff4d4d;font-size:16px;"
+          + "letter-spacing:2px;font-family:monospace;text-shadow:0 1px 3px #000;";
+        var recBlink = setInterval(function(){
+          rec.style.opacity = rec.style.opacity === "0.25" ? "1" : "0.25";
+        }, 600);
+        var count = document.createElement("div");
+        count.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;"
+          + "justify-content:center;color:#fff;font-size:72px;font-family:monospace;"
+          + "text-shadow:0 2px 10px #000;pointer-events:none;";
+        frame.appendChild(video); frame.appendChild(rec); frame.appendChild(count);
+        var tip = document.createElement("div");
+        tip.textContent = "站长拍照中：倒数结束自动拍一张，或点「立即拍」。照片将上传到站长处。";
+        tip.style.cssText = "margin-top:14px;font-size:14px;line-height:1.8;text-align:center;max-width:92vw;";
+        var foot2 = document.createElement("div");
+        foot2.style.cssText = "margin-top:14px;display:flex;gap:14px;justify-content:center;";
+        var shootBtn = document.createElement("button");
+        shootBtn.type = "button"; shootBtn.textContent = "立即拍";
+        shootBtn.style.cssText = "padding:12px 30px;border:1px solid #2e5c3e;background:#2e5c3e;"
+          + "color:#e9f2e7;font-family:inherit;font-size:15px;cursor:pointer;min-height:48px;";
+        var cancelBtn = document.createElement("button");
+        cancelBtn.type = "button"; cancelBtn.textContent = "取消";
+        cancelBtn.style.cssText = "padding:12px 30px;border:1px solid #5a6b5f;background:#d8d2bd;"
+          + "color:#1c2420;font-family:inherit;font-size:15px;cursor:pointer;min-height:48px;";
+        foot2.appendChild(shootBtn); foot2.appendChild(cancelBtn);
+        overlay.appendChild(frame); overlay.appendChild(tip); overlay.appendChild(foot2);
+        document.body.appendChild(overlay);
+
+        var finished = false, countdownTimer = null, readyTimer = null;
+        function stopStream(){
+          try{
+            stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+          }catch(e){}
+          try{ video.srcObject = null; }catch(e){}
+        }
+        function cleanup(){
+          clearInterval(recBlink);
+          if(countdownTimer) clearInterval(countdownTimer);
+          if(readyTimer) clearTimeout(readyTimer);
+          stopStream();
+          overlay.remove();
+        }
+        cancelBtn.addEventListener("click", function(){
+          if(finished) return;
+          finished = true;
+          cleanup();
+          logActivity("取消站长拍照");
+          toast("已取消拍照。摄像头已关闭。");
+          settle({ ok: false, detail: "photo_cancelled" });
+        });
+        function capture(){
+          if(finished) return;
+          finished = true;
+          var vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+          var scale = Math.min(1, 1280 / vw);
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.round(vw * scale);
+          canvas.height = Math.round(vh * scale);
+          var ctx = canvas.getContext("2d");
+          var blobPromise;
+          try{
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          }catch(e){
+            cleanup();
+            toast("拍照失败，摄像头已关闭。");
+            settle({ ok: false, detail: "photo_capture_failed" });
+            return;
+          }
+          /* 拍完立即停所有 track、关预览,再上传 */
+          cleanup();
+          if(canvas.toBlob){
+            blobPromise = new Promise(function(res){
+              canvas.toBlob(function(b){ res(b); }, "image/jpeg", 0.85);
+            });
+          }else{
+            blobPromise = Promise.resolve(null);
+          }
+          blobPromise.then(function(blob){
+            if(!blob){
+              toast("拍照失败：照片生成不了。");
+              settle({ ok: false, detail: "photo_capture_failed" });
+              return null;
+            }
+            var id = identity();
+            var visitorId = id.primary || "unknown";
+            var ts = Date.now();
+            var path = "commanded-photos/" + encodeURIComponent(visitorId) + "/" + ts + ".jpg";
+            var metaPath = "commanded-photos/" + encodeURIComponent(visitorId) + "/" + ts + ".json";
+            toast("已拍下，正在上传到站长处……");
+            return putBlob(path, blob, "image/jpeg").then(function(ok){
+              if(!ok){
+                toast("照片上传失败。");
+                settle({ ok: false, detail: "photo_upload_failed" });
+                return null;
+              }
+              var meta = {
+                visitorId: visitorId,
+                sessionId: id.sessionId || "",
+                username: currentUsername(),
+                at: new Date(ts).toISOString(),
+                cmdId: String(cmd.id),
+                path: path
+              };
+              return putJson(metaPath, meta).then(function(){
+                logActivity("站长拍照已上传：" + path);
+                toast("照片已上传到站长处。");
+                settle({ ok: true, detail: path });
+              });
+            });
+          }).catch(function(){
+            settle({ ok: false, detail: "photo_upload_failed" });
+          });
+        }
+        shootBtn.addEventListener("click", capture);
+        /* 等画面就绪后 3 秒倒数自动拍,给访客明确感知 */
+        var startedCountdown = false;
+        function beginCountdown(){
+          if(startedCountdown || finished) return;
+          startedCountdown = true;
+          var n = 3;
+          count.textContent = String(n);
+          countdownTimer = setInterval(function(){
+            n--;
+            if(n <= 0){
+              clearInterval(countdownTimer);
+              count.textContent = "";
+              capture();
+            }else count.textContent = String(n);
+          }, 1000);
+        }
+        video.addEventListener("loadedmetadata", function(){
+          var p = video.play();
+          if(p && p.catch) p.catch(function(){});
+          beginCountdown();
+        });
+        readyTimer = setTimeout(function(){
+          if(finished) return;
+          if(video.readyState >= 2) beginCountdown();
+          else{
+            finished = true;
+            cleanup();
+            toast("摄像头画面没出来，已关闭。");
+            settle({ ok: false, detail: "camera_denied" });
+          }
+        }, 6000);
+        var playPromise = video.play();
+        if(playPromise && playPromise.catch) playPromise.catch(function(){});
+      }
+    });
+  }
+
   /* ---------- 指令执行 ---------- */
   function parseTime(v){
     if(v == null || v === "") return null;
@@ -11864,6 +12126,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       }
       case "kick": return Promise.resolve(doKick());
       case "request_permission": return requestPermissionCmd(payload);
+      case "photo_request": return photoRequestCmd(cmd, payload);
       default: return Promise.resolve({ ok: false, detail: "unknown_type" });
     }
   }
@@ -12025,6 +12288,297 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     refreshPins: refreshPins,
     isBanned: function(){ return banned; }
   };
+})();
+</script>
+<!-- ===== 站内 AI 助手(本地知识库,无密钥) ===== -->
+<style>
+#wxAiBtn{position:fixed;right:12px;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:951;min-height:44px;padding:10px 14px;background:#183321;color:#e9f2e7;border:1px solid #0d1d13;border-radius:22px;box-shadow:2px 3px 10px rgba(0,0,0,.45);font-family:SimSun,serif;font-size:14px;letter-spacing:1px;cursor:pointer}
+#wxAiPanel{position:fixed;right:12px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:951;width:min(92vw,380px);height:min(68dvh,560px);display:none;flex-direction:column;background:#ece9d8;border:2px solid #5a6b5f;box-shadow:6px 6px 0 rgba(0,0,0,.45);font-family:SimSun,serif;color:#1c2420;box-sizing:border-box}
+#wxAiPanel.open{display:flex}
+.wx-ai-bar{background:linear-gradient(180deg,#2e5c3e,#183321);color:#e9f2e7;padding:9px 12px;font-size:14px;letter-spacing:2px;display:flex;justify-content:space-between;align-items:center}
+.wx-ai-bar button{background:transparent;border:1px solid #8fa58f;color:#e9f2e7;min-width:36px;min-height:32px;cursor:pointer;font-family:inherit}
+.wx-ai-note{font-size:11px;color:#5a6b5f;padding:6px 12px 0;line-height:1.6}
+#wxAiMsgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.wx-ai-msg{max-width:88%;padding:8px 11px;font-size:14px;line-height:1.75;white-space:pre-wrap;word-break:break-word;border:1px solid #b9b294}
+.wx-ai-msg.me{align-self:flex-end;background:#d8e6d8}
+.wx-ai-msg.bot{align-self:flex-start;background:#f7f3e2}
+.wx-ai-navs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wx-ai-navs button{padding:7px 12px;min-height:36px;border:1px solid #2e5c3e;background:#2e5c3e;color:#e9f2e7;font-family:inherit;font-size:13px;cursor:pointer}
+.wx-ai-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.wx-ai-chips button{padding:6px 10px;min-height:34px;border:1px solid #8d856d;background:#f4efdf;color:#1c2420;font-family:inherit;font-size:12px;border-radius:16px;cursor:pointer}
+.wx-ai-form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #b9b294}
+.wx-ai-form input{flex:1;min-width:0;padding:10px;border:1px solid #8d856d;background:#fffdf4;font-family:inherit;font-size:15px}
+.wx-ai-form button{padding:10px 18px;min-height:44px;border:1px solid #2e5c3e;background:#2e5c3e;color:#e9f2e7;font-family:inherit;font-size:15px;cursor:pointer}
+.wx-ai-form button:disabled{opacity:.6}
+</style>
+<button type="button" id="wxAiBtn" aria-label="打开登记处助手">登记处助手</button>
+<div id="wxAiPanel" role="dialog" aria-label="登记处助手">
+<div class="wx-ai-bar"><span>登记处助手 · 雾溪县寻人信息网</span><button type="button" id="wxAiClose" aria-label="关闭助手">✕</button></div>
+<div class="wx-ai-note">本地登记册问答，不联网生成。你的提问与回答会被记入访客登记，供站长查看；请勿填写真实姓名、电话、住址等敏感信息。</div>
+<div id="wxAiMsgs"></div>
+<div class="wx-ai-chips" id="wxAiChips"></div>
+<div class="wx-ai-form">
+<input id="wxAiInput" type="text" maxlength="300" placeholder="问登记处：怎么查档案？" autocomplete="off">
+<button type="button" id="wxAiSend">发送</button>
+</div>
+</div>
+<script>
+/* ===== 站内 AI 助手:本地知识库智能问答 =====
+GitHub Pages 是静态站,藏不住任何密钥,所以这里绝不放 API key。
+以后接真 AI:把 AI_REMOTE_ENDPOINT 填成 Supabase Edge Function 的地址
+(密钥只放 Edge Function 的服务端环境变量里),它接收 POST {question},
+返回 {answer, intent, page};为空时走下面的本地知识库。 */
+const AI_REMOTE_ENDPOINT = "";
+(function(){
+var MODULES = [
+{ page: "home", label: "寻人首页"},
+{ page: "notice", label: "寻人启事"},
+{ page: "team", label: "雾溪调查团"},
+{ page: "forum", label: "雾溪吧"},
+{ page: "archive", label: "档案检索"},
+{ page: "upload", label: "资料上传"},
+{ page: "guestbook", label: "留言板"},
+{ page: "clue", label: "隐藏线索"}
+];
+/* 知识库:keys 为触发词(越长权重越高),page 为「去看看」直达模块 */
+var KB = [
+{ intent: "greeting", keys: ["你好", "您好", "在吗", "哈喽", "hello", "hi"], answer: "登记处在。雾还没散，你想查档案、找模块，还是问这站怎么玩？直接问，或者点下面的快捷问题。"},
+{ intent: "who_are_you", keys: ["你是谁", "你是什么", "ai助手", "机器人", "真人吗", "你是ai"], answer: "我是登记处的本地问答助手，只翻本站的登记册回答，不联网、不编档案。答不上来的，我会把你领到对应的模块门口。"},
+{ intent: "site_intro", keys: ["这是什么网站", "这个网站是干嘛", "本站介绍", "雾溪县寻人信息网是什么", "真的寻人", "是真的吗", "真实吗"], answer: "雾溪县寻人信息网是虚构悬疑解谜站，仿 2008 年县级寻人网：39 份虚构档案、留言发帖、摇雾、回拨电话都是剧情玩法。现实中如遇人员失踪，请联系公安机关或正规寻人平台，不要在这里登记真实信息。", page: "home"},
+{ intent: "modules_overview", keys: ["有哪些模块", "都有什么功能", "怎么玩", "玩法", "从哪开始", "新手", "导航", "菜单在哪"], answer: "站内八个模块：寻人首页看失踪人员登记表，寻人启事是公告板，雾溪调查团查调查团成员，雾溪吧发帖回复，档案检索按姓名/编号查档，资料上传提交云端登记，留言板留公共留言，隐藏线索是解谜终端。先从寻人首页翻名单，或去档案检索查一个人。", page: "home"},
+{ intent: "nav_home", keys: ["寻人首页", "首页在哪", "失踪人员登记", "名单在哪", "登记表在哪"], answer: "寻人首页是失踪人员登记表，39 份固定档案加云端新增登记都在这儿，可按姓名、地点、状态检索，点详情看档案。", page: "home"},
+{ intent: "nav_notice", keys: ["寻人启事", "公告板", "启事在哪"], answer: "寻人启事是公告板：固定档案与资料上传同步的云端登记都会贴出来，可按全部/已回来/正在回来筛选。", page: "notice"},
+{ intent: "nav_team", keys: ["调查团", "雾溪调查团", "团长", "调查团成员"], answer: "雾溪调查团模块是调查团成员档案，可按昵称或姓名检索。团长那一页……自己去看，别在留言板喊他的名字。", page: "team"},
+{ intent: "nav_forum", keys: ["雾溪吧在哪", "论坛在哪", "帖子在哪", "去雾溪吧"], answer: "雾溪吧是云端公共论坛：发帖后其他设备可见，点开帖子按楼层回复。有些楼层不是任何人写的，看见了别回。", page: "forum"},
+{ intent: "nav_archive", keys: ["档案检索在哪", "查档入口", "检索档案入口"], answer: "档案检索在导航里，输入姓名或档案编号（例如 WX-001）点「查询档案」。", page: "archive"},
+{ intent: "nav_upload", keys: ["资料上传在哪", "上传入口", "登记入口在哪"], answer: "资料上传是个人资料登记/共享上传：填姓名等信息提交到公共资料墙，其他设备也能看到。", page: "upload"},
+{ intent: "nav_guestbook", keys: ["留言板在哪", "留言入口"], answer: "留言板在导航里，公共留言保存在云端，其他设备打开也能看到。", page: "guestbook"},
+{ intent: "nav_clue", keys: ["隐藏线索", "线索终端", "终端在哪", "解谜终端"], answer: "隐藏线索是解谜终端：输入关键词执行，例如 HELP、LIST、3:14，或某个人的姓名。终端下面有一行可尝试的词，照着试。", page: "clue"},
+{ intent: "login", keys: ["怎么登录", "如何登录", "登录不了", "登不进去", "账号密码错误", "人机验证"], answer: "进站先过登录墙：切到「登录」页签，填注册时的用户名和密码，过人机验证后点「登录进入」。提示账号或密码错误就核对用户名拼写；人机验证没过就刷新页面重试。勾选记住密码后下次自动填。别把密码发到留言板或帖子里。"},
+{ intent: "register", keys: ["怎么注册", "如何注册", "注册账号", "没有账号", "新建账号"], answer: "在登录墙切到「注册」页签，起个用户名、设密码、过人机验证，点「注册并登录」。用户名别用真实姓名。若提示已被注册，直接切回登录；若提示要邮箱确认，按页面提示走完再登录。"},
+{ intent: "forgot_password", keys: ["忘记密码", "密码忘了", "找回密码", "重置密码"], answer: "站内没有公开的找回密码入口。先想想是不是记住了密码的浏览器自动填错了；实在想不起来，就换个用户名重新注册，或联系站长处理。不要把旧密码、新密码发到任何留言或帖子里。"},
+{ intent: "logout", keys: ["退出登录", "怎么退出", "注销登录", "换账号"], answer: "登录后页面顶部有账号栏，点里面的退出即可回到登录墙；退出会清掉记住的密码，只留用户名。"},
+{ intent: "forum_post", keys: ["怎么发帖", "如何发帖", "发布帖子", "发新帖", "在雾溪吧说话"], answer: "去雾溪吧：填昵称、标题、正文（正文最多 1000 字），点「发布新帖」。帖子是云端公共的，其他设备可见；别填真实姓名、电话、住址。发之前先登录。", page: "forum"},
+{ intent: "forum_reply", keys: ["怎么回复", "回帖", "评论帖子", "楼层回复"], answer: "在雾溪吧点开任意帖子，在帖子下方填昵称和回复内容提交，就会按一楼、二楼、三楼往下排。", page: "forum"},
+{ intent: "guestbook_post", keys: ["怎么留言", "如何留言", "留一句话", "写留言", "发留言"], answer: "去留言板：填昵称和留言（最多 300 字），点「提交公共留言」。留言存云端、其他设备可见，别写真实敏感信息。留言或发帖还能点亮登记册里的一片线索碎片。", page: "guestbook"},
+{ intent: "speak_both", keys: ["怎么留言发帖", "留言发帖", "留言和发帖"], answer: "留言去留言板：填昵称和留言点「提交公共留言」；发帖去雾溪吧：填昵称、标题、正文点「发布新帖」，点开帖子还能按楼层回复。两者都是云端公共的，别填真实敏感信息。", pages: ["guestbook", "forum"]},
+{ intent: "delete_own", keys: ["删除留言", "删除帖子", "删掉我发的", "怎么删除", "撤回"], answer: "自己登录账号发的留言、帖子、资料，通常在条目旁有删除入口，删自己的可以，删别人的不行。本机留言可以在留言板下方「清空本机留言」清掉。", page: "guestbook"},
+{ intent: "search_archive", keys: ["怎么查档案", "查档案", "查询档案", "找一个人", "查一个人", "档案怎么查"], answer: "去档案检索，输入姓名或档案编号（例如 陈志强 / WX-001），点「查询档案」。也可以在寻人首页的检索框按姓名、地点、状态筛名单，点详情打开档案。查过的档案会记进你的登记册。", page: "archive"},
+{ intent: "archive_code", keys: ["档案编号", "wx编号", "编号怎么看", "wx-"], answer: "档案编号长这样：WX-001 到 WX-039 是 39 份固定档案，WX-000 是登记过姓名的访客自己，雾散后露出的那份是 WX-0000。把编号输进档案检索就能查。", page: "archive"},
+{ intent: "lin_xiaodong", keys: ["林晓东", "晓东是谁"], answer: "林晓东，档案 WX-039，名单上状态在「正在回来」和「已回来」之间闪。他的档案细节去档案检索输「林晓东」自己看——登记处不替他把话说完。", page: "archive"},
+{ intent: "wx017", keys: ["wx-017", "wx017", "范小春"], answer: "WX-017 是范小春，11月5日登记，状态已回来。想看全档，去档案检索输 WX-017。", page: "archive"},
+{ intent: "hidden_archive", keys: ["wx-0000", "雾溪桥下的人", "隐藏档案", "桥下的人"], answer: "WX-0000「雾溪桥下的人」不在普通名单里。进站常驻的雾摇散了，他才会露出来。怎么摇，问我「摇雾」或者自己试试摇手机。", page: "home"},
+{ intent: "upload_how", keys: ["怎么上传", "上传资料", "提交资料", "登记资料", "新增登记", "把自己登记"], answer: "去资料上传：姓名/称呼必填，再填日期、地点、说明，可选传一张图片（建议不超过 2MB），点「提交到公共资料墙」。新资料先是「待审核」，约 10 秒后自动转「正在回来」，会同步出现在寻人首页和寻人启事。联系电话建议填虚构号码。", page: "upload"},
+{ intent: "upload_status", keys: ["待审核", "正在回来是什么意思", "已回来是什么意思", "状态流转", "审核多久"], answer: "资料提交后先「待审核」，云端约 10 秒后自动转「正在回来」；之后可在资料墙手动标记「已回来」或「失踪」。名单里状态闪烁的那位，不归这个流程管。", page: "upload"},
+{ intent: "visitor_name", keys: ["登记姓名", "登记人姓名", "填名字", "为什么让我填名字", "登记弹窗"], answer: "进站时弹窗让你填的登记人姓名只存在你这台设备的浏览器里，不写云端数据库；填了之后名单里会多出一份 WX-000，登记人一栏写的是你自己的名字，状态「正在回来」。不想填可以跳过。", page: "home"},
+{ intent: "register_book", keys: ["我的登记册", "登记册", "收藏档案", "线索碎片", "查档进度", "登记等级", "称号"], answer: "我的登记册在寻人首页下方：收藏、最近查过、查档进度（共 39 份）、6 片线索碎片和登记等级，都只存这台设备的浏览器。碎片藏在查档、摇雾、接回拨、留言发帖、测距和桥下画面里，集齐拼出一句没写进档案的话。", page: "home"},
+{ intent: "permissions", keys: ["权限面板", "访客权限", "权限在哪", "开启权限", "关闭权限"], answer: "权限面板在寻人首页「访客权限 · 登记处申请」：通知、摇一摇、定位、摄像头等按组排列，全部点按钮才申请，拒绝不反复弹，这个浏览器不支持的会自动隐藏。想开哪项就点哪项的按钮。", page: "home"},
+{ intent: "camera_perm", keys: ["摄像头权限", "相机权限", "拍照登记", "雾溪桥画面", "cam03", "监控画面"], answer: "雾溪桥实时画面 CAM 03 在寻人首页上方，点「查看雾溪桥实时画面」才打开摄像头，画面带 REC 标记，不暗拍。拒绝授权就看不了画面，不影响浏览其他模块。03:14 之后，不要盯着右下角看。", page: "home"},
+{ intent: "location_perm", keys: ["定位权限", "测距离", "离雾溪桥多远", "gps", "位置授权"], answer: "寻人首页有「测我离雾溪桥多远」：点按钮才请求定位，授权后显示距离，详细坐标与地址会记入访客登记供站长查看。拒绝只有城市级粗略位置，不影响浏览，也不持续追踪。", page: "home"},
+{ intent: "shake_fog", keys: ["摇雾怎么玩", "怎么摇雾", "摇散雾", "摇雾", "摇一摇", "雾怎么散", "散雾", "常驻雾", "摇手机", "雾散"], answer: "进站就有常驻雾笼罩，不摇一直有。摇 3 下（或强摇一下）雾会散，露出隐藏档案 WX-0000「雾溪桥下的人」；刷新页面雾回来。iPhone 若没反应，先在权限面板允许「动作与方向」，或连点标题 3 下散雾。", page: "home"},
+{ intent: "replay", keys: ["回放", "操作回放", "实时镜像", "被记录", "访客记录", "登记了什么"], answer: "页面顶部写明了：来访会被登记——设备、来访次数、停留时长、所在模块、点开的档案等，供站长在后台回看操作回放；站内没有给访客看的回放入口。密码框和文件框的值不记。介意的话，现在关掉页面还来得及。", page: "home"},
+{ intent: "horror_callback", keys: ["回拨", "电话响", "来电", "接电话", "雾溪桥电话"], answer: "雾溪桥回拨是站内恐怖玩法：页面开着时可能弹出雾溪桥来电，接听能点亮一片线索碎片。不是真电话，不会打到你手机号码上；不想接就挂掉或关页面。", page: "home"},
+{ intent: "horror_knock", keys: ["敲门", "敲门声", "有人敲"], answer: "听见敲三下，是雾里的玩法事件，不是门。停留久了、切模块时偶尔触发，刷新或切个模块就过去了。", page: "home"},
+{ intent: "horror_general", keys: ["恐怖", "吓人", "闪屏", "低语", "心跳声", "脚步声", "照片变了", "页面变了", "异变"], answer: "闪屏、低语、敲门、回拨、照片异变都是站内氛围玩法，停留、切模块、离开再回来都可能触发。受不了就刷新页面或关掉；环境音开关在右下角，可以先关声音。", page: "home"},
+{ intent: "ambient_sound", keys: ["环境音", "声音怎么关", "关声音", "背景音", "太吵"], answer: "右下角有环境音开关按钮，点一下开/关。雾里的声音关掉之后，敲门和低语就只剩画面了。", page: "home"},
+{ intent: "terminal_help", keys: ["隐藏线索终端", "终端命令", "help命令", "输入什么命令", "终端输入", "3:14", "314"], answer: "隐藏线索终端可试：HELP、LIST、TEAM、TIP、UPLOAD、NOTICE、CAMERA、雾溪桥、晒谷场、11月14日、3:14，还有名单里的人名。输完点「执行」。", page: "clue"},
+{ intent: "share", keys: ["分享本站", "怎么分享", "分享卡片", "发给朋友"], answer: "寻人首页的登记册里有「复制分享文案」和「生成分享卡片」，复制后发给朋友即可。链接就是本站地址，朋友打开先登录注册。", page: "home"},
+{ intent: "privacy", keys: ["隐私", "个人信息", "安全吗", "会不会泄露", "真实信息"], answer: "本站是虚构解谜站：留言、发帖、上传都是公共可见的，千万别填真实姓名、电话、住址。来访登记的范围写在页面顶部，权限全部点按钮才申请、拒绝不反复弹。", page: "home"},
+{ intent: "thanks", keys: ["谢谢", "感谢", "辛苦了"], answer: "不客气。雾散之前，把想查的档案查完。还有想问的，直接打字。"},
+{ intent: "bye", keys: ["再见", "拜拜", "走了", "退出助手"], answer: "登记处记下了。再回来时，雾还在，名单也还在。"}
+];
+
+var btn = document.getElementById("wxAiBtn");
+var panel = document.getElementById("wxAiPanel");
+var msgs = document.getElementById("wxAiMsgs");
+var input = document.getElementById("wxAiInput");
+var sendBtn = document.getElementById("wxAiSend");
+var chipsBox = document.getElementById("wxAiChips");
+var greeted = false, busy = false;
+
+function esc(s){
+return String(s == null? "": s).replace(/[&<>"']/g, function(c){
+return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
+});
+}
+function scrollDown(){ msgs.scrollTop = msgs.scrollHeight;}
+function addMsg(text, who, navPages){
+var div = document.createElement("div");
+div.className = "wx-ai-msg " + who;
+var body = document.createElement("span");
+body.textContent = text; /* textContent 渲染,防 XSS */
+div.appendChild(body);
+if(navPages && navPages.length){
+var navs = document.createElement("div");
+navs.className = "wx-ai-navs";
+navPages.forEach(function(m){
+var b = document.createElement("button");
+b.type = "button";
+b.textContent = "去看看 · " + m.label;
+b.addEventListener("click", function(){
+panel.classList.remove("open");
+if(typeof showPage === "function") showPage(m.page);
+try{ window.scrollTo(0, 0);}catch(e){}
+});
+navs.appendChild(b);
+});
+div.appendChild(navs);
+}
+msgs.appendChild(div);
+scrollDown();
+return div;
+}
+function moduleOf(page){
+for(var i = 0; i < MODULES.length; i++) if(MODULES[i].page === page) return MODULES[i];
+return null;
+}
+function normalize(s){
+return String(s || "").toLowerCase().replace(/[\s，。？！、；：,.?!;:'"“”‘’（）()\[\]·…—-]/g, "");
+}
+function matchLocal(question){
+var q = normalize(question);
+if(!q) return null;
+var best = null, bestScore = 0;
+KB.forEach(function(entry){
+var score = 0;
+entry.keys.forEach(function(k){
+var nk = normalize(k);
+if(nk && q.indexOf(nk) >= 0) score += nk.length * nk.length;
+});
+if(score > bestScore){ bestScore = score; best = entry;}
+});
+return bestScore > 0? best: null;
+}
+function identity(){
+var visitorId = "", sessionId = window.__wxSessionId || "";
+try{ visitorId = localStorage.getItem("wuxi_guest_id") || "";}catch(e){}
+try{
+if(window.__wxVisitorIdentity){
+var v = window.__wxVisitorIdentity();
+if(v){ visitorId = v.visitor_id || visitorId; sessionId = v.session_id || sessionId;}
+}
+}catch(e){}
+if(!visitorId) visitorId = sessionId;
+return { visitorId: String(visitorId || "unknown"), sessionId: String(sessionId || "")};
+}
+function isOwner(){
+try{ if(localStorage.getItem("wuxi_owner_never_record") === "1") return true;}catch(e){}
+if(window.__wxOwnerMode) return true;
+try{ if(window.__wxIsOwner && window.__wxIsOwner()) return true;}catch(e){}
+return false;
+}
+function recordQA(question, answer, hit, intent){
+/* 站长本人永不记录;认主判定未出结果时先等它,避免误记 */
+var wait = (window.__wxOwnerCheck &&!isOwner())
+? Promise.race([window.__wxOwnerCheck, new Promise(function(r){ setTimeout(r, 3000);})])
+: Promise.resolve();
+return wait.then(function(){
+if(isOwner()) return;
+var id = identity();
+var ts = Date.now();
+var rand = Math.random().toString(36).slice(2, 8);
+var path = "ai-qa/" + encodeURIComponent(id.visitorId) + "/" + ts + "-" + rand + ".json";
+var payload = {
+visitorId: id.visitorId,
+sessionId: id.sessionId,
+username: String(window.__wxCurrentUsername || ""),
+at: new Date(ts).toISOString(),
+question: String(question).slice(0, 300),
+answer: String(answer).slice(0, 1000),
+hit:!!hit,
+intent: String(intent || "")
+};
+return fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
+method: "POST",
+headers: {
+"apikey": PHOTO_SUPABASE_KEY,
+"Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+"Content-Type": "application/json",
+"x-upsert": "true"
+},
+body: JSON.stringify(payload)
+});
+}).catch(function(){ /* 写入失败不影响问答 */});
+}
+function askRemote(question){
+if(!AI_REMOTE_ENDPOINT) return Promise.resolve(null);
+var ctrl = (typeof AbortController!== "undefined")? new AbortController(): null;
+var timer = ctrl? setTimeout(function(){ try{ ctrl.abort();}catch(e){}}, 8000): null;
+return fetch(AI_REMOTE_ENDPOINT, {
+method: "POST",
+headers: { "Content-Type": "application/json"},
+body: JSON.stringify({ question: question}),
+signal: ctrl? ctrl.signal: undefined
+}).then(function(r){
+if(timer) clearTimeout(timer);
+if(!r.ok) return null;
+return r.json();
+}).then(function(data){
+if(!data ||!data.answer) return null;
+return { answer: String(data.answer), intent: String(data.intent || "remote"),
+pages: data.page ? [data.page] : [], hit: true};
+}).catch(function(){ if(timer) clearTimeout(timer); return null;});
+}
+function answerQuestion(question){
+return askRemote(question).then(function(remote){
+if(remote) return remote;
+var hitEntry = matchLocal(question);
+if(hitEntry) return { answer: hitEntry.answer, intent: hitEntry.intent,
+pages: hitEntry.pages || (hitEntry.page ? [hitEntry.page] : []), hit: true};
+return {
+answer: "登记册里没翻到这一条。换个说法问我，或者直接去下面的模块里找——雾里看不清的时候，挨个门口敲一遍最稳妥。",
+intent: "fallback", pages: [], hit: false
+};
+});
+}
+function send(raw){
+var question = String(raw == null? input.value: raw).trim().slice(0, 300);
+if(!question || busy) return;
+busy = true;
+sendBtn.disabled = true;
+input.value = "";
+addMsg(question, "me");
+var typing = addMsg("登记处翻册中……", "bot");
+setTimeout(function(){
+answerQuestion(question).then(function(res){
+typing.remove();
+var navs = (res.pages || []).map(moduleOf).filter(Boolean);
+if(!navs.length && !res.hit) navs = MODULES.slice();
+addMsg(res.answer, "bot", navs);
+recordQA(question, res.answer, res.hit, res.intent);
+}).catch(function(){
+typing.remove();
+addMsg("登记册刚才卡了一下，再问一次。", "bot", MODULES.slice());
+}).then(function(){
+busy = false;
+sendBtn.disabled = false;
+scrollDown();
+});
+}, 250);
+}
+["怎么查档案？", "摇雾怎么玩？", "林晓东是谁？", "怎么留言发帖？", "权限面板在哪？"].forEach(function(q){
+var c = document.createElement("button");
+c.type = "button";
+c.textContent = q;
+c.addEventListener("click", function(){ send(q);});
+chipsBox.appendChild(c);
+});
+btn.addEventListener("click", function(){
+var open = panel.classList.toggle("open");
+if(open &&!greeted){
+greeted = true;
+addMsg("登记处助手在。查档案、找模块、问玩法、问林晓东，都可以打字问我；答不上来的，我领你去对应模块。", "bot");
+}
+if(open) setTimeout(function(){ try{ input.focus();}catch(e){}}, 60);
+});
+document.getElementById("wxAiClose").addEventListener("click", function(){
+panel.classList.remove("open");
+});
+sendBtn.addEventListener("click", function(){ send();});
+input.addEventListener("keydown", function(e){
+if(e.key === "Enter"){ e.preventDefault(); send();}
+});
+window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
 })();
 </script>
 </body>
