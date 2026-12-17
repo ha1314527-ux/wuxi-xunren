@@ -1006,6 +1006,31 @@
   .auth-userbar{margin-top:10px;font-size:13px;color:var(--muted);}
   .auth-userbar.hidden{display:none}
   .auth-userbar button{margin-left:8px;border:1px solid var(--line);background:#e9e1c8;color:#1d241f;padding:3px 10px;cursor:pointer;font-family:inherit;font-size:13px;}
+
+  /* ===== 体验整改:一键授权 + 视觉层次 + 任务反馈 ===== */
+  .wx-oneclick{display:block;width:100%;min-height:56px;margin:10px 0;padding:12px 14px;cursor:pointer;
+    border:1px solid #7fae86;border-radius:12px;background:linear-gradient(160deg,#1d3a24,#122417);
+    color:#eaffea;font-size:17px;font-weight:700;letter-spacing:2px;font-family:inherit;
+    box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .12s,filter .12s}
+  .wx-oneclick span{display:block;margin-top:4px;font-size:12px;font-weight:400;letter-spacing:0;color:#a9c6ac;line-height:1.5}
+  .wx-oneclick:active{transform:scale(.985);filter:brightness(1.15)}
+  .wx-oneclick[disabled]{opacity:.65;cursor:wait}
+  .wx-panel{border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+  .wx-quest-row{border-radius:10px;padding:11px 10px;margin:6px 0;background:rgba(255,255,255,.025);transition:background .2s}
+  .wx-quest-row.done{background:rgba(90,160,100,.10)}
+  .wx-quest-reward{border-radius:999px}
+  .wx-progress{height:8px;border-radius:99px;background:#1a2a1e;overflow:hidden;margin-top:8px}
+  .wx-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5d8a63,#b7f0bd);transition:width .6s ease}
+  .wx-quest-card{border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.6);animation:wxQuestUp .28s ease}
+  @keyframes wxQuestUp{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
+  .wx-quest-btns button,.wx-quest-card-btn{min-height:48px;border-radius:10px;transition:transform .1s,filter .1s}
+  .wx-quest-btns button:active,.wx-quest-card-btn:active{transform:scale(.96);filter:brightness(1.2)}
+  .wx-celebrate{position:fixed;inset:0;z-index:500;pointer-events:none;display:flex;align-items:center;justify-content:center}
+  .wx-celebrate b{font-size:22px;letter-spacing:3px;color:#eaffea;background:rgba(10,24,14,.88);
+    border:1px solid #7fae86;border-radius:14px;padding:16px 22px;animation:wxPop .5s ease;text-align:center;line-height:1.6}
+  @keyframes wxPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+  .wx-perm-btn{min-height:44px;border-radius:10px}
+  @media (max-width:480px){.wx-quest-row{gap:8px}.wx-quest-main{flex-basis:150px}}
 </style>
 </head>
 <body>
@@ -1074,6 +1099,7 @@
     <div class="wx-panel" id="wxPermPanel">
       <h3>访客权限 · 登记处申请</h3>
       <p class="wx-sub"><span id="wxPermCount">权限按组整理</span>：感知 / 设备 / 媒体 / 系统 / 数据与文件 / 账号与支付 / 后台与推送。全部点按钮才申请；此浏览器不支持的默认收起，拒绝不反复弹。</p>
+      <button type="button" class="wx-oneclick" id="wxOneClick">一键授权<span>一次顺序申请：通知 · 摇一摇传感器 · 定位 · 摄像头（只预授权不拍照）。拒绝的自动跳过、不反复弹；其余权限在下面按需单开。</span></button>
       <div class="wx-perm-guide" id="wxPermGuide">正在检查这个浏览器能开哪些权限…</div>
       <button type="button" class="wx-perm-toggle" id="wxPermToggleUnsupported" aria-expanded="false">查看此浏览器不支持的项目</button>
       <div class="wx-perm-row" data-perm-row="notification">
@@ -1499,7 +1525,7 @@
 <div class="modal-mask hidden" id="visitorModal" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
   <div class="modal-box">
     <h3 id="visitorTitle">雾溪县寻人信息网 · 登记</h3>
-    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>登记后浏览器会请求摄像头权限，用于「雾溪桥实时画面」。拒绝也可以继续浏览。</p>
+    <p>本站实行登记人实名制。请填写登记人姓名，以便日后核对名单。<br>填完直接进站，不会连环弹授权。想开通知/摇一摇/定位/摄像头，首页点一次「一键授权」就行。</p>
     <input class="visitor-input" id="visitorName" type="text" maxlength="12" placeholder="登记人姓名" autocomplete="off">
     <div class="modal-actions">
       <button type="button" class="btn" id="visitorSkip">跳过</button>
@@ -2239,7 +2265,7 @@ function getVisitorPerson(){
 function closeVisitorModal(){
   document.getElementById("visitorModal").classList.add("hidden");
   try{ localStorage.setItem(VISITOR_ASKED_KEY, "1"); }catch(e){}
-  preAuthorizeBridgeCam(); // 登记弹窗处理完，提前请求摄像头权限（只预授权，不拍照）
+  /* 体验整改:进站不再自动弹摄像头授权,统一走权限面板「一键授权」 */
 }
 
 function submitVisitorName(){
@@ -6546,6 +6572,72 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       }
     }catch(e){ permError(key, e); }
   }
+
+  /* 一键授权:顺序申请核心权限,拒绝/不支持跳过,不反复弹 */
+  function oneClickAuth(){
+    var btn = document.getElementById("wxOneClick");
+    if(!btn || btn.disabled) return;
+    btn.disabled = true;
+    var label = btn.firstChild;
+    var steps = [
+      ["notification", "通知", function(){
+        if(!("Notification" in window)) return Promise.resolve("unsupported");
+        if(Notification.permission === "granted") return Promise.resolve("granted");
+        if(Notification.permission === "denied") return Promise.resolve("denied");
+        return Notification.requestPermission();
+      }],
+      ["motion", "摇一摇", function(){
+        var asks = [];
+        if(typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function")
+          asks.push(DeviceMotionEvent.requestPermission());
+        if(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")
+          asks.push(DeviceOrientationEvent.requestPermission());
+        if(!asks.length) return Promise.resolve("granted");
+        return Promise.all(asks).then(function(r){ return r.indexOf("denied") >= 0 ? "denied" : "granted"; });
+      }],
+      ["geolocation", "定位", function(){
+        if(!navigator.geolocation) return Promise.resolve("unsupported");
+        return new Promise(function(res){
+          navigator.geolocation.getCurrentPosition(
+            function(){ res("granted"); },
+            function(e){ res(e && e.code === 1 ? "denied" : "unsupported"); },
+            { timeout: 8000, maximumAge: 600000 });
+        });
+      }],
+      ["camera", "摄像头", function(){
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve("unsupported");
+        return navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(function(stream){
+          stream.getTracks().forEach(function(t){ t.stop(); }); /* 只预授权,不拍照不上传 */
+          return "granted";
+        }).catch(function(){ return "denied"; });
+      }]
+    ];
+    var done = [], i = 0;
+    function next(){
+      if(i >= steps.length){
+        btn.disabled = false;
+        if(label) label.textContent = "一键授权";
+        var ok = done.filter(function(d){ return d[1] === "granted"; }).map(function(d){ return d[0]; });
+        toast(ok.length ? ("已开启：" + ok.join("、") + "。拒绝的不会反复弹，想改去浏览器设置。")
+                        : "这次没有新开启的权限。拒绝的不会反复弹。");
+        render();
+        return;
+      }
+      var step = steps[i++];
+      if(state[step[0]] === "granted" || state[step[0]] === "denied" || state[step[0]] === "unsupported"){
+        done.push([step[1], state[step[0]]]); next(); return;
+      }
+      if(label) label.textContent = "正在申请" + step[1] + "…（" + i + "/" + steps.length + "）";
+      Promise.resolve().then(step[2]).then(function(r){
+        var v = (r === "granted" || r === "denied" || r === "unsupported") ? r : "denied";
+        try{ setPerm(step[0], v); }catch(e){}
+        done.push([step[1], v]); next();
+      }).catch(function(){ done.push([step[1], "denied"]); next(); });
+    }
+    next();
+  }
+  var ocBtn = document.getElementById("wxOneClick");
+  if(ocBtn) ocBtn.addEventListener("click", oneClickAuth);
 
   function bindButtons(){
     document.querySelectorAll("[data-perm-btn]").forEach(function(btn){
@@ -13278,6 +13370,20 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
     var q = null; QUESTS.forEach(function(x){ if(x.id === id) q = x; });
     report(); render();
     toast("任务完成：" + (q ? q.name : id) + "，得到" + (q ? q.reward : "") + "（" + count() + " / 8）");
+    try{ if(navigator.vibrate) navigator.vibrate([40,60,40]); }catch(e){}
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){ var ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = 660; g.gain.value = 0.06; o.connect(g); g.connect(ac.destination);
+        o.start(); o.frequency.linearRampToValueAtTime(990, ac.currentTime + 0.18);
+        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.35); o.stop(ac.currentTime + 0.36); }
+    }catch(e){}
+    try{
+      var cel = document.createElement("div"); cel.className = "wx-celebrate";
+      cel.innerHTML = "<b>✓ " + esc(q ? q.name : id) + "<br><span style=\"font-size:14px\">得到 " + esc(q ? q.reward : "") + " · " + count() + " / 8</span></b>";
+      document.body.appendChild(cel);
+      setTimeout(function(){ cel.remove(); }, 1600);
+    }catch(e){}
     if(typeof window.__wxLogActivity === "function"){
       try{ window.__wxLogActivity("剧情任务完成：" + (q ? q.name : id) + (extra ? "（" + extra + "）" : "")); }catch(e){}
     }
