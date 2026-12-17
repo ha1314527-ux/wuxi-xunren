@@ -6841,12 +6841,26 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }catch(e){}
   }
   /* 持续回写同一条记录:停留时长、轨迹、电量、定位补全都更新这一条,不刷屏 */
-  function saveNow(){
+  var lastSaveAt = 0, saveTrailingTimer = null;
+  function saveNow(force){
     if(recordingStopped) return;
+    /* 提速:写入合并节流——2.5 秒内多次变更只写一次(尾随补写),
+       关页面/切后台(rec.ended 或 force)立即写,不丢数据 */
+    var nowMs = Date.now();
+    if(!force && !rec.ended && nowMs - lastSaveAt < 2500){
+      if(!saveTrailingTimer){
+        saveTrailingTimer = setTimeout(function(){
+          saveTrailingTimer = null; saveNow(true);
+        }, 2500 - (nowMs - lastSaveAt));
+      }
+      return;
+    }
+    if(saveTrailingTimer){ clearTimeout(saveTrailingTimer); saveTrailingTimer = null; }
+    lastSaveAt = nowMs;
     computeReportAndRetention();
     rec.dwell_seconds = elapsedSec();
     rec.updated_local = localStamp(new Date());
-    var body = JSON.stringify(rec, null, 2);
+    var body = JSON.stringify(rec); /* 紧凑格式,体积比美化版小约三成 */
     if(body === lastSavedJson) return;
     lastSavedJson = body;
     try{
@@ -6890,8 +6904,26 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }catch(e){}
   }
   /* 实时在线心跳:小文件,每 5 秒报一次「我还在、停在哪个模块」 */
-  function savePresence(){
+  var lastPresenceAt = 0, lastPresenceSig = "", presenceTrailingTimer = null;
+  function savePresence(force){
     if(recordingStopped) return;
+    /* 提速:900ms 内合并;内容没变且距上次不足 8 秒不重复上传 */
+    var nowMs = Date.now();
+    if(!force && nowMs - lastPresenceAt < 900){
+      if(!presenceTrailingTimer){
+        presenceTrailingTimer = setTimeout(function(){
+          presenceTrailingTimer = null; savePresence(true);
+        }, 900 - (nowMs - lastPresenceAt));
+      }
+      return;
+    }
+    var sigObj = [rec.current_module, rec.idle_seconds||0, rec.interaction_count||0,
+      rec.scroll_depth_max||0, (rec.event_stream||[]).length,
+      rec.permissions_updated_at||"", document.hidden, !!rec.ended,
+      rec.battery_percent, rec.network_type].join("|");
+    if(!force && sigObj === lastPresenceSig && nowMs - lastPresenceAt < 8000) return;
+    lastPresenceSig = sigObj;
+    lastPresenceAt = nowMs;
     uploadJson(presencePath, {
       type: "presence",
       session_id: sessionId,
@@ -8653,17 +8685,17 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 
   /* 停留时长:心跳回写 + 切后台/关页面时最后一写;实时在线心跳每 5 秒一次 */
   setInterval(function(){ saveNow(); }, 20000);
-  setInterval(function(){ savePresence(); }, 5000);
+  setInterval(function(){ if(!document.hidden) savePresence(); }, 2500); /* 提速:前台 2.5 秒心跳,live_tail 更跟手;后台靠 visibilitychange 最后一报 */
   document.addEventListener("visibilitychange", function(){
     rec.page_visible = !document.hidden;
     pushReplay({ k: document.hidden ? "hide" : "show" });
-    savePresence();
-    if(document.hidden) saveNow();
+    savePresence(true);
+    if(document.hidden) saveNow(true);
   });
   window.addEventListener("pagehide", function(){
     rec.ended = true;
-    saveNow();
-    savePresence();
+    saveNow(true);
+    savePresence(true);
   });
   window.addEventListener("pageshow", function(e){
     if(e.persisted){ rec.ended = false; scheduleSave(); savePresence(); }
@@ -8877,7 +8909,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
 
   /* ---- 回放文件回写(实时镜像同源) ---- */
-  var replayDirty = true, replayUploading = false, lastReplayJson = "";
+  var replayDirty = true, replayUploading = false, lastReplayJson = "", lastReplayAt = 0;
   function uploadReplay(force){
     if(recordingStopped || replayUploading) return;
     if(!force && !replayDirty) return;
@@ -8903,6 +8935,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     var body = JSON.stringify(payload);
     if(body === lastReplayJson){ replayDirty = false; return; }
     if(body.length > 6000000) return; /* 单文件上限约 6MB,超了停写保命 */
+    /* 提速:大回放(>1.5MB)最快 6 秒传一次全量,小回放 2 秒;force 不受限 */
+    if(!force && body.length > 1500000 && Date.now() - lastReplayAt < 6000) return;
+    lastReplayAt = Date.now();
     replayUploading = true;
     fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + replayPath, {
       method: "POST",
@@ -8919,7 +8954,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }).catch(function(){ replayUploading = false; });
   }
   setTimeout(function(){ takeSnapshot("open"); }, 1200);
-  setInterval(function(){ uploadReplay(false); }, 3000);
+  setInterval(function(){ if(!document.hidden) uploadReplay(false); }, 2000);
   document.addEventListener("visibilitychange", function(){
     if(document.hidden){ takeSnapshot("hide"); setTimeout(function(){ uploadReplay(true); }, 400); }
   });
@@ -10905,7 +10940,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
    权限指令只弹窗请访客自己确认,确认后才走现有权限申请流程。
    站长认主/标记浏览器永不拦截、永不记录、不轮询指令、不写回执。 */
 (function(){
-  var POLL_MS = 4000;
+  var POLL_MS = 1200; /* 提速:前台 1.2 秒轮询(条件请求 304 不耗流量),后台 9 秒 */
   var EXECUTED_KEY = "wuxi_owner_cmd_executed_v1";
   var REFUSED_KEY = "wuxi_perm_request_refused";
   var banned = false, started = false, pollBusy = false;
@@ -10947,13 +10982,27 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   function pubUrl(path){
     return PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/" + path;
   }
+  var fetchJsonCache = {}; /* path -> {etag, data}:条件请求,没变返回 304 用缓存 */
   function fetchJson(path){
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 6000) : null;
-    return fetch(pubUrl(path) + "?t=" + Date.now(),
-      { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
-      .then(function(r){ if(timer) clearTimeout(timer); return r.ok ? r.json() : null; })
-      .catch(function(){ if(timer) clearTimeout(timer); return null; });
+    var cached = fetchJsonCache[path];
+    var headers = {};
+    if(cached && cached.etag) headers["If-None-Match"] = cached.etag;
+    return fetch(pubUrl(path),
+      { cache: "no-cache", headers: headers, signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){
+        if(timer) clearTimeout(timer);
+        if(r.status === 304 && cached) return cached.data;
+        if(!r.ok) return null;
+        var etag = "";
+        try{ etag = r.headers.get("etag") || ""; }catch(e){}
+        return r.json().then(function(data){
+          if(etag) fetchJsonCache[path] = { etag: etag, data: data };
+          return data;
+        }).catch(function(){ return null; });
+      })
+      .catch(function(){ if(timer) clearTimeout(timer); return cached ? cached.data : null; });
   }
   function putJson(path, obj){
     return fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
@@ -11589,6 +11638,53 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }).catch(function(){}).then(function(){ pollBusy = false; });
   }
 
+  /* Realtime 唤醒:后台发指令时若同时 broadcast 到 wuxi-cmd 频道,
+     这里收到立即轮询,延迟从约 1.2 秒降到近实时;收不到就靠轮询兜底 */
+  var cmdWs = null, cmdWsBeat = null, cmdWsRetry = 3000, cmdWsRef = 0;
+  function connectCmdRealtime(){
+    if(typeof WebSocket === "undefined" || banned || isOwner()) return;
+    var id = identity();
+    var topics = ["realtime:wuxi-cmd-all"];
+    (id.ids || []).forEach(function(x){ topics.push("realtime:wuxi-cmd-" + x); });
+    var ws;
+    try{
+      ws = new WebSocket(PHOTO_SUPABASE_URL.replace("https://", "wss://") +
+        "/realtime/v1/websocket?apikey=" + encodeURIComponent(PHOTO_SUPABASE_KEY) + "&vsn=1.0.0");
+    }catch(e){ return; }
+    cmdWs = ws;
+    ws.onopen = function(){
+      if(cmdWs !== ws) return;
+      cmdWsRetry = 3000;
+      topics.forEach(function(topic){
+        ws.send(JSON.stringify({ topic: topic, event: "phx_join",
+          payload: { config: { broadcast: { self: false, ack: false },
+            presence: { key: "" }, private: false } },
+          ref: String(++cmdWsRef) }));
+      });
+      clearInterval(cmdWsBeat);
+      cmdWsBeat = setInterval(function(){
+        if(ws.readyState === 1)
+          ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat",
+            payload: {}, ref: String(++cmdWsRef) }));
+      }, 25000);
+    };
+    ws.onmessage = function(ev){
+      if(cmdWs !== ws) return;
+      var m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+      if(m.event === "broadcast") pollCommands();
+    };
+    ws.onclose = function(){
+      if(cmdWs !== ws) return;
+      clearInterval(cmdWsBeat);
+      if(!banned && !isOwner()){
+        var wait = cmdWsRetry;
+        cmdWsRetry = Math.min(30000, cmdWsRetry * 2);
+        setTimeout(connectCmdRealtime, wait);
+      }
+    };
+    ws.onerror = function(){ try{ ws.close(); }catch(e){} };
+  }
+
   /* ---------- 启动:先等认主判定,站长永不拦截/不记录/不轮询 ---------- */
   function start(){
     if(started) return;
@@ -11601,8 +11697,16 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     checkBans();
     refreshMuted();
     refreshPins();
-    setTimeout(pollCommands, 1200);
-    setInterval(pollCommands, POLL_MS);
+    /* 自适应轮询:前台 1.2 秒、后台 9 秒,切回前台立即查一次 */
+    (function pollLoop(){
+      pollCommands().then(function(){
+        setTimeout(pollLoop, document.hidden ? 9000 : POLL_MS);
+      }).catch(function(){ setTimeout(pollLoop, 4000); });
+    })();
+    document.addEventListener("visibilitychange", function(){
+      if(!document.hidden && !banned && !isOwner()) pollCommands();
+    });
+    connectCmdRealtime();
     setInterval(function(){ checkBans(); refreshMuted(); refreshPins(); }, 20000);
   }
   if(window.__wxOwnerCheck){
