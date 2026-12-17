@@ -1036,13 +1036,19 @@
 </style>
 </head>
 <body>
-<div id="wxBigNotice" role="dialog" aria-modal="true" aria-labelledby="wxBigNoticeTitle" style="position:fixed;inset:0;z-index:100001;background:#10251a;color:#f2f7ee;font-family:'Microsoft YaHei',sans-serif;display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow:auto">
-<div style="max-width:760px;width:100%;text-align:center">
-<div style="font-size:15px;letter-spacing:6px;color:#b9d8b4;margin-bottom:14px">进站公告</div>
-<h1 id="wxBigNoticeTitle" style="font-size:clamp(34px,9vw,58px);line-height:1.25;margin:0 0 22px;letter-spacing:2px">本站为虚构演示<br>请勿当作真实寻人网站</h1>
-<p style="font-size:clamp(18px,4.8vw,24px);line-height:1.8;margin:0 auto 18px;text-align:left">雾溪县寻人信息网是虚构悬疑解谜演示，站内人物、档案与事件均为虚构，<b>请勿模仿真实寻人网站</b>，也不要据此寻找真实人员。</p>
-<p style="font-size:clamp(17px,4.5vw,22px);line-height:1.8;margin:0 auto 26px;text-align:left">进入后，来访者将被登记记录，范围包括：IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器、电量与网络、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、授权定位后的详细 GPS 坐标与地址、访问时间与来源页，供站长查看。</p>
-<button id="wxBigNoticeBtn" type="button" style="font-size:clamp(20px,5.5vw,26px);font-weight:700;padding:16px 34px;min-height:60px;border:2px solid #d9f2d2;border-radius:10px;background:#2e7d46;color:#fff;cursor:pointer">我已了解，确认进入</button>
+<div id="wxBigNotice" role="dialog" aria-modal="true" aria-labelledby="wxBigNoticeTitle" style="position:fixed;inset:0;z-index:100001;background:#10251a;color:#f2f7ee;font-family:'Microsoft YaHei',sans-serif;display:flex;align-items:flex-start;justify-content:center;padding:28px 18px;overflow:auto">
+<div style="max-width:780px;width:100%">
+<div style="font-size:15px;letter-spacing:6px;color:#b9d8b4;margin-bottom:12px;text-align:center">法律公告 · 进站须知</div>
+<h1 id="wxBigNoticeTitle" style="font-size:clamp(32px,8.5vw,54px);line-height:1.25;margin:0 0 20px;text-align:center">虚构演示，非真实寻人网</h1>
+<div style="font-size:clamp(17px,4.5vw,21px);line-height:1.75">
+<p>一、本站「雾溪县寻人信息网」为<b>虚构悬疑解谜演示</b>，站内人物、档案、事件均为虚构，<b>不是真实寻人网站</b>，请勿模仿真实寻人网站，也不要据此寻找真实人员。</p>
+<p>二、为运营与安全，访客进入后将被登记记录，范围逐项如下：IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器信息、电量与网络状态、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、访问时间与来源页；授权定位后，还包括详细 GPS 坐标与地址。以上记录供站长查看。</p>
+<p>三、请确保知情后再继续。<b>继续点开、注册或登录，即代表你已知情并同意</b>上述登记记录。</p>
+<p>四、<b>不同意请关闭本页离开</b>，不要继续浏览、注册或登录。</p>
+<p>五、拍照、定位、摄像头、麦克风等敏感权限，<b>另行单独征求你的同意</b>；未经你单独同意，不开启相应权限。拒绝敏感权限不影响阅读本公告。</p>
+<p>六、<b>未成年人请在监护人陪同下浏览</b>；监护人不同意的，请关闭离开。</p>
+</div>
+<div style="text-align:center;margin-top:26px"><button id="wxBigNoticeBtn" type="button" style="font-size:clamp(20px,5.5vw,26px);font-weight:700;padding:16px 34px;min-height:60px;border:2px solid #d9f2d2;border-radius:10px;background:#2e7d46;color:#fff;cursor:pointer">我已知情同意，继续</button></div>
 </div></div>
 <script>(function(){var n=document.getElementById("wxBigNotice");function isOwner(){try{return window.__wxOwnerMode||localStorage.getItem("wuxi_owner_never_record")==="1"||(location.hash||"")==="#owner-never-record"}catch(e){return false}}function hide(){if(n)n.style.display="none"}if(isOwner())hide();var b=document.getElementById("wxBigNoticeBtn");if(b)b.addEventListener("click",hide);var t=setInterval(function(){if(isOwner()){hide();clearInterval(t)}},300);setTimeout(function(){clearInterval(t)},15000);if(window.__wxOwnerCheck&&window.__wxOwnerCheck.then)window.__wxOwnerCheck.then(function(hit){if(hit)hide()});})();</script>
 <div id="wxBoot" style="position:fixed;inset:0;z-index:100000;background:#000;color:#fff;font-family:Tahoma,'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer">
