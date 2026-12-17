@@ -658,8 +658,9 @@
   .wx-quest-main span{display:block;font-size:12.5px;line-height:1.55;color:#9db8a0;margin-top:2px}
   .wx-quest-row.done .wx-quest-main b{color:#b7f0bd}
   .wx-quest-reward{flex:none;font-size:12px;padding:3px 8px;border:1px solid #8d856d;color:#e8e2cf;white-space:nowrap}
-  .wx-quest-mask{position:fixed;inset:0;z-index:400;background:rgba(2,6,4,.82);display:flex;align-items:flex-end;justify-content:center;padding:12px}
-  .wx-quest-card{width:min(100%,560px);max-height:88dvh;overflow-y:auto;background:#111812;color:#cfe3cf;border:2px inset #46604a;padding:14px;font-family:"Courier New","SimSun","宋体",monospace}
+  .wx-quest-mask{position:fixed;inset:0;z-index:400;background:rgba(2,6,4,.82);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+  body.wx-quest-open #v2btn,body.wx-quest-open #wxAiBtn,body.wx-quest-open .ambient-toggle,body.wx-quest-open #wxAiPanel{display:none!important}
+  .wx-quest-card{width:min(100%,560px);max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#111812;color:#cfe3cf;border:2px inset #46604a;padding:14px 14px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;font-family:"Courier New","SimSun","宋体",monospace}
   .wx-quest-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
   .wx-quest-title b{font-size:16px;letter-spacing:2px;color:#e6f2e2}
   .wx-quest-close{min-height:44px;padding:8px 14px;cursor:pointer;border:2px outset #46604a;background:#17301f;color:#d9f0dc;font-family:inherit}
@@ -667,6 +668,7 @@
   .wx-quest-big{font-size:15px;line-height:1.8;color:#e8f4e8;border:1px dashed #46604a;padding:12px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
   .wx-quest-clock{font-size:34px;letter-spacing:4px;text-align:center;color:#e8e2cf;margin:12px 0}
   .wx-quest-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .wx-quest-body{padding-bottom:12px}
   .wx-quest-link{display:block;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}
   .wx-quest-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
   .wx-quest-card-btn{min-height:64px;font-size:15px}
@@ -13326,7 +13328,7 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
   var RULES = [
     "一、不要把这些告诉别人。说出去的人，要留在雾里替下一个人守口。",
     "二、重雾连着三天，雨还没落下来之前，不要冒雾赶路，也不要在雾里喊全名。",
-    "三、下午 03:14 前后出事的人最多。那个点听见有人说「我在」，不要应答。",
+    "三、凌晨 03:14 前后出事的人最多。那个点听见有人说「我在」，不要应答。",
     "四、人已经失联，账号却还在打字——先别回，先看他上一句停在哪一年。",
     "五、回来的人若记不清自己怎么回来的，不要替他找东西，也不要用他的名字进门。",
     "六、引雨散雾要付代价。谁去登记抉择，谁的名字就会从名单上淡下去。",
@@ -13438,11 +13440,12 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
       + "</b><button type=\"button\" class=\"wx-quest-close\">关闭</button></div>"
       + "<div class=\"wx-quest-body\"></div></div>";
     document.body.appendChild(mask);
+    document.body.classList.add("wx-quest-open");
     mask.querySelector(".wx-quest-close").addEventListener("click", closeModal);
     mask.addEventListener("click", function(e){ if(e.target === mask) closeModal(); });
     return mask.querySelector(".wx-quest-body");
   }
-  function closeModal(){ if(mask){ mask.remove(); mask = null; } }
+  function closeModal(){ if(mask){ mask.remove(); mask = null; } document.body.classList.remove("wx-quest-open"); }
   function btn(text, fn, cls){
     var b = document.createElement("button");
     b.type = "button"; b.className = "wx-perm-btn " + (cls || ""); b.textContent = text;
@@ -13478,7 +13481,7 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
 
   function quest1513(){
     var body = openModal("03:14 不应答");
-    var clock = p("15:12:57", "wx-quest-clock"); body.appendChild(clock);
+    var clock = p("03:13:57", "wx-quest-clock"); body.appendChild(clock);
     var msg = p("雾里很安静。"); body.appendChild(msg);
     var sec = 57, timer = null, waitTimer = null, finished = false;
     var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
@@ -13491,12 +13494,12 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
     }
     timer = setInterval(function(){
       sec++;
-      clock.textContent = "15:" + (sec >= 60 ? "13:0" + (sec-60) : "12:" + sec);
+      clock.textContent = sec >= 60 ? "03:14:0" + (sec-60) : "03:13:" + sec;
       if(sec === 60){
         msg.textContent = "03:14。雾里有人说：「我在。」";
         row.appendChild(btn("应答：你在哪？", function(){ finish(false, "你应答了。雾里安静下来，像在记你的声音。守则第三条：不要应答。"); }));
-        row.appendChild(btn("不应答，装没听见", function(){ finish(true, "你没应答。15:14，雾里那句「我在」散了。过关。"); }));
-        waitTimer = setTimeout(function(){ finish(true, "你忍住了 5 秒没点。15:14，声音散了。过关。"); }, 5000);
+        row.appendChild(btn("不应答，装没听见", function(){ finish(true, "你没应答。03:14 过后，雾里那句「我在」散了。过关。"); }));
+        waitTimer = setTimeout(function(){ finish(true, "你忍住了 5 秒没点。03:14 过后，声音散了。过关。"); }, 5000);
       }
     }, 1000);
   }
