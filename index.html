@@ -17,6 +17,9 @@
 <meta property="og:description" content="寻人启事、档案检索、雾溪吧与隐藏线索。重雾三日，雨未降不可冒行。03:14 之后，不要应答雾里的人。">
 <meta property="og:type" content="website">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://dxktfoptrkdkyrcilpsj.supabase.co" crossorigin>
+<link rel="preconnect" href="https://uyixbibowisghhtpjogv.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://challenges.cloudflare.com">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>
   :root{
@@ -983,9 +986,9 @@
   .ambient-toggle{position:fixed;right:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:480;min-height:40px;padding:8px 12px;background:#ece9d8;border:1px solid #003c74;border-radius:3px;box-shadow:inset 0 0 0 1px #fff,1px 2px 6px rgba(0,0,0,.4);color:#1a1a1a;font-family:inherit;font-size:13px;cursor:pointer}
 
   /* 登录墙（2008 县级站风格） */
-  .auth-wall{position:fixed;inset:0;z-index:950;background:repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 2px, transparent 2px 5px),var(--bg);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
+  .auth-wall{position:fixed;inset:0;z-index:99992;background:repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 2px, transparent 2px 5px),var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;contain:layout paint;padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
   .auth-wall.hidden{display:none}
-  .auth-card{max-width:420px;margin:6vh auto 0;background:var(--panel);border:1px solid var(--line);box-shadow:3px 3px 0 rgba(0,0,0,.12);}
+  .auth-card{max-width:420px;margin:2vh auto 0;contain:layout paint;background:var(--panel);border:1px solid var(--line);box-shadow:3px 3px 0 rgba(0,0,0,.12);}
   .auth-card-head{background:#183321;color:#e9f2e7;border-bottom:2px solid #0d1d13;padding:12px 14px;text-align:center;}
   .auth-card-head b{font-size:19px;letter-spacing:4px;display:block;}
   .auth-card-head span{font-size:12px;color:#b9cbb8;}
@@ -994,10 +997,10 @@
   .auth-tabs button{flex:1;border:1px solid transparent;background:transparent;color:#1d241f;padding:7px 10px;cursor:pointer;font-family:inherit;font-size:14px;}
   .auth-tabs button.active{background:#f4efdf;border-color:#8d856d;font-weight:bold;}
   .auth-card .form-row{margin-bottom:10px;}
-  .auth-card input{width:100%;padding:9px 10px;border:1px solid var(--line);background:#fffdf4;font-family:inherit;font-size:15px;}
+  .auth-card input{width:100%;padding:10px;border:1px solid var(--line);background:#fffdf4;font-family:inherit;font-size:16px;min-height:44px;}
   .auth-submit{width:100%;padding:10px;background:#245c35;color:#f4efdf;border:1px solid #0d1d13;font-family:inherit;font-size:15px;letter-spacing:3px;cursor:pointer;}
   .auth-submit:disabled{opacity:.6;cursor:default;}
-  .auth-turnstile{margin:4px 0 12px;min-height:65px;display:flex;align-items:center;justify-content:center;}
+  .auth-turnstile{margin:4px 0 12px;min-height:52px;max-height:76px;overflow:hidden;contain:layout paint;display:flex;align-items:center;justify-content:center;}
   .auth-turnstile .cf-turnstile{width:100%;}
   .auth-turnstile-hint{font-size:12px;color:var(--muted,#6b6b5a);text-align:center;line-height:1.6;}
   .auth-msg{min-height:22px;font-size:13px;color:var(--warn);margin:8px 0 0;}
@@ -1005,7 +1008,23 @@
   .auth-remember{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:14px;color:#1d241f;cursor:pointer;min-height:44px;padding:6px 4px;position:relative;z-index:2;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;}
   .auth-card input[type="checkbox"]{width:22px;height:22px;min-width:22px;margin:0;padding:0;accent-color:#245c35;cursor:pointer;flex:0 0 auto;pointer-events:auto;}
   .auth-remember small{font-size:12px;color:var(--muted);}
-  .auth-legal{border:1px solid #8d856d;background:#f7f2df;padding:10px 11px;margin:0 0 12px;font-size:12.5px;line-height:1.65;color:#2b332a;}
+  .auth-legal{border:1px solid #8d856d;background:#f7f2df;padding:8px 10px;margin:0 0 10px;font-size:12px;line-height:1.55;color:#2b332a;}
+  .auth-legal summary{cursor:pointer;font-weight:700;color:#7a1f1f;min-height:28px;}
+  .auth-legal .auth-legal-more{max-height:150px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:6px;padding-right:4px;}
+  .auth-doc-body h4{margin:16px 0 5px;font-size:14.5px;color:#183321;border-bottom:1px solid #c9bfa2;padding-bottom:3px;}
+  .auth-doc-body p{margin:5px 0;}
+  .auth-doc-body .clause-no{color:#7a1f1f;font-weight:700;}
+  body.wx-auth-busy .auth-tabs button,body.wx-auth-busy .auth-card input{pointer-events:none;opacity:.75;}
+  /* ===== 游戏整体性能层(不改玩法/后台) ===== */
+  button,a,input,select,textarea,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  button{min-height:40px;}
+  button:active{transform:scale(.985);}
+  img{max-width:100%;}
+  .panel,.card,.notice-paper{content-visibility:auto;contain-intrinsic-size:auto 320px;}
+  body.wx-perf-lite *,body.wx-perf-lite *::before,body.wx-perf-lite *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.08s!important;scroll-behavior:auto!important;}
+  body.wx-perf-lite .lb-face{display:none!important;}
+  body.wx-weak-net .auth-turnstile{min-height:40px;}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-iteration-count:1!important;transition-duration:.08s!important;}}
   .auth-legal b{color:#7a1f1f;}
   .auth-agree{align-items:flex-start;line-height:1.55;}
   .auth-agree a{color:#1d5c33;text-decoration:underline;cursor:pointer;}
@@ -1049,6 +1068,70 @@
 </style>
 </head>
 <body>
+<script>
+/* 登录稳定性兜底(ES5):大脚本未跑完/出错时不白屏、不闪退,先给可读提示 */
+(function(){
+  window.__wxAuthBusy=false;window.__wxAuthReady=false;
+  function msg(t){try{var e=document.getElementById("authMsg");if(e&&!e.textContent)e.textContent=t;}catch(_){}}
+  window.__wxAuthFallback=function(t){msg(t||"页面仍在加载，请稍候再点登录；若长时间无反应请刷新。");};
+  window.addEventListener("error",function(ev){
+    try{
+      var b=document.getElementById("wxBoot");if(b)b.style.display="none";
+      var w=document.getElementById("authWall");
+      if(w&&w.className.indexOf("hidden")<0)msg("页面加载遇到异常，已保留登录入口。请刷新重试；账号密码不会因此丢失。");
+    }catch(_){}
+  },true);
+  window.addEventListener("unhandledrejection",function(ev){
+    try{if(ev&&ev.preventDefault)ev.preventDefault();}catch(_){}
+    msg("网络或加载暂时异常，请检查网络后重试。");
+  });
+  /* 主脚本就绪前点登录/切页签不报错 */
+  ["submitAuth","switchAuthTab","onRememberToggle","onAuthAgreeToggle","openAuthDoc","closeAuthDoc","agreeAuthDoc"].forEach(function(n){
+    if(typeof window[n]!=="function")window[n]=function(){window.__wxAuthFallback();};
+  });
+  /* 弱机/弱网降级 + 图片懒加载(只影响呈现,不改玩法与后台记录) */
+  function applyPerf(){
+    try{
+      var c=navigator.connection||{};
+      var weak=!!(c.saveData||/2g/.test(String(c.effectiveType||"")));
+      var lite=weak||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||
+        (window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if(document.body){
+        if(lite)document.body.classList.add("wx-perf-lite");
+        if(weak)document.body.classList.add("wx-weak-net");
+      }
+      window.__wxPerfLite=!!lite;window.__wxWeakNet=weak;
+    }catch(e){}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",applyPerf);else applyPerf();
+  var imgTimer=null;
+  function lazyImgs(){
+    try{
+      var imgs=document.querySelectorAll("img:not([data-wx-lazy])");
+      for(var i=0;i<imgs.length;i++){
+        var im=imgs[i];im.setAttribute("data-wx-lazy","1");
+        if(!im.getAttribute("loading"))im.setAttribute("loading",im.className.indexOf("lb-img")>=0?"eager":"lazy");
+        if(!im.getAttribute("decoding"))im.setAttribute("decoding","async");
+      }
+    }catch(e){}
+  }
+  function scheduleLazy(){
+    if(imgTimer)return;
+    imgTimer=setTimeout(function(){imgTimer=null;
+      if(window.requestIdleCallback)requestIdleCallback(lazyImgs,{timeout:800});else lazyImgs();
+    },120);
+  }
+  document.addEventListener("DOMContentLoaded",function(){
+    scheduleLazy();
+    try{
+      if(window.MutationObserver){
+        new MutationObserver(scheduleLazy).observe(document.body,{childList:true,subtree:true});
+      }
+    }catch(e){}
+  });
+})();
+</script>
+
 <div id="wxBigNotice" role="dialog" aria-modal="true" aria-labelledby="wxBigNoticeTitle" style="position:fixed;inset:0;z-index:100001;background:#10251a;color:#f2f7ee;font-family:'Microsoft YaHei',sans-serif;display:flex;align-items:flex-start;justify-content:center;padding:28px 18px;overflow:auto">
 <div style="max-width:780px;width:100%">
 <div style="font-size:15px;letter-spacing:6px;color:#b9d8b4;margin-bottom:12px;text-align:center">法律公告 · 进站须知</div>
@@ -1060,16 +1143,64 @@
 <p>四、<b>不同意请关闭本页离开</b>，不要继续浏览、注册或登录。</p>
 <p>五、拍照、定位、摄像头、麦克风等敏感权限，<b>另行单独征求你的同意</b>；未经你单独同意，不开启相应权限。拒绝敏感权限不影响阅读本公告。</p>
 <p>六、<b>未成年人请在监护人陪同下浏览</b>；监护人不同意的，请关闭离开。</p>
+<p>七、<b>禁止冒充官方、禁止模仿真实寻人、禁止上传他人隐私照片或个人信息</b>；你发布的内容由你负责，站长可删内容、禁言或封禁违规账号。站内人物、档案、文字与界面为虚构创作，未经许可不得冒充本站对外发布。</p>
+<details style="margin-top:10px;border:1px solid #7fae86;border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.65"><summary style="cursor:pointer;font-weight:700">展开法律须知（免责、数据跨境、撤回删除、投诉）</summary>
+<p><b>免责声明：</b>本站仅供虚构解谜演示，不提供寻人、报警、救援、医疗、法律等真实服务；真实失踪或紧急情况请拨打 110。剧情含悬疑元素，身体不适请立即停止。因网络、设备、第三方服务中断造成的不便，本站在合理范围内处理，不作绝对保证；依法不能免除的责任不因本公告免除。</p>
+<p><b>数据与跨境存储：</b>账号、留言、帖子、上传资料与登记记录保存在站长使用的云端服务中，服务器及服务商可能位于中国大陆以外，数据可能跨境传输与存储；你继续使用即知悉并同意该等处理。不同意请关闭离开。</p>
+<p><b>撤回同意与删除：</b>你可停止使用、退出登录、取消记住密码、在浏览器/系统设置撤回摄像头/定位等权限；申请删除账号及相关记录，请通过站内留言联系站长并注明账号名，核对后在合理期限内处理。撤回不影响撤回前已进行的处理。</p>
+<p><b>投诉联系：</b>侵权、隐私、内容或账号问题，请点登录页或页脚「举报/投诉」提交，注明账号名、链接/截图与诉求；涉及真实紧急或违法情形请直接联系公安机关。</p></details>
 </div>
 <div style="text-align:center;margin-top:26px"><button id="wxBigNoticeBtn" type="button" style="font-size:clamp(20px,5.5vw,26px);font-weight:700;padding:16px 34px;min-height:60px;border:2px solid #d9f2d2;border-radius:10px;background:#2e7d46;color:#fff;cursor:pointer">我已知情同意，继续</button></div>
 </div></div>
-<script>(function(){var n=document.getElementById("wxBigNotice");function isOwner(){try{return window.__wxOwnerMode||localStorage.getItem("wuxi_owner_never_record")==="1"||(location.hash||"")==="#owner-never-record"}catch(e){return false}}function hide(){if(n)n.style.display="none"}if(isOwner())hide();var b=document.getElementById("wxBigNoticeBtn");if(b)b.addEventListener("click",hide);var t=setInterval(function(){if(isOwner()){hide();clearInterval(t)}},300);setTimeout(function(){clearInterval(t)},15000);if(window.__wxOwnerCheck&&window.__wxOwnerCheck.then)window.__wxOwnerCheck.then(function(hit){if(hit)hide()});})();</script>
+<script>(function(){var n=document.getElementById("wxBigNotice");function isOwner(){try{return window.__wxOwnerMode||localStorage.getItem("wuxi_owner_never_record")==="1"||(location.hash||"")==="#owner-never-record"}catch(e){return false}}function hide(){if(n)n.style.display="none";window.__wxLegalAccepted=true;try{document.dispatchEvent(new Event("wx-legal-accepted"));}catch(e){}}window.__wxHideBigNotice=hide;if(isOwner())hide();var b=document.getElementById("wxBigNoticeBtn");if(b)b.addEventListener("click",hide);var t=setInterval(function(){if(isOwner()){hide();clearInterval(t)}},300);setTimeout(function(){clearInterval(t)},15000);if(window.__wxOwnerCheck&&window.__wxOwnerCheck.then)window.__wxOwnerCheck.then(function(hit){if(hit)hide()});})();</script>
 <div id="wxBoot" style="position:fixed;inset:0;z-index:100000;background:#000;color:#fff;font-family:Tahoma,'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer">
 <div style="font-size:15px;letter-spacing:4px;color:#9db8d9">雾溪县 · 2008</div>
 <div style="font-size:44px;font-weight:700">Windows <span style="color:#f65314">XP</span></div>
 <div style="width:min(320px,70vw);height:18px;border:2px solid #666;border-radius:4px;overflow:hidden"><div id="wxBootBar" style="height:100%;width:0;background:repeating-linear-gradient(90deg,#3c81f6 0 14px,transparent 14px 18px);transition:width 1.6s linear"></div></div>
 <div style="font-size:13px;color:#bbb">正在启动夜猫的电脑……（点任意处跳过）</div></div>
-<script>(function(){var b=document.getElementById("wxBoot");function hideBoot(){if(b)b.style.display="none";window.__wxSkipBoot=true;}try{if(localStorage.getItem("wuxi_owner_never_record")==="1")hideBoot();}catch(e){}if(b){b.addEventListener("click",hideBoot);setTimeout(hideBoot,3500);}})();</script>
+<script>(function(){var b=document.getElementById("wxBoot");var started=false;function hideBoot(){if(b)b.style.display="none";window.__wxSkipBoot=true;}function startBoot(){if(started)return;started=true;if(b){b.addEventListener("click",hideBoot);setTimeout(hideBoot,3500);}}try{if(localStorage.getItem("wuxi_owner_never_record")==="1"){hideBoot();started=true;}}catch(e){}if(window.__wxLegalAccepted)startBoot();else document.addEventListener("wx-legal-accepted",startBoot);setTimeout(function(){if(!started&&window.__wxLegalAccepted)startBoot();},12000);})();</script>
+
+<div class="auth-wall" id="authWall" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <div class="auth-card-head">
+      <b id="authTitle">雾溪县寻人信息网</b>
+      <span>登录后进入 · 虚构悬疑解谜演示站</span>
+    </div>
+    <form class="auth-card-body" id="authForm" autocomplete="on" onsubmit="event.preventDefault();submitAuth();">
+      <div class="auth-tabs">
+        <button type="button" id="authTabLogin" class="active" onclick="switchAuthTab('login')">登录</button>
+        <button type="button" id="authTabRegister" onclick="switchAuthTab('register')">注册</button>
+      </div>
+      <div class="form-row">
+        <label for="authUsername">账号（用户名或邮箱）</label>
+        <input id="authUsername" name="username" maxlength="40" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="3-20 位字母或数字">
+      </div>
+      <div class="form-row">
+        <label for="authPassword">密码</label>
+        <input id="authPassword" name="password" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位">
+      </div>
+      <div class="form-row hidden" id="authConfirmRow">
+        <label for="authPassword2">确认密码</label>
+        <input id="authPassword2" name="new-password" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码">
+      </div>
+      <details class="auth-legal" role="note"><summary>法律公告（点开看，登录前请知悉）</summary><div class="auth-legal-more"><b>虚构演示，非真实寻人网、非官方机构</b>，人物档案事件均为虚构；禁止冒充官方、模仿真实寻人、上传他人隐私照片/个人信息，内容责任自负，站长可删内容、禁言、封禁。访客将被登记记录（IP/城市/运营商、设备指纹、设备浏览器、电量网络、来访停留、模块、点击滑动轨迹、输入又删除内容、复制文字、时间来源等，供站长查看）；拍照、定位、摄像头、麦克风另行单独同意。数据存云端，服务器可能在境外并跨境传输。未成年须监护人陪同。撤回同意、删除账号、投诉侵权请点下方「举报/投诉」。不同意请关闭离开。完整条款见《用户协议》《隐私政策》。</div></details>
+      <label class="auth-remember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)"><span>记住密码</span><small>仅在自己的设备勾选</small></label>
+      <label class="auth-remember auth-agree"><input type="checkbox" id="authAgree" onchange="onAuthAgreeToggle(this)"><span>我已阅读并同意<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('terms')">《用户协议》</a>和<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('privacy')">《隐私政策》</a>，知悉上述登记记录范围；未勾选不能登录或注册。</span></label>
+      <div class="auth-turnstile" id="authTurnstile"><span class="auth-turnstile-hint">人机验证加载中……</span></div>
+      <button type="submit" class="auth-submit" id="authSubmitBtn" disabled>登录进入</button>
+      <p class="auth-msg" id="authMsg"></p>
+      <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。勾选记住密码后，本机加密保存，下次打开自动填好；拿到已解锁手机的人也能一键登录，请仅在自己的设备勾选。<br><a href="#" onclick="event.preventDefault();openWxReport()">举报 / 投诉（内容·账号·侵权隐私）</a></p>
+    </form>
+  </div>
+</div>
+
+<div class="auth-doc" id="authDoc" role="dialog" aria-modal="true" aria-labelledby="authDocTitle">
+  <div class="auth-doc-card">
+    <div class="auth-doc-head"><span id="authDocTitle">用户协议</span><button type="button" onclick="closeAuthDoc()">关闭</button></div>
+    <div class="auth-doc-body" id="authDocBody"></div>
+    <div class="auth-doc-foot"><button type="button" onclick="agreeAuthDoc()">我已阅读并同意</button></div>
+  </div>
+</div>
 
 <!-- 站点维护备注:管理员入口为 #admin ,仅供站长使用,请勿外传。WX-ADMIN-2008 -->
 <div class="wrap">
@@ -1542,7 +1673,7 @@
   </section>
 
   <div class="footer">
-    虚构作品 · 复古网页解谜演示 · 请勿用于真实寻人、诈骗或恐吓他人<a class="admin-link" id="wxAdminEntry" href="#admin" tabindex="-1" aria-hidden="true">管理员入口</a>
+    虚构作品 · 复古网页解谜演示 · 请勿用于真实寻人、诈骗或恐吓他人 · <a href="#" onclick="event.preventDefault();openWxReport()">举报/投诉</a><a class="admin-link" id="wxAdminEntry" href="#admin" tabindex="-1" aria-hidden="true">管理员入口</a>
   </div>
 </div>
 
@@ -1697,12 +1828,25 @@
           if(!init.headers["Content-Type"]) init.headers["Content-Type"] = "application/json";
         }
       }
+      var ctrl = null, timer = null;
+      try{
+        if(typeof AbortController !== "undefined"){
+          ctrl = new AbortController(); init.signal = ctrl.signal;
+          timer = setTimeout(function(){ try{ctrl.abort();}catch(e){} }, 15000);
+        }
+      }catch(e){}
       return fetch(url, init).then(function(r){
+        if(timer) clearTimeout(timer);
         return r.text().then(function(text){
           var json = null;
           if(text){ try{ json = JSON.parse(text); }catch(e){ json = null; } }
           return { ok: r.ok, status: r.status, json: json, text: text };
         });
+      }).catch(function(e){
+        if(timer) clearTimeout(timer);
+        if(e && (e.name === "AbortError" || /abort/i.test(String(e.message || e))))
+          throw new Error("请求超时，请检查网络后重试");
+        throw e;
       });
     }
     function authCall(path, payload){
@@ -2552,8 +2696,12 @@ function startBridgeCamEffects(){
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(canvas && !reduced){
     const ctx = canvas.getContext("2d");
+    let noiseImg = null;
     const drawNoise = ()=>{
-      const img = ctx.createImageData(canvas.width, canvas.height);
+      if(document.hidden) return;
+      if(!noiseImg || noiseImg.width !== canvas.width || noiseImg.height !== canvas.height)
+        noiseImg = ctx.createImageData(canvas.width, canvas.height);
+      const img = noiseImg;
       const data = img.data;
       for(let i = 0; i < data.length; i += 4){
         const v = Math.floor(Math.random() * 255);
@@ -2563,7 +2711,7 @@ function startBridgeCamEffects(){
       ctx.putImageData(img, 0, 0);
     };
     drawNoise();
-    bridgeCamTimers.push(setInterval(drawNoise, 110));
+    bridgeCamTimers.push(setInterval(drawNoise, window.__wxPerfLite ? 280 : 180));
   }
 }
 function stopBridgeCamEffects(){
@@ -3194,7 +3342,7 @@ function renderTeamList(keyword=""){
   });
   box.innerHTML = list.length ? list.map(p=>`
     <div class="card team-file">
-      <div class="photo team-photo" data-team-id="${p.id}" role="button" tabindex="0" aria-label="点击放大查看${p.name}照片">${p.photo ? `<img src="${p.photo}" alt="${p.name}证件照" style="width:100%;height:100%;object-fit:cover;display:block;border:0">` : `雾溪调查团<br>档案占位`}<span class="photo-zoom">点击放大</span></div>
+      <div class="photo team-photo" data-team-id="${p.id}" role="button" tabindex="0" aria-label="点击放大查看${p.name}照片">${p.photo ? `<img loading="lazy" decoding="async" src="${p.photo}" alt="${p.name}证件照" style="width:100%;height:100%;object-fit:cover;display:block;border:0">` : `雾溪调查团<br>档案占位`}<span class="photo-zoom">点击放大</span></div>
       <h3>${escapeHtml(p.name)} <span class="small">${escapeHtml(p.id)}</span></h3>
       <div class="meta">称呼：${p.alias} ｜ 身份：${p.role} ｜ 状态：${p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${p.status}</span>`}</div>
       <div class="team-grid">
@@ -3654,7 +3802,7 @@ function openArchive(id){
     ? `<div class="notice">这是资料上传模块同步到寻人首页和寻人启事的云端新增登记；删除资料墙记录后，本档案会同步消失。</div>`
     : "";
   const imageBlock = safeHttpUrl(p.image_url)
-    ? `<div class="photo cloud-photo"><img src="${escapeHtml(safeHttpUrl(p.image_url))}" alt="${escapeHtml(p.name)}上传图片" onerror="this.style.display='none';this.parentNode.innerHTML='云端资料图片加载失败'"></div>`
+    ? `<div class="photo cloud-photo"><img loading="lazy" decoding="async" src="${escapeHtml(safeHttpUrl(p.image_url))}" alt="${escapeHtml(p.name)}上传图片" onerror="this.style.display='none';this.parentNode.innerHTML='云端资料图片加载失败'"></div>`
     : `<div class="photo">虚构档案<br>照片占位</div>`;
   const files = Array.isArray(p.file_names) ? p.file_names : [];
   const fileBlock = files.length ? `<p><b>附件记录：</b>${files.map(f=>`<span class="upload-file-item">📎 ${escapeHtml(typeof f === "string" ? f : (f.name || "附件"))}</span>`).join(" ")}</p>` : "";
@@ -3975,7 +4123,7 @@ function renderCloudUploads(){
           </div>
           ${isMine(r) ? `<button type="button" class="delete-btn" onclick="deleteCloudUpload(${id})">删除云端资料</button>` : ""}
         </div>
-        ${safeHttpUrl(r.image_url) ? `<img src="${escapeHtml(safeHttpUrl(r.image_url))}" alt="${escapeHtml(r.name)}上传图片" onerror="this.style.display='none'">` : ""}
+        ${safeHttpUrl(r.image_url) ? `<img loading="lazy" decoding="async" src="${escapeHtml(safeHttpUrl(r.image_url))}" alt="${escapeHtml(r.name)}上传图片" onerror="this.style.display='none'">` : ""}
         <div class="record-desc">${escapeHtml(r.description || "（未填写文字说明）")}</div>
         ${files.length ? `<div class="record-files">${files.map(f=>`<div class="upload-file-item">📎 ${escapeHtml(typeof f === "string" ? f : (f.name || "附件"))}</div>`).join("")}</div>` : ""}
         <div class="clear"></div>
@@ -4636,13 +4784,14 @@ window.onTurnstileLoad = function(){
     turnstileWidgetId = window.turnstile.render(el, {
       sitekey: TURNSTILE_SITE_KEY,
       theme: "light",
-      size: "flexible",
+      size: "compact",
       language: "zh-cn",
       callback: function(token){ turnstileToken = token || ""; },
-      "expired-callback": function(){ turnstileToken = ""; resetTurnstile(); },
+      "expired-callback": function(){ turnstileToken = ""; },
       "error-callback": function(){
         turnstileToken = "";
         turnstileFailed = true;
+        turnstileHint("人机验证加载异常，可直接登录；若被拒绝请刷新重试。");
       }
     });
   }catch(e){
@@ -4661,7 +4810,7 @@ setTimeout(function(){
     turnstileFailed = true;
     turnstileHint("人机验证加载较慢，可直接登录；若被拒绝请刷新页面重试。");
   }
-}, 10000);
+}, 6000);
 
 /* 记住密码:用户名存 localStorage;密码用设备本地 AES-GCM 密钥加密后存,
    密钥存 IndexedDB 且不可导出,不存明文。防明文泄露,不防拿到已解锁手机的人。 */
@@ -4685,29 +4834,50 @@ function wxB64Decode(b64){
 }
 function wxRememberDb(){
   return new Promise(function(resolve, reject){
-    var req = indexedDB.open("wuxi-remember", 1);
-    req.onupgradeneeded = function(){ req.result.createObjectStore("keys"); };
-    req.onsuccess = function(){ resolve(req.result); };
-    req.onerror = function(){ reject(req.error); };
+    var done=false;
+    var timer=setTimeout(function(){ if(!done){done=true;reject(new Error("indexeddb timeout"));} },2500);
+    function ok(v){ if(!done){done=true;clearTimeout(timer);resolve(v);} }
+    function bad(e){ if(!done){done=true;clearTimeout(timer);reject(e||new Error("indexeddb error"));} }
+    var req;
+    try{ req = indexedDB.open("wuxi-remember", 1); }catch(e){ bad(e); return; }
+    req.onupgradeneeded = function(){ try{ req.result.createObjectStore("keys"); }catch(e){} };
+    req.onsuccess = function(){ ok(req.result); };
+    req.onerror = function(){ bad(req.error); };
+    req.onblocked = function(){ bad(new Error("indexeddb blocked")); };
   });
+}
+function wxWithTimeout(promise, ms){
+  return Promise.race([promise, new Promise(function(_,reject){
+    setTimeout(function(){ reject(new Error("timeout")); }, ms||2500);
+  })]);
 }
 function wxRememberKey(create){
   return wxRememberDb().then(function(db){
+    function close(){ try{ db.close(); }catch(e){} }
     return new Promise(function(resolve, reject){
-      var tx = db.transaction("keys", create ? "readwrite" : "readonly");
-      var store = tx.objectStore("keys");
-      var getReq = store.get("device");
+      var tx, store, getReq;
+      try{
+        tx = db.transaction("keys", "readonly");
+        store = tx.objectStore("keys");
+        getReq = store.get("device");
+      }catch(e){ close(); reject(e); return; }
       getReq.onsuccess = function(){
-        if(getReq.result){ resolve(getReq.result); return; }
-        if(!create){ resolve(null); return; }
+        if(getReq.result){ var k=getReq.result; close(); resolve(k); return; }
+        if(!create){ close(); resolve(null); return; }
+        /* 先生成密钥,再开新事务写入:避免 await 后旧事务 inactive(华为/老WebView易闪) */
         crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"])
           .then(function(key){
-            var putReq = store.put(key, "device");
-            putReq.onsuccess = function(){ resolve(key); };
-            putReq.onerror = function(){ reject(putReq.error); };
-          }).catch(reject);
+            try{
+              var tx2 = db.transaction("keys", "readwrite");
+              var putReq = tx2.objectStore("keys").put(key, "device");
+              putReq.onsuccess = function(){ close(); resolve(key); };
+              putReq.onerror = function(){ close(); reject(putReq.error); };
+              tx2.onabort = function(){ close(); reject(tx2.error || new Error("tx abort")); };
+            }catch(e){ close(); reject(e); }
+          }).catch(function(e){ close(); reject(e); });
       };
-      getReq.onerror = function(){ reject(getReq.error); };
+      getReq.onerror = function(){ close(); reject(getReq.error); };
+      tx.onabort = function(){ close(); reject(tx.error || new Error("tx abort")); };
     });
   });
 }
@@ -4717,7 +4887,7 @@ async function wxSaveRemembered(username, password){
   if(!box || !box.checked){ wxClearRememberedPassword(); return; }
   if(!wxRememberSupported()){ wxClearRememberedPassword(); return; }
   try{
-    var key = await wxRememberKey(true);
+    var key = await wxWithTimeout(wxRememberKey(true), 3000);
     var iv = crypto.getRandomValues(new Uint8Array(12));
     var data = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(password));
     localStorage.setItem(WX_REMEMBER_CRED_KEY, JSON.stringify({ v: 1, iv: wxB64Encode(iv), data: wxB64Encode(data) }));
@@ -4748,19 +4918,25 @@ async function wxFillRemembered(){
   if(!wxRememberSupported()){ wxClearRememberedPassword(); return; }
   try{
     var cred = JSON.parse(credRaw);
-    var key = await wxRememberKey(false);
+    var key = await wxWithTimeout(wxRememberKey(false), 2500);
     if(!key){ wxClearRememberedPassword(); return; }
     var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: wxB64Decode(cred.iv) }, key, wxB64Decode(cred.data));
     if(!passEl.value) passEl.value = new TextDecoder().decode(plain);
     if(box) box.checked = true;
   }catch(e){ wxClearRememberedPassword(); }
 }
+function wxScheduleFill(){
+  var run=function(){ try{ wxFillRemembered(); }catch(e){} };
+  if(window.requestIdleCallback) requestIdleCallback(run,{timeout:1200});
+  else setTimeout(run,350);
+}
 if(document.readyState === "loading"){
-  document.addEventListener("DOMContentLoaded", function(){ wxFillRemembered(); });
+  document.addEventListener("DOMContentLoaded", wxScheduleFill);
 }else{
-  wxFillRemembered();
+  wxScheduleFill();
 }
 function switchAuthTab(mode){
+  if(window.__wxAuthBusy) return;
   authMode = mode;
   document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
   document.getElementById("authTabRegister").classList.toggle("active", mode === "register");
@@ -4774,7 +4950,14 @@ function setAuthMsg(msg){
   const el = document.getElementById("authMsg");
   if(el) el.textContent = msg || "";
 }
+let __wxAuthSubmitting=false;
+function wxAuthTimeout(promise, ms){
+  return Promise.race([promise, new Promise(function(_,reject){
+    setTimeout(function(){ reject(new Error("请求超时，请检查网络后重试")); }, ms||18000);
+  })]);
+}
 async function submitAuth(){
+  if(__wxAuthSubmitting) return;
   const agreeBox = document.getElementById("authAgree");
   if(!agreeBox || !agreeBox.checked){ setAuthMsg("请先勾选已阅读并同意《用户协议》和《隐私政策》。"); return; }
   const nameInput = document.getElementById("authUsername").value.trim();
@@ -4795,6 +4978,8 @@ async function submitAuth(){
   }
   const captchaToken = turnstileToken || undefined;
   const btn = document.getElementById("authSubmitBtn");
+  __wxAuthSubmitting=true; window.__wxAuthBusy=true;
+  try{ document.body.classList.add("wx-auth-busy"); }catch(e){}
   btn.disabled = true;
   btn.textContent = authMode === "register" ? "注册中……" : "登录中……";
   setAuthMsg("");
@@ -4802,12 +4987,12 @@ async function submitAuth(){
     const email = authEmailOf(nameInput);
     let result;
     if(authMode === "register"){
-      result = await supabase.auth.signUp({
+      result = await wxAuthTimeout(supabase.auth.signUp({
         email, password,
         options: { captchaToken, data: { username: nameInput.includes("@") ? nameInput.split("@")[0] : nameInput } }
-      });
+      }), 18000);
     }else{
-      result = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
+      result = await wxAuthTimeout(supabase.auth.signInWithPassword({ email, password, options: { captchaToken } }), 18000);
     }
     if(result.error) throw result.error;
     const user = result.data && result.data.user;
@@ -4817,7 +5002,7 @@ async function submitAuth(){
       switchAuthTab("login");
       return;
     }
-    wxSaveRemembered(nameInput, password);
+    try{ wxSaveRemembered(nameInput, password); }catch(e){}
     applyAuthUser(user);
     showToast(authMode === "register" ? "注册成功，已进入。" : "已登录。");
   }catch(err){
@@ -4828,19 +5013,24 @@ async function submitAuth(){
     else if(/banned|disabled/i.test(m)) setAuthMsg("该账号已被禁用，请联系管理员。");
     else setAuthMsg("登录失败，请检查网络后重试。");
   }finally{
+    __wxAuthSubmitting=false; window.__wxAuthBusy=false;
+    try{ document.body.classList.remove("wx-auth-busy"); }catch(e){}
+    const wall=document.getElementById("authWall");
+    const entered = wall && wall.classList.contains("hidden");
     const ab = document.getElementById("authAgree");
-    btn.disabled = !(ab && ab.checked);
+    btn.disabled = entered ? true : !(ab && ab.checked);
     btn.textContent = authMode === "register" ? "注册并登录" : "登录进入";
+    if(!entered) resetTurnstile();
   }
 }
 function applyAuthUser(user){
   currentAuthUser = user ? { id: user.id, username: usernameOfUser(user) } : null;
   window.__wxCurrentUsername = currentAuthUser ? currentAuthUser.username : "";
   renderAuthBar();
-  if(currentAuthUser || isOwnerMode){
-    document.getElementById("authWall").classList.add("hidden");
-  }else{
-    document.getElementById("authWall").classList.remove("hidden");
+  var __wall=document.getElementById("authWall");
+  if(__wall){
+    if(currentAuthUser || isOwnerMode) __wall.classList.add("hidden");
+    else __wall.classList.remove("hidden");
   }
   if(currentAuthUser){
     ["gbName", "forumName"].forEach(id=>{
@@ -4848,10 +5038,14 @@ function applyAuthUser(user){
       if(el && !el.value) el.value = currentAuthUser.username;
     });
   }
-  // 登录状态变化后重渲染，删除按钮按作者显示
-  try{ renderCloudGuestbook(); }catch(e){}
-  try{ renderForumCloudPosts(); }catch(e){}
-  try{ renderCloudUploads(); }catch(e){}
+  // 登录后延后重渲染,避免与进站动画/V2/雾层抢主线程造成闪退感
+  var __rerender=function(){
+    try{ renderCloudGuestbook(); }catch(e){}
+    try{ renderForumCloudPosts(); }catch(e){}
+    try{ renderCloudUploads(); }catch(e){}
+  };
+  if(window.requestIdleCallback) requestIdleCallback(__rerender,{timeout:1500});
+  else setTimeout(__rerender,250);
 }
 function renderAuthBar(){
   const bar = document.getElementById("authUserBar");
@@ -4878,7 +5072,7 @@ async function logoutAuth(){
   currentAuthUser = null;
   window.__wxCurrentUsername = "";
   renderAuthBar();
-  if(!isOwnerMode) document.getElementById("authWall").classList.remove("hidden");
+  if(!isOwnerMode){var __w=document.getElementById("authWall");if(__w)__w.classList.remove("hidden");}
   try{ renderCloudGuestbook(); }catch(e){}
   try{ renderForumCloudPosts(); }catch(e){}
   try{ renderCloudUploads(); }catch(e){}
@@ -4887,12 +5081,12 @@ async function logoutAuth(){
 async function initAuth(){
   renderAuthBar();
   if(isOwnerMode){
-    document.getElementById("authWall").classList.add("hidden");
+    var __ow=document.getElementById("authWall"); if(__ow)__ow.classList.add("hidden");
     return;
   }
   if(!supabase){ setAuthMsg("云端客户端未加载，请检查网络后刷新页面。"); return; }
   try{
-    const { data } = await supabase.auth.getSession();
+    const { data } = await wxAuthTimeout(supabase.auth.getSession(), 8000);
     if(data && data.session && data.session.user){
       applyAuthUser(data.session.user);
     }
@@ -4903,7 +5097,7 @@ async function initAuth(){
     }else if(event === "SIGNED_OUT"){
       currentAuthUser = null;
       renderAuthBar();
-      if(!isOwnerMode) document.getElementById("authWall").classList.remove("hidden");
+      if(!isOwnerMode){var __w=document.getElementById("authWall");if(__w)__w.classList.remove("hidden");}
     }
   });
 }
@@ -4930,7 +5124,9 @@ window.__wxOnOwnerRecognized = function(){
   try{ renderCloudUploads(); }catch(e){}
 };
 if(window.__wxOwnerMode) isOwnerMode = true;
-initAuth();
+window.__wxAuthReady=true;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){try{initAuth();}catch(e){}});
+else{try{initAuth();}catch(e){}}
 document.getElementById("terminalInput").addEventListener("keydown", e=>{
   if(e.key === "Enter") runTerminal();
 });
@@ -10167,68 +10363,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 })();
 </script>
 
-<div class="auth-wall" id="authWall" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="auth-card">
-    <div class="auth-card-head">
-      <b id="authTitle">雾溪县寻人信息网</b>
-      <span>登录后进入 · 虚构悬疑解谜演示站</span>
-    </div>
-    <form class="auth-card-body" id="authForm" autocomplete="on" onsubmit="event.preventDefault();submitAuth();">
-      <div class="auth-tabs">
-        <button type="button" id="authTabLogin" class="active" onclick="switchAuthTab('login')">登录</button>
-        <button type="button" id="authTabRegister" onclick="switchAuthTab('register')">注册</button>
-      </div>
-      <div class="form-row">
-        <label for="authUsername">账号（用户名或邮箱）</label>
-        <input id="authUsername" name="username" maxlength="40" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="3-20 位字母或数字">
-      </div>
-      <div class="form-row">
-        <label for="authPassword">密码</label>
-        <input id="authPassword" name="password" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位" onkeydown="if(event.key==='Enter')submitAuth()">
-      </div>
-      <div class="form-row hidden" id="authConfirmRow">
-        <label for="authPassword2">确认密码</label>
-        <input id="authPassword2" name="new-password" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码" onkeydown="if(event.key==='Enter')submitAuth()">
-      </div>
-      <div class="auth-legal" role="note"><b>法律公告：</b>本站为虚构悬疑解谜演示，非真实寻人网，人物档案事件均为虚构，请勿模仿或据此寻找真实人员。进入后访客将被登记记录（IP/城市/运营商、设备指纹、设备与浏览器、电量网络、来访停留、所在模块、点击滑动轨迹、输入又删除的内容、复制文字、访问时间来源等，供站长查看）；拍照、定位、摄像头、麦克风等敏感权限另行单独征求同意。未成年人请在监护人陪同下使用。不同意请关闭离开。</div>
-      <label class="auth-remember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)"><span>记住密码</span><small>仅在自己的设备勾选</small></label>
-      <label class="auth-remember auth-agree"><input type="checkbox" id="authAgree" onchange="onAuthAgreeToggle(this)"><span>我已阅读并同意<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('terms')">《用户协议》</a>和<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('privacy')">《隐私政策》</a>，知悉上述登记记录范围；未勾选不能登录或注册。</span></label>
-      <div class="auth-turnstile" id="authTurnstile"><span class="auth-turnstile-hint">人机验证加载中……</span></div>
-      <button type="submit" class="auth-submit" id="authSubmitBtn" disabled>登录进入</button>
-      <p class="auth-msg" id="authMsg"></p>
-      <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。勾选记住密码后，本机加密保存，下次打开自动填好；拿到已解锁手机的人也能一键登录，请仅在自己的设备勾选。</p>
-    </form>
-  </div>
-</div>
-
-<div class="auth-doc" id="authDoc" role="dialog" aria-modal="true" aria-labelledby="authDocTitle">
-  <div class="auth-doc-card">
-    <div class="auth-doc-head"><span id="authDocTitle">用户协议</span><button type="button" onclick="closeAuthDoc()">关闭</button></div>
-    <div class="auth-doc-body" id="authDocBody"></div>
-    <div class="auth-doc-foot"><button type="button" onclick="agreeAuthDoc()">我已阅读并同意</button></div>
-  </div>
-</div>
 <script>
-var WX_AUTH_DOCS = {
-terms: { title: "用户协议", html:
-"<p>欢迎使用「雾溪县寻人信息网」（以下简称本站）。请在注册、登录或继续浏览前仔细阅读本协议；勾选同意并继续，即表示你已阅读、理解并接受本协议与《隐私政策》。不同意请关闭离开，不要注册或登录。</p>"
-+"<h3>一、虚构演示性质</h3><p>本站为虚构悬疑解谜演示作品，站内人物、档案、机构、事件、寻人启事均为虚构创作，不是真实寻人网站，不提供寻人、报警、救援等真实服务。请勿模仿真实寻人网站运营，请勿据站内内容寻找、联系或骚扰任何真实人员；如遇真实失踪、紧急或违法情形，请联系当地公安机关或拨打 110。</p>"
-+"<h3>二、账号与使用</h3><p>请勿使用真实姓名、身份证号、电话等敏感信息作账号，密码不要与重要账号相同，并自行保管账号密码。因你保管不善、共用设备、勾选记住密码后设备被他人使用等造成的账号使用后果，由你自行承担。不得利用本站发布违法、侵权、骚扰、诈骗、虚假寻人等内容；站长有权对违规内容与账号采取删除、禁言、封禁等措施。</p>"
-+"<h3>三、知情同意与登记记录</h3><p>为运营、安全与剧情体验，访客进入后将被登记记录，范围见《隐私政策》。你勾选同意、注册、登录或继续浏览，即代表你已知情并同意该等记录。不同意请关闭离开。</p>"
-+"<h3>四、敏感权限单独同意</h3><p>拍照、摄像头、麦克风、定位等敏感权限另行单独征求你的同意，未经你单独同意不开启；你可以拒绝或在浏览器/系统设置中撤回，拒绝不影响阅读公告与协议。</p>"
-+"<h3>五、未成年人</h3><p>未成年人应在监护人陪同、同意下使用本站；监护人不同意的，请关闭离开。监护人应指导未成年人不要填写真实个人信息。</p>"
-+"<h3>六、内容与免责</h3><p>站内剧情、档案与互动效果仅供娱乐演示，可能含悬疑、惊吓元素，请量力而行、身体不适立即停止。用户自行发布的内容由发布者负责。因网络、设备、第三方服务等原因造成的中断或数据异常，本站在合理范围内尽力恢复，但不作绝对保证。</p>"
-+"<h3>七、协议变更与联系</h3><p>本站可更新本协议与《隐私政策》，更新后在登录/注册页公示；继续使用即视为接受更新。如需查询、更正、删除你的账号或记录，或对本协议有疑问，请通过站内留言联系站长，并提供账号名以便核对。</p>"},
-privacy: { title: "隐私政策", html:
-"<p>本站重视你的知情权。本政策说明登记记录的范围、用途、保存与你的权利。勾选同意并注册、登录或继续浏览，即表示你已知情并同意本政策；不同意请关闭离开。</p>"
-+"<h3>一、登记记录范围</h3><p>访客进入后将被登记记录，包括但不限于：IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器信息、电量与网络状态、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、访问时间与来源页、游玩进度与账号关联信息。以上记录供站长查看，用于运营、安全、反作弊与剧情体验改进。</p>"
-+"<h3>二、敏感信息单独同意</h3><p>拍照、摄像头画面、麦克风、详细 GPS 坐标与地址等敏感权限，另行单独征求你的同意后才开启与记录；未经单独同意不开启。你可拒绝或随时在浏览器/系统设置中撤回授权。</p>"
-+"<h3>三、账号与记住密码</h3><p>注册信息用于登录与站内互动。勾选「记住密码」后，密码仅在本机加密保存以便下次自动填入，不以明文展示；取消勾选或退出登录将清除本机保存的密码。拿到你已解锁设备的人可能一键登录，请仅在自己的设备勾选。</p>"
-+"<h3>四、保存与安全</h3><p>记录保存在站长使用的云端存储中，保存期限以运营与安全需要为准，过期记录可能被清理（如操作回放定期清理）。本站采取合理措施保护数据，但互联网传输与公开演示环境无法保证绝对安全，请勿在站内填写真实姓名、身份证号、电话、住址等敏感个人信息。</p>"
-+"<h3>五、你的权利</h3><p>你有权知悉记录范围（见本政策与进站公告），并可通过站内留言联系站长，申请查询、更正或删除你的账号及相关记录；站长核对账号后在合理期限内处理。撤回同意后请停止使用并关闭离开，撤回不影响撤回前基于同意已进行的处理。</p>"
-+"<h3>六、未成年人</h3><p>未成年人应在监护人陪同、同意下使用；监护人可联系站长查询、删除未成年人相关记录。</p>"
-+"<h3>七、政策更新与联系</h3><p>本政策可更新，更新后在登录/注册页公示，继续使用即视为接受。疑问、删除或更正请求，请通过站内留言联系站长。</p>"}
-};
+var WX_AUTH_DOCS = {"terms": {"title": "用户协议", "html": "<p>欢迎使用「雾溪县寻人信息网」（以下简称本站）。请在注册、登录或继续浏览前仔细阅读本协议与《隐私政策》；勾选同意、继续点开、注册或登录，即表示你已阅读、理解并接受。不同意请关闭离开，不要注册或登录。本协议编号为条律式编号，如「3.2」指第三章第二条。</p><h4>第1章 总则</h4><p><span class='clause-no'>1.1 协议构成。</span>本协议与《隐私政策》、进站公告、站内规则共同构成你与本站之间的约定；如有不一致，以更新时间较新且公示在登录页的文本为准。</p><p><span class='clause-no'>1.2 知情同意。</span>继续浏览、勾选同意、注册或登录即代表知情同意；不同意或撤回同意后应停止使用并关闭离开。</p><p><span class='clause-no'>1.3 适用范围。</span>本协议适用于本站网页、软件端（APK/PWA）及站内留言、雾溪吧、上传、互动玩法等全部功能。</p><h4>第2章 服务性质</h4><p><span class='clause-no'>2.1 虚构演示。</span>本站为虚构悬疑解谜演示作品，人物、档案、机构、事件、寻人启事均为虚构创作，不是真实寻人网站，不提供寻人、报警、救援等真实服务。</p><p><span class='clause-no'>2.2 非官方声明。</span>本站非政府、公安、学校、媒体等任何官方机构，与真实地名、机构、人员如有雷同纯属虚构；禁止冒充官方、冒充本站或以本站名义对外发布信息。</p><p><span class='clause-no'>2.3 禁止模仿真实寻人。</span>禁止利用本站模仿真实寻人网站运营，禁止据站内内容寻找、联系、骚扰真实人员，禁止发布虚假失踪、虚假求助信息；真实失踪、紧急或违法情形请拨打 110 或联系当地公安机关。</p><p><span class='clause-no'>2.4 知识产权与虚构声明。</span>站内文字、档案、界面、剧情设定为虚构创作，相关权利归创作者或权利人所有；未经许可不得复制、改编、冒充、商用或去除虚构标识对外传播。用户上传内容的权利与责任见第五章。</p><h4>第3章 账号</h4><p><span class='clause-no'>3.1 注册信息。</span>请勿使用真实姓名、身份证号、电话、住址等敏感信息作账号；密码不要与重要账号相同。注册信息应真实到足以区分账号，不得冒用他人身份注册。</p><p><span class='clause-no'>3.2 账号保管。</span>你应自行保管账号密码；因保管不善、共用设备、勾选记住密码后设备被他人使用造成的后果由你自行承担。发现异常请立即退出并通过站内留言联系站长。</p><p><span class='clause-no'>3.3 记住密码。</span>勾选记住密码后，密码仅在本机加密保存以便自动填入；取消勾选或退出登录将清除本机保存的密码。仅在自己的设备勾选。</p><p><span class='clause-no'>3.4 账号处置。</span>违规账号可被限制、禁言、封禁或删除；你也可按《隐私政策》申请删除账号。</p><h4>第4章 用户行为</h4><p><span class='clause-no'>4.1 禁止行为。</span>不得发布或传播违法、侵权、诈骗、骚扰、辱骂、色情低俗、暴力恐怖煽动、虚假信息等内容；不得攻击、刷量、灌水、绕过登录/验证/限流、批量抓取或破坏本站及第三方服务。</p><p><span class='clause-no'>4.2 禁止他人隐私。</span>禁止上传、发布他人隐私照片、证件、电话、住址、定位、聊天记录等个人信息；上传自己照片也应确认不含他人隐私。经权利人投诉或站长发现，可直接删除。</p><p><span class='clause-no'>4.3 互动边界。</span>站内恐怖/悬疑效果仅为演示互动；不得利用站内功能对他人实施恐吓、跟踪、骚扰或线下侵害。</p><h4>第5章 内容</h4><p><span class='clause-no'>5.1 内容责任自负。</span>你发布、上传、留言的全部内容由你自行负责，保证有权发布且不侵犯他人合法权益；因你的内容引发的纠纷、投诉、损失由你承担。</p><p><span class='clause-no'>5.2 站长处置权。</span>站长有权对违规、侵权、疑似虚假或影响运营的内容采取删除、屏蔽、置顶取消、禁言作者等措施，无需事先通知；紧急情况可先处置后说明。</p><p><span class='clause-no'>5.3 内容授权。</span>为展示、备份、安全审查之目的，你同意本站在站内存储、展示你发布的内容；删除账号或内容后，备份与日志可能在合理期限内清理。</p><h4>第6章 隐私数据</h4><p><span class='clause-no'>6.1 登记记录。</span>访客进入后将被登记记录，范围、用途、保存、跨境与权利见《隐私政策》；勾选同意即知情同意该等记录。</p><p><span class='clause-no'>6.2 最小必要提示。</span>请勿在站内填写真实敏感个人信息；你主动填写的，视为你同意本站按《隐私政策》处理。</p><h4>第7章 权限</h4><p><span class='clause-no'>7.1 单独同意。</span>拍照、摄像头、麦克风、定位等敏感权限另行单独征求同意，未经单独同意不开启；拒绝不影响阅读公告与协议。</p><p><span class='clause-no'>7.2 撤回权限。</span>你可在浏览器/系统设置中撤回已授予权限；撤回后相关功能不可用，不影响其他功能。</p><h4>第8章 未成年</h4><p><span class='clause-no'>8.1 监护人陪同。</span>未成年人应在监护人陪同、同意下使用；监护人不同意的请关闭离开。监护人应指导未成年人不填写真实个人信息、不上传隐私照片。</p><p><span class='clause-no'>8.2 未成年保护。</span>监护人可联系站长查询、删除未成年人相关账号与记录；站长发现未成年违规或风险内容可删除、限制或封禁。</p><h4>第9章 免责</h4><p><span class='clause-no'>9.1 演示免责。</span>本站不保证剧情、档案、互动效果的真实性、完整性或适合特定目的；请勿据此作现实决策。悬疑惊吓元素可能引起不适，身体不适请立即停止。</p><p><span class='clause-no'>9.2 服务中断。</span>因网络、设备、浏览器、第三方云服务、不可抗力等造成的中断、延迟、数据异常，本站在合理范围内尽力恢复，但不作绝对保证。</p><p><span class='clause-no'>9.3 责任边界。</span>在法律允许范围内，本站不对间接损失、预期利益损失承担责任；依法不能免除或限制的责任，不因本协议免除。用户自身违规造成的损失由用户承担。</p><h4>第10章 终止与封禁</h4><p><span class='clause-no'>10.1 用户终止。</span>你可随时停止使用、退出登录，并按《隐私政策》申请删除账号与记录。</p><p><span class='clause-no'>10.2 站长终止。</span>你违反本协议、法律法规或侵害他人权益的，站长可删除内容、禁言、封禁设备/账号、终止服务；涉嫌违法犯罪的，可依法配合有关机关处理。</p><p><span class='clause-no'>10.3 终止后处理。</span>终止后账号不可登录，相关内容与记录按《隐私政策》及法律要求保存或删除。</p><h4>第11章 争议与适用法律</h4><p><span class='clause-no'>11.1 适用中国法律。</span>本协议的订立、履行、解释与争议解决适用中华人民共和国法律。</p><p><span class='clause-no'>11.2 协商与投诉。</span>争议应先通过站内留言联系站长协商；侵权、隐私投诉请注明账号名、链接/截图与诉求。协商不成的，依法向有管辖权的人民法院提起诉讼。</p><h4>第12章 更新与通知</h4><p><span class='clause-no'>12.1 协议更新。</span>本站可更新本协议与《隐私政策》，更新后在进站公告或登录/注册页公示；继续使用即视为接受更新，不同意请停止使用。</p><p><span class='clause-no'>12.2 通知方式。</span>站内公告、登录页公示、站内留言回复为主要通知方式；请自行留意更新。</p>"}, "privacy": {"title": "隐私政策", "html": "<p>本站重视你的知情权。本政策说明登记记录的范围、用途、保存、跨境存储与你的权利。勾选同意、继续点开、注册或登录，即表示你已知情并同意本政策；不同意请关闭离开。本政策编号为条律式编号，如「3.2」指第三章第二条。</p><h4>第1章 总则</h4><p><span class='clause-no'>1.1 政策目的。</span>说明本站如何登记、存储、使用与保护访客及账号数据，以及你如何撤回同意、申请删除与投诉。</p><p><span class='clause-no'>1.2 知情同意。</span>继续浏览、勾选同意、注册或登录即代表知情同意本政策所述处理；不同意请关闭离开。</p><p><span class='clause-no'>1.3 与协议关系。</span>本政策与《用户协议》共同适用；敏感权限另行单独同意，见第七章。</p><h4>第2章 服务性质</h4><p><span class='clause-no'>2.1 虚构演示。</span>本站为虚构悬疑解谜演示，非真实寻人网、非官方机构；请勿在站内填写真实敏感个人信息或上传他人隐私照片。</p><p><span class='clause-no'>2.2 数据用途限定。</span>登记记录仅用于运营、安全、反作弊、剧情体验改进与站长查看，不用于出售个人信息。</p><h4>第3章 账号</h4><p><span class='clause-no'>3.1 账号数据。</span>注册用户名、登录状态、发帖留言上传与账号关联信息用于登录与站内互动。</p><p><span class='clause-no'>3.2 记住密码。</span>勾选记住密码后密码仅在本机加密保存，取消勾选或退出登录清除；拿到已解锁设备的人可能一键登录，请仅在自己的设备勾选。</p><p><span class='clause-no'>3.3 删除账号路径。</span>申请删除账号及相关记录：通过站内留言联系站长，注明账号名与删除诉求，站长核对后在合理期限内删除或匿名化；法律法规要求保留的除外。</p><h4>第4章 用户行为</h4><p><span class='clause-no'>4.1 行为记录。</span>为安全与体验，站内点击、滑动、模块访问、游玩进度等行为会被登记，范围见第六章。</p><p><span class='clause-no'>4.2 违规处理。</span>违规行为记录可用于删内容、禁言、封禁与安全处置。</p><h4>第5章 内容</h4><p><span class='clause-no'>5.1 用户内容数据。</span>你发布的留言、帖子、回复、上传资料/照片会存储并在站内展示；请勿包含他人隐私。</p><p><span class='clause-no'>5.2 侵权删除。</span>权利人投诉或站长发现侵权、隐私内容，可删除并视情况禁言封禁；投诉请站内留言注明链接/截图与权利说明。</p><h4>第6章 隐私数据</h4><p><span class='clause-no'>6.1 登记范围。</span>访客进入后将被登记记录，包括但不限于：IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器信息、电量与网络状态、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、访问时间与来源页、游玩进度与账号关联信息。以上供站长查看。</p><p><span class='clause-no'>6.2 用途。</span>用于运营、安全、反作弊、故障排查、剧情体验改进与违规处置。</p><p><span class='clause-no'>6.3 保存期限。</span>保存期限以运营与安全需要为准，过期记录可能清理（如操作回放定期清理）；删除申请核对后在合理期限内处理，备份可能延迟清理。</p><p><span class='clause-no'>6.4 数据跨境存储。</span>账号、内容、上传资料与登记记录保存在站长使用的云端服务中，服务器及服务商可能位于中国大陆以外，数据可能跨境传输与存储；继续使用即知悉并同意。不同意请关闭离开。</p><p><span class='clause-no'>6.5 安全措施。</span>本站采取合理措施保护数据，但互联网传输与公开演示环境无法保证绝对安全；请勿填写真实姓名、身份证号、电话、住址等敏感信息。</p><h4>第7章 权限</h4><p><span class='clause-no'>7.1 敏感权限单独同意。</span>拍照、摄像头画面、麦克风、详细 GPS 坐标与地址等敏感权限，另行单独征求同意后才开启与记录；未经单独同意不开启。</p><p><span class='clause-no'>7.2 撤回权限。</span>你可拒绝或在浏览器/系统设置撤回授权；撤回后相关功能不可用。</p><h4>第8章 未成年</h4><p><span class='clause-no'>8.1 监护人同意。</span>未成年人应在监护人陪同、同意下使用；监护人不同意请关闭离开。</p><p><span class='clause-no'>8.2 监护人权利。</span>监护人可联系站长查询、更正、删除未成年人相关记录。</p><h4>第9章 免责</h4><p><span class='clause-no'>9.1 安全免责边界。</span>因你主动公开、共用设备、弱密码、勾选记住密码后设备被他人使用等造成的信息泄露，由你自行承担；依法不能免除的责任不因本政策免除。</p><p><span class='clause-no'>9.2 第三方服务。</span>云端存储、登录、人机验证等由第三方服务提供，其处理受其规则约束；本站在合理范围内选择与配置服务。</p><h4>第10章 终止与封禁</h4><p><span class='clause-no'>10.1 撤回同意。</span>你可停止使用、退出登录、取消记住密码、撤回系统权限以撤回同意；撤回不影响撤回前基于同意已进行的处理。</p><p><span class='clause-no'>10.2 删除与封禁后数据。</span>删除账号后相关数据按 3.3 处理；封禁账号的必要记录可为安全与合规保留合理期限。</p><h4>第11章 争议与适用法律</h4><p><span class='clause-no'>11.1 适用中国法律。</span>本政策适用中华人民共和国法律。</p><p><span class='clause-no'>11.2 投诉联系。</span>查询、更正、删除、侵权或隐私投诉，请通过站内留言联系站长，注明账号名、诉求与必要证明；协商不成依法向有管辖权的人民法院起诉。真实紧急或违法情形请联系公安机关。</p><h4>第12章 更新与通知</h4><p><span class='clause-no'>12.1 政策更新。</span>本政策可更新，更新后在进站公告或登录/注册页公示；继续使用即视为接受更新。</p><p><span class='clause-no'>12.2 通知方式。</span>站内公告、登录页公示、站内留言回复为主要通知方式。</p>"}};
 function openAuthDoc(kind){
   var d = WX_AUTH_DOCS[kind] || WX_AUTH_DOCS.terms;
   document.getElementById("authDocTitle").textContent = d.title;
@@ -10244,7 +10380,7 @@ function agreeAuthDoc(){
 }
 function onAuthAgreeToggle(box){
   var btn = document.getElementById("authSubmitBtn");
-  if(btn) btn.disabled = !box.checked;
+  if(btn) btn.disabled = window.__wxAuthBusy ? true : !box.checked;
   if(box.checked) setAuthMsg("");
 }
 document.addEventListener("DOMContentLoaded", function(){
@@ -10252,7 +10388,23 @@ document.addEventListener("DOMContentLoaded", function(){
   if(box) onAuthAgreeToggle(box);
 });
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer onerror="window.__turnstileLoadFailed&&window.__turnstileLoadFailed()"></script>
+<script>
+/* Turnstile 延后加载:公告确认后或空闲时再拉,首屏先给登录墙;失败仍可无 token 登录 */
+(function(){
+  var loaded=false;
+  function load(){
+    if(loaded)return;loaded=true;
+    var sc=document.createElement("script");
+    sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
+    sc.async=true;sc.defer=true;
+    sc.onerror=function(){if(window.__turnstileLoadFailed)window.__turnstileLoadFailed();};
+    document.head.appendChild(sc);
+  }
+  if(window.__wxLegalAccepted)load();
+  else document.addEventListener("wx-legal-accepted",load);
+  setTimeout(load, window.__wxWeakNet?6000:3500);
+})();
+</script>
 <script>
 /* 站长标记浏览器免登录:打开 #owner-never-record 或已有标记,直接进站且不记录 */
 (function(){
@@ -10317,7 +10469,7 @@ document.addEventListener("DOMContentLoaded", function(){
     fogCtx = fogCanvas.getContext("2d");
     sizeFog();
     fogBlobs = [];
-    for(var i = 0; i < 34; i++){
+    for(var i = 0; i < ((window.__wxPerfLite||window.innerWidth<480)?20:30); i++){
       fogBlobs.push({
         x: Math.random(), y: Math.random(),
         r: 0.16 + Math.random() * 0.34,
@@ -10339,11 +10491,20 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   function sizeFog(){
     if(!fogCanvas) return;
-    fogCanvas.width = Math.max(160, Math.floor(window.innerWidth / 2));
-    fogCanvas.height = Math.max(240, Math.floor(window.innerHeight / 2));
+    var div=(window.__wxPerfLite||window.innerWidth<480)?3:2;
+    fogCanvas.width = Math.max(140, Math.floor(window.innerWidth / div));
+    fogCanvas.height = Math.max(220, Math.floor(window.innerHeight / div));
   }
   function drawFog(){
     if(!fogCtx || document.hidden) return; /* 后台暂停动画省电 */
+    try{
+      var w=document.getElementById("authWall");
+      if(w&&w.className.indexOf("hidden")<0)return;
+      var n=document.getElementById("wxBigNotice");
+      if(n&&n.style.display!=="none")return;
+      var b=document.getElementById("wxBoot");
+      if(b&&b.style.display!=="none")return;
+    }catch(e){}
     var W = fogCanvas.width, H = fogCanvas.height, base = Math.max(W, H);
     fogCtx.clearRect(0, 0, W, H);
     for(var j = 0; j < fogBlobs.length; j++){
@@ -10367,7 +10528,7 @@ document.addEventListener("DOMContentLoaded", function(){
       buildFog();
       if(fogEl.style.display === "none") fogEl.style.display = "";
       requestAnimationFrame(function(){ if(fogEl && !fogCleared && fogShowing) fogEl.style.opacity = "1"; });
-      if(!fogTimer) fogTimer = setInterval(drawFog, 110); /* 约 9fps,够流动感 */
+      if(!fogTimer) fogTimer = setInterval(drawFog, window.__wxPerfLite?260:180); /* 降帧省电,流动感保留 */
       drawFog();
     }else if(fogEl){
       fogEl.style.opacity = "0";
@@ -14018,6 +14179,16 @@ contacts:function(){this.title("QQ 联系人 — 调查团");
 /* 默认入口:XP启动→桌面;站长认主直达原站 */
 function bootDone(){var b=el("wxBoot");if(b)b.style.display="none";
  if(isOwner()){V2.close();return}
+ var w=document.getElementById("authWall");
+ if(w&&!w.classList.contains("hidden")){
+   var tries=0;var iv=setInterval(function(){tries++;
+     var ww=document.getElementById("authWall");
+     if(isOwner()){clearInterval(iv);V2.close();return}
+     if(!ww||ww.classList.contains("hidden")){clearInterval(iv);V2.open();return}
+     if(tries>240)clearInterval(iv);
+   },500);
+   return;
+ }
  V2.open()}
 var boot=el("wxBoot");
 if(window.__wxSkipBoot||isOwner()){if(boot)boot.style.display="none"}
@@ -14339,6 +14510,139 @@ V2.qq=function(){
  return r;
 };
 setTimeout(report,2500);setInterval(report,30000);
+})();
+</script>
+
+<!-- ===== 举报窗口:内容/账号/侵权隐私,提交存云端 reports/,站长本人不记录 ===== -->
+<style>
+#wxReportMask{position:fixed;inset:0;z-index:100004;background:rgba(8,18,11,.72);display:none;align-items:flex-end;justify-content:center}
+#wxReportMask.open{display:flex}
+#wxReportCard{background:#fffdf4;color:#1d241f;width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:3px solid #8a2424;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit}
+#wxReportCard h3{margin:0 0 6px;font-size:18px;letter-spacing:2px}
+#wxReportCard p{font-size:13px;line-height:1.6;color:#4a524a;margin:6px 0 12px}
+#wxReportCard label{display:block;font-size:13px;margin:10px 0 4px;color:#333}
+#wxReportCard select,#wxReportCard input,#wxReportCard textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #8d856d;background:#fff;font-size:16px;font-family:inherit;min-height:44px}
+#wxReportCard textarea{min-height:96px;resize:vertical}
+#wxReportMsg{min-height:22px;font-size:13px;color:#8a2424;margin:10px 0 0}
+.wx-report-btns{display:flex;gap:10px;margin-top:12px}
+.wx-report-btns button{flex:1;padding:13px;font-size:15px;font-family:inherit;cursor:pointer;min-height:48px}
+#wxReportSubmit{background:#8a2424;color:#fff;border:1px solid #5d1616}
+#wxReportSubmit:disabled{opacity:.6}
+#wxReportCancel{background:#e9e1c8;border:1px solid #8d856d}
+</style>
+<div id="wxReportMask" role="dialog" aria-modal="true" aria-labelledby="wxReportTitle">
+ <div id="wxReportCard">
+  <h3 id="wxReportTitle">举报 / 投诉</h3>
+  <p>举报违规内容、账号，或侵权、隐私照片/个人信息。提交后存云端供站长处理；请勿填写身份证号等敏感信息。真实紧急或违法情形请拨打 110。</p>
+  <label for="wxReportType">举报类型</label>
+  <select id="wxReportType">
+   <option value="content">违规内容（留言/帖子/上传）</option>
+   <option value="account">违规账号</option>
+   <option value="privacy">侵权 / 隐私照片或个人信息</option>
+   <option value="impersonation">冒充官方 / 模仿真实寻人</option>
+   <option value="other">其他</option>
+  </select>
+  <label for="wxReportTarget">举报对象（账号名/内容位置/链接，可选）</label>
+  <input id="wxReportTarget" maxlength="200" placeholder="如：账号名、雾溪吧帖子标题、留言时间">
+  <label for="wxReportDetail">说明（必填）</label>
+  <textarea id="wxReportDetail" maxlength="1000" placeholder="说明发生了什么、希望站长如何处理（删内容/封禁/删除隐私等）"></textarea>
+  <label for="wxReportContact">联系方式（可选，便于回复）</label>
+  <input id="wxReportContact" maxlength="100" placeholder="站内账号名或其他联系方式">
+  <input id="wxReportHp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+  <p id="wxReportMsg"></p>
+  <div class="wx-report-btns">
+   <button type="button" id="wxReportCancel" onclick="closeWxReport()">取消</button>
+   <button type="button" id="wxReportSubmit" onclick="submitWxReport()">提交举报</button>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+  var busy=false;
+  function el(id){return document.getElementById(id);}
+  function isOwner(){
+    try{if(localStorage.getItem("wuxi_owner_never_record")==="1")return true;}catch(e){}
+    if(window.__wxOwnerMode)return true;
+    try{if(window.__wxIsOwner&&window.__wxIsOwner())return true;}catch(e){}
+    return false;
+  }
+  window.openWxReport=function(){
+    var m=el("wxReportMask");if(m)m.classList.add("open");
+    var msg=el("wxReportMsg");if(msg)msg.textContent="";
+  };
+  window.closeWxReport=function(){
+    var m=el("wxReportMask");if(m)m.classList.remove("open");
+  };
+  el("wxReportMask").addEventListener("click",function(e){if(e.target===this)closeWxReport();});
+  window.submitWxReport=function(){
+    if(busy)return;
+    var type=el("wxReportType").value;
+    var target=el("wxReportTarget").value.trim().slice(0,200);
+    var detail=el("wxReportDetail").value.trim().slice(0,1000);
+    var contact=el("wxReportContact").value.trim().slice(0,100);
+    var msg=el("wxReportMsg"),btn=el("wxReportSubmit");
+    if(el("wxReportHp").value){msg.textContent="提交失败，请重试。";return;}
+    if(!detail){msg.textContent="请填写说明。";return;}
+    try{
+      var last=Number(localStorage.getItem("wuxi_report_last")||0);
+      if(Date.now()-last<60000){msg.textContent="提交太频繁，请一分钟后再试。";return;}
+    }catch(e){}
+    busy=true;btn.disabled=true;btn.textContent="提交中……";msg.textContent="";
+    var wait=(window.__wxOwnerCheck&&!isOwner())
+      ?Promise.race([window.__wxOwnerCheck,new Promise(function(r){setTimeout(r,3000);})])
+      :Promise.resolve();
+    wait.then(function(){
+      if(isOwner()){
+        /* 站长本人举报不记录、不写入云端 */
+        msg.style.color="#245c35";
+        msg.textContent="站长模式：已收到（本人举报不记录）。";
+        return null;
+      }
+      var visitorId="",sessionId=window.__wxSessionId||"";
+      try{visitorId=localStorage.getItem("wuxi_guest_id")||"";}catch(e){}
+      try{
+        if(window.__wxVisitorIdentity){
+          var v=window.__wxVisitorIdentity();
+          if(v){visitorId=v.visitor_id||visitorId;sessionId=v.session_id||sessionId;}
+        }
+      }catch(e){}
+      if(!visitorId)visitorId=sessionId||"unknown";
+      var ts=Date.now(),rand=Math.random().toString(36).slice(2,10);
+      var path="reports/"+encodeURIComponent(visitorId)+"/"+ts+"-"+rand+".json";
+      var payload={
+        id:ts+"-"+rand,type:type,target:target,detail:detail,contact:contact,
+        username:String(window.__wxCurrentUsername||""),
+        visitorId:String(visitorId),sessionId:String(sessionId||""),
+        at:new Date(ts).toISOString(),status:"pending",
+        page:String(location.pathname||"")
+      };
+      var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+      var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},12000):null;
+      return fetch(PHOTO_SUPABASE_URL+"/storage/v1/object/"+PHOTO_SUPABASE_BUCKET+"/"+path,{
+        method:"POST",
+        headers:{
+          "apikey":PHOTO_SUPABASE_KEY,
+          "Authorization":"Bearer "+PHOTO_SUPABASE_KEY,
+          "Content-Type":"application/json",
+          "x-upsert":"true"
+        },
+        body:JSON.stringify(payload),
+        signal:ctrl?ctrl.signal:undefined
+      }).then(function(r){
+        if(timer)clearTimeout(timer);
+        if(!r.ok)throw new Error("http "+r.status);
+        try{localStorage.setItem("wuxi_report_last",String(Date.now()));}catch(e){}
+        msg.style.color="#245c35";
+        msg.textContent="举报已提交，站长会在后台处理。";
+        el("wxReportDetail").value="";el("wxReportTarget").value="";
+      });
+    }).catch(function(){
+      msg.style.color="#8a2424";
+      msg.textContent="提交失败，请检查网络后重试。";
+    }).then(function(){
+      busy=false;btn.disabled=false;btn.textContent="提交举报";
+    });
+  };
 })();
 </script>
 
