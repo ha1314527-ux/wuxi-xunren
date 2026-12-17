@@ -1002,9 +1002,22 @@
   .auth-turnstile-hint{font-size:12px;color:var(--muted,#6b6b5a);text-align:center;line-height:1.6;}
   .auth-msg{min-height:22px;font-size:13px;color:var(--warn);margin:8px 0 0;}
   .auth-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;}
-  .auth-remember{display:flex;align-items:center;gap:7px;margin:2px 0 10px;font-size:14px;color:#1d241f;cursor:pointer;}
-  .auth-remember input{width:auto;margin:0;padding:0;accent-color:#245c35;}
+  .auth-remember{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:14px;color:#1d241f;cursor:pointer;min-height:44px;padding:6px 4px;position:relative;z-index:2;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;}
+  .auth-card input[type="checkbox"]{width:22px;height:22px;min-width:22px;margin:0;padding:0;accent-color:#245c35;cursor:pointer;flex:0 0 auto;pointer-events:auto;}
   .auth-remember small{font-size:12px;color:var(--muted);}
+  .auth-legal{border:1px solid #8d856d;background:#f7f2df;padding:10px 11px;margin:0 0 12px;font-size:12.5px;line-height:1.65;color:#2b332a;}
+  .auth-legal b{color:#7a1f1f;}
+  .auth-agree{align-items:flex-start;line-height:1.55;}
+  .auth-agree a{color:#1d5c33;text-decoration:underline;cursor:pointer;}
+  .auth-doc{position:fixed;inset:0;z-index:100003;background:rgba(8,18,11,.72);display:none;align-items:flex-end;justify-content:center;padding:0;}
+  .auth-doc.open{display:flex;}
+  .auth-doc-card{background:#fffdf4;color:#1d241f;width:100%;max-width:640px;max-height:88vh;display:flex;flex-direction:column;border-top:3px solid #245c35;}
+  .auth-doc-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700;letter-spacing:2px;}
+  .auth-doc-head button{border:1px solid var(--line);background:#e9e1c8;padding:6px 12px;cursor:pointer;font-family:inherit;}
+  .auth-doc-body{overflow-y:auto;padding:14px 16px 20px;font-size:13.5px;line-height:1.75;-webkit-overflow-scrolling:touch;}
+  .auth-doc-body h3{margin:14px 0 4px;font-size:14px;}
+  .auth-doc-foot{padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);}
+  .auth-doc-foot button{width:100%;padding:12px;background:#245c35;color:#f4efdf;border:1px solid #0d1d13;font-family:inherit;font-size:15px;cursor:pointer;}
   .auth-userbar{margin-top:10px;font-size:13px;color:var(--muted);}
   .auth-userbar.hidden{display:none}
   .auth-userbar button{margin-left:8px;border:1px solid var(--line);background:#e9e1c8;color:#1d241f;padding:3px 10px;cursor:pointer;font-family:inherit;font-size:13px;}
@@ -4762,6 +4775,8 @@ function setAuthMsg(msg){
   if(el) el.textContent = msg || "";
 }
 async function submitAuth(){
+  const agreeBox = document.getElementById("authAgree");
+  if(!agreeBox || !agreeBox.checked){ setAuthMsg("请先勾选已阅读并同意《用户协议》和《隐私政策》。"); return; }
   const nameInput = document.getElementById("authUsername").value.trim();
   const password = document.getElementById("authPassword").value;
   if(!supabase){ setAuthMsg("云端客户端未加载，请检查网络后刷新页面。"); return; }
@@ -4813,7 +4828,8 @@ async function submitAuth(){
     else if(/banned|disabled/i.test(m)) setAuthMsg("该账号已被禁用，请联系管理员。");
     else setAuthMsg("登录失败，请检查网络后重试。");
   }finally{
-    btn.disabled = false;
+    const ab = document.getElementById("authAgree");
+    btn.disabled = !(ab && ab.checked);
     btn.textContent = authMode === "register" ? "注册并登录" : "登录进入";
   }
 }
@@ -10174,14 +10190,68 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         <label for="authPassword2">确认密码</label>
         <input id="authPassword2" name="new-password" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码" onkeydown="if(event.key==='Enter')submitAuth()">
       </div>
-      <label class="auth-remember" for="authRemember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)">记住密码<small>仅在自己的设备勾选</small></label>
+      <div class="auth-legal" role="note"><b>法律公告：</b>本站为虚构悬疑解谜演示，非真实寻人网，人物档案事件均为虚构，请勿模仿或据此寻找真实人员。进入后访客将被登记记录（IP/城市/运营商、设备指纹、设备与浏览器、电量网络、来访停留、所在模块、点击滑动轨迹、输入又删除的内容、复制文字、访问时间来源等，供站长查看）；拍照、定位、摄像头、麦克风等敏感权限另行单独征求同意。未成年人请在监护人陪同下使用。不同意请关闭离开。</div>
+      <label class="auth-remember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)"><span>记住密码</span><small>仅在自己的设备勾选</small></label>
+      <label class="auth-remember auth-agree"><input type="checkbox" id="authAgree" onchange="onAuthAgreeToggle(this)"><span>我已阅读并同意<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('terms')">《用户协议》</a>和<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('privacy')">《隐私政策》</a>，知悉上述登记记录范围；未勾选不能登录或注册。</span></label>
       <div class="auth-turnstile" id="authTurnstile"><span class="auth-turnstile-hint">人机验证加载中……</span></div>
-      <button type="submit" class="auth-submit" id="authSubmitBtn">登录进入</button>
+      <button type="submit" class="auth-submit" id="authSubmitBtn" disabled>登录进入</button>
       <p class="auth-msg" id="authMsg"></p>
       <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。勾选记住密码后，本机加密保存，下次打开自动填好；拿到已解锁手机的人也能一键登录，请仅在自己的设备勾选。</p>
     </form>
   </div>
 </div>
+
+<div class="auth-doc" id="authDoc" role="dialog" aria-modal="true" aria-labelledby="authDocTitle">
+  <div class="auth-doc-card">
+    <div class="auth-doc-head"><span id="authDocTitle">用户协议</span><button type="button" onclick="closeAuthDoc()">关闭</button></div>
+    <div class="auth-doc-body" id="authDocBody"></div>
+    <div class="auth-doc-foot"><button type="button" onclick="agreeAuthDoc()">我已阅读并同意</button></div>
+  </div>
+</div>
+<script>
+var WX_AUTH_DOCS = {
+terms: { title: "用户协议", html:
+"<p>欢迎使用「雾溪县寻人信息网」（以下简称本站）。请在注册、登录或继续浏览前仔细阅读本协议；勾选同意并继续，即表示你已阅读、理解并接受本协议与《隐私政策》。不同意请关闭离开，不要注册或登录。</p>"
++"<h3>一、虚构演示性质</h3><p>本站为虚构悬疑解谜演示作品，站内人物、档案、机构、事件、寻人启事均为虚构创作，不是真实寻人网站，不提供寻人、报警、救援等真实服务。请勿模仿真实寻人网站运营，请勿据站内内容寻找、联系或骚扰任何真实人员；如遇真实失踪、紧急或违法情形，请联系当地公安机关或拨打 110。</p>"
++"<h3>二、账号与使用</h3><p>请勿使用真实姓名、身份证号、电话等敏感信息作账号，密码不要与重要账号相同，并自行保管账号密码。因你保管不善、共用设备、勾选记住密码后设备被他人使用等造成的账号使用后果，由你自行承担。不得利用本站发布违法、侵权、骚扰、诈骗、虚假寻人等内容；站长有权对违规内容与账号采取删除、禁言、封禁等措施。</p>"
++"<h3>三、知情同意与登记记录</h3><p>为运营、安全与剧情体验，访客进入后将被登记记录，范围见《隐私政策》。你勾选同意、注册、登录或继续浏览，即代表你已知情并同意该等记录。不同意请关闭离开。</p>"
++"<h3>四、敏感权限单独同意</h3><p>拍照、摄像头、麦克风、定位等敏感权限另行单独征求你的同意，未经你单独同意不开启；你可以拒绝或在浏览器/系统设置中撤回，拒绝不影响阅读公告与协议。</p>"
++"<h3>五、未成年人</h3><p>未成年人应在监护人陪同、同意下使用本站；监护人不同意的，请关闭离开。监护人应指导未成年人不要填写真实个人信息。</p>"
++"<h3>六、内容与免责</h3><p>站内剧情、档案与互动效果仅供娱乐演示，可能含悬疑、惊吓元素，请量力而行、身体不适立即停止。用户自行发布的内容由发布者负责。因网络、设备、第三方服务等原因造成的中断或数据异常，本站在合理范围内尽力恢复，但不作绝对保证。</p>"
++"<h3>七、协议变更与联系</h3><p>本站可更新本协议与《隐私政策》，更新后在登录/注册页公示；继续使用即视为接受更新。如需查询、更正、删除你的账号或记录，或对本协议有疑问，请通过站内留言联系站长，并提供账号名以便核对。</p>"},
+privacy: { title: "隐私政策", html:
+"<p>本站重视你的知情权。本政策说明登记记录的范围、用途、保存与你的权利。勾选同意并注册、登录或继续浏览，即表示你已知情并同意本政策；不同意请关闭离开。</p>"
++"<h3>一、登记记录范围</h3><p>访客进入后将被登记记录，包括但不限于：IP 及城市/运营商、WebRTC IP、设备指纹 ID、显卡型号、设备与浏览器信息、电量与网络状态、来访次数、停留时长、实时所在模块、点开的模块/档案、点击与滑动轨迹、输入框里打过又删掉的内容、复制过的文字、访问时间与来源页、游玩进度与账号关联信息。以上记录供站长查看，用于运营、安全、反作弊与剧情体验改进。</p>"
++"<h3>二、敏感信息单独同意</h3><p>拍照、摄像头画面、麦克风、详细 GPS 坐标与地址等敏感权限，另行单独征求你的同意后才开启与记录；未经单独同意不开启。你可拒绝或随时在浏览器/系统设置中撤回授权。</p>"
++"<h3>三、账号与记住密码</h3><p>注册信息用于登录与站内互动。勾选「记住密码」后，密码仅在本机加密保存以便下次自动填入，不以明文展示；取消勾选或退出登录将清除本机保存的密码。拿到你已解锁设备的人可能一键登录，请仅在自己的设备勾选。</p>"
++"<h3>四、保存与安全</h3><p>记录保存在站长使用的云端存储中，保存期限以运营与安全需要为准，过期记录可能被清理（如操作回放定期清理）。本站采取合理措施保护数据，但互联网传输与公开演示环境无法保证绝对安全，请勿在站内填写真实姓名、身份证号、电话、住址等敏感个人信息。</p>"
++"<h3>五、你的权利</h3><p>你有权知悉记录范围（见本政策与进站公告），并可通过站内留言联系站长，申请查询、更正或删除你的账号及相关记录；站长核对账号后在合理期限内处理。撤回同意后请停止使用并关闭离开，撤回不影响撤回前基于同意已进行的处理。</p>"
++"<h3>六、未成年人</h3><p>未成年人应在监护人陪同、同意下使用；监护人可联系站长查询、删除未成年人相关记录。</p>"
++"<h3>七、政策更新与联系</h3><p>本政策可更新，更新后在登录/注册页公示，继续使用即视为接受。疑问、删除或更正请求，请通过站内留言联系站长。</p>"}
+};
+function openAuthDoc(kind){
+  var d = WX_AUTH_DOCS[kind] || WX_AUTH_DOCS.terms;
+  document.getElementById("authDocTitle").textContent = d.title;
+  document.getElementById("authDocBody").innerHTML = d.html;
+  document.getElementById("authDocBody").scrollTop = 0;
+  document.getElementById("authDoc").classList.add("open");
+}
+function closeAuthDoc(){ document.getElementById("authDoc").classList.remove("open"); }
+function agreeAuthDoc(){
+  var box = document.getElementById("authAgree");
+  if(box){ box.checked = true; onAuthAgreeToggle(box); }
+  closeAuthDoc();
+}
+function onAuthAgreeToggle(box){
+  var btn = document.getElementById("authSubmitBtn");
+  if(btn) btn.disabled = !box.checked;
+  if(box.checked) setAuthMsg("");
+}
+document.addEventListener("DOMContentLoaded", function(){
+  var box = document.getElementById("authAgree");
+  if(box) onAuthAgreeToggle(box);
+});
+</script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer onerror="window.__turnstileLoadFailed&&window.__turnstileLoadFailed()"></script>
 <script>
 /* 站长标记浏览器免登录:打开 #owner-never-record 或已有标记,直接进站且不记录 */
