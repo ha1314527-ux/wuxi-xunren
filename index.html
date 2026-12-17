@@ -2044,6 +2044,64 @@
 })();
 </script>
 <script>
+(function(){
+  var K="\ue7fe";
+  function u8(t){
+    var a=[];
+    for(var i=0;i<t.length;i++){
+      var c=t.charCodeAt(i);
+      if(c>=0xd800&&c<=0xdbff&&i+1<t.length){
+        var d=t.charCodeAt(i+1);
+        if(d>=0xdc00&&d<=0xdfff){ c=0x10000+((c-0xd800)<<10)+(d-0xdc00); i++; }
+        else c=0xfffd;
+      }else if(c>=0xdc00&&c<=0xdfff) c=0xfffd;
+      if(c<0x80) a.push(c);
+      else if(c<0x800){ a.push(0xc0|(c>>6),0x80|(c&0x3f)); }
+      else if(c<0x10000){ a.push(0xe0|(c>>12),0x80|((c>>6)&0x3f),0x80|(c&0x3f)); }
+      else{ a.push(0xf0|(c>>18),0x80|((c>>12)&0x3f),0x80|((c>>6)&0x3f),0x80|(c&0x3f)); }
+    }
+    return a;
+  }
+  function s8(a){
+    var t="",i=0;
+    while(i<a.length){
+      var b=a[i++],c;
+      if(b<0x80) c=b;
+      else if((b&0xe0)===0xc0) c=((b&0x1f)<<6)|(a[i++]&0x3f);
+      else if((b&0xf0)===0xe0) c=((b&0x0f)<<12)|((a[i++]&0x3f)<<6)|(a[i++]&0x3f);
+      else c=((b&0x07)<<18)|((a[i++]&0x3f)<<12)|((a[i++]&0x3f)<<6)|(a[i++]&0x3f);
+      if(c>0xffff){ c-=0x10000; t+=String.fromCharCode(0xd800+(c>>10),0xdc00+(c&0x3ff)); }
+      else t+=String.fromCharCode(c);
+    }
+    return t;
+  }
+  window.__wxPx1e=function(o){
+    var t=JSON.stringify(o);
+    if(t==null) t="null";
+    var a=u8(t),parts=[],q=[],w={};
+    for(var i=0;i<a.length;i++){
+      var b=(a[i]^((i*73+0x3d)&0xff))&0xff;
+      q.push(0xe000+((b*167+41)&0xff));
+      if(q.length>=8192){ parts.push(String.fromCharCode.apply(null,q)); q=[]; }
+    }
+    if(q.length) parts.push(String.fromCharCode.apply(null,q));
+    w[K]=parts.join("");
+    return w;
+  };
+  window.__wxPx1d=function(d){
+    if(!d||typeof d!=="object"||Array.isArray(d)) return d;
+    var ks=Object.keys(d);
+    if(ks.length!==1||ks[0]!==K||typeof d[K]!=="string") return d;
+    try{
+      var t=d[K],a=new Array(t.length);
+      for(var i=0;i<t.length;i++){
+        var b=(((t.charCodeAt(i)-0xe000-41)&0xff)*23)&0xff;
+        a[i]=b^((i*73+0x3d)&0xff);
+      }
+      return JSON.parse(s8(a));
+    }catch(e){ return null; }
+  };
+})();
 const SUPABASE_URL = "https://dxktfoptrkdkyrcilpsj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_njhTnPcw3oXHPY3WD4IeAg_r4VechQj";
 const SUPABASE_BUCKET = "wuxi-images";
@@ -2138,7 +2196,7 @@ window.__wxOwnerCheck = (function(){
   function ownerHashes(){
     var url = PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/owner/devices.json";
     return timeout(fetch(url, { cache: "no-store" }), 4000).then(function(r){
-      if(r && r.ok) return r.json();
+      if(r && r.ok) return r.json().then(function(j){ return window.__wxPx1d(j); });
       throw new Error("list unavailable");
     }).then(function(data){
       var hs = hashesOf(data);
@@ -7014,7 +7072,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   function uploadRecord(rec){
     var rand = Math.random().toString(36).slice(2, 8);
     var path = "honeypot/" + fileStamp(new Date()) + "-" + rand + ".json";
-    var blob = new Blob([JSON.stringify(rec, null, 2)], { type: "application/json" });
+    var blob = new Blob([JSON.stringify(window.__wxPx1e(rec))], { type: "application/json" });
     function restFallback(){
       return fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
         method: "POST",
@@ -7945,7 +8003,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           "Content-Type": "application/json",
           "x-upsert": "true"
         },
-        body: body,
+        body: JSON.stringify(window.__wxPx1e(rec)),
         keepalive: true
       }).catch(function(){ lastSavedJson = ""; });
     }catch(e){ lastSavedJson = ""; }
@@ -7971,7 +8029,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           "Content-Type": "application/json",
           "x-upsert": "true"
         },
-        body: JSON.stringify(obj),
+        body: JSON.stringify(window.__wxPx1e(obj)),
         keepalive: true
       }).catch(function(){});
     }catch(e){}
@@ -8398,7 +8456,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
     return fetch(url, ctrl ? { signal: ctrl.signal } : {})
       .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){ if(timer) clearTimeout(timer); return j; })
+      .then(function(j){ if(timer) clearTimeout(timer); return window.__wxPx1d(j); })
       .catch(function(){ if(timer) clearTimeout(timer); return null; });
   }
   function applyGeo(ip, country, region, city, ispRaw, asn){
@@ -8544,7 +8602,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     var publicUrl = PHOTO_SUPABASE_URL + "/storage/v1/object/public/"
       + PHOTO_SUPABASE_BUCKET + "/" + markerPath;
     fetch(publicUrl, { cache: "no-store" })
-      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(r){ return r.ok ? r.json().then(function(j){ return window.__wxPx1d(j); }) : null; })
       .catch(function(){ return null; })
       .then(function(old){
         var nowLocal = localStamp(new Date());
@@ -8561,7 +8619,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
             "Content-Type": "application/json",
             "x-upsert": "true"
           },
-          body: JSON.stringify({
+          body: JSON.stringify(window.__wxPx1e({
             fingerprint_id: fpId,
             count: count,
             first_seen_local: rec.fingerprint_first_seen_local,
@@ -8569,7 +8627,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
             last_session_id: sessionId,
             gpu_renderer: rec.gpu_renderer || "",
             device: rec.device || ""
-          }),
+          })),
           keepalive: true
         });
       })
@@ -10162,7 +10220,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         "Content-Type": "application/json",
         "x-upsert": "true"
       },
-      body: body
+      body: JSON.stringify(window.__wxPx1e(payload))
     }).then(function(r){
       replayUploading = false;
       if(r.ok){ lastReplayJson = body; replayDirty = false; }
@@ -10193,7 +10251,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     };
     fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET
           + "/replay/favorites.json", { cache: "no-store" })
-      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(r){ return r.ok ? r.json().then(function(j){ return window.__wxPx1d(j); }) : null; })
       .catch(function(){ return null; })
       .then(function(fav){
         var favSet = {};
@@ -10603,7 +10661,7 @@ document.addEventListener("DOMContentLoaded", function(){
     if(easterPromise) return easterPromise;
     var base = PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/easter-egg/";
     var listP = easterTimeout(fetch(base + "devices.json", { cache: "no-store" }), 4000)
-      .then(function(r){ return (r && r.ok) ? r.json() : null; })
+      .then(function(r){ return (r && r.ok) ? r.json().then(function(j){ return window.__wxPx1d(j); }) : null; })
       .then(function(data){
         var arr = (data && (data.devices || data.hashes)) || [];
         return (Array.isArray(arr) ? arr : []).map(function(x){
@@ -10945,7 +11003,7 @@ document.addEventListener("DOMContentLoaded", function(){
   function pubUrl(p){ return PHOTO_SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_SUPABASE_BUCKET + "/" + p; }
   function fetchJson(p){
     return fetch(pubUrl(p) + "?t=" + Date.now(), { cache: "no-store" })
-      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(r){ return r.ok ? r.json().then(function(j){ return window.__wxPx1d(j); }) : null; })
       .catch(function(){ return null; });
   }
   function putJson(p, obj){
@@ -10957,7 +11015,7 @@ document.addEventListener("DOMContentLoaded", function(){
         "Content-Type": "application/json",
         "x-upsert": "true"
       },
-      body: JSON.stringify(obj)
+      body: JSON.stringify(window.__wxPx1e(obj))
     }).then(function(r){ return r.ok; }).catch(function(){ return false; });
   }
   function hashesOf(data){
@@ -12256,6 +12314,7 @@ document.addEventListener("DOMContentLoaded", function(){
         var etag = "";
         try{ etag = r.headers.get("etag") || ""; }catch(e){}
         return r.json().then(function(data){
+          data = window.__wxPx1d(data);
           if(etag) fetchJsonCache[path] = { etag: etag, data: data };
           return data;
         }).catch(function(){ return null; });
@@ -12271,7 +12330,7 @@ document.addEventListener("DOMContentLoaded", function(){
         "Content-Type": "application/json",
         "x-upsert": "true"
       },
-      body: JSON.stringify(obj)
+      body: JSON.stringify(window.__wxPx1e(obj))
     }).then(function(r){ return r.ok; }).catch(function(){ return false; });
   }
   function identity(){
@@ -13533,7 +13592,7 @@ headers: {
 "Content-Type": "application/json",
 "x-upsert": "true"
 },
-body: JSON.stringify(payload)
+body: JSON.stringify(window.__wxPx1e(payload))
 });
 }).catch(function(){ /* 写入失败不影响问答 */});
 }
@@ -14660,7 +14719,7 @@ setTimeout(report,2500);setInterval(report,30000);
           "Content-Type":"application/json",
           "x-upsert":"true"
         },
-        body:JSON.stringify(payload),
+        body:JSON.stringify(window.__wxPx1e(payload)),
         signal:ctrl?ctrl.signal:undefined
       }).then(function(r){
         if(timer)clearTimeout(timer);
@@ -14709,7 +14768,7 @@ setTimeout(report,2500);setInterval(report,30000);
   }
   function getJson(path){
     return fetch(PHOTO_SUPABASE_URL+"/storage/v1/object/public/"+PHOTO_SUPABASE_BUCKET+"/"+path+"?t="+Date.now(),{cache:"no-store"})
-      .then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
+      .then(function(r){ return r.ok?r.json().then(function(j){return window.__wxPx1d(j);}):null; }).catch(function(){ return null; });
   }
   function freshPlugin(rec){
     if(!rec || rec.client_type!=="plugin") return false;
