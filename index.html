@@ -650,6 +650,34 @@
   .wx-share-btn:active{border-style:inset}
   .wx-share-preview{display:block;width:min(100%,360px);margin-top:10px;border:1px solid #314633}
   .wx-share-preview.hidden{display:none}
+
+  /* ===== 剧情任务链 ===== */
+  .wx-quest-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px dashed #314633}
+  .wx-quest-main{flex:1 1 200px;min-width:0}
+  .wx-quest-main b{font-size:14.5px;color:#e6f2e2;letter-spacing:1px}
+  .wx-quest-main span{display:block;font-size:12.5px;line-height:1.55;color:#9db8a0;margin-top:2px}
+  .wx-quest-row.done .wx-quest-main b{color:#b7f0bd}
+  .wx-quest-reward{flex:none;font-size:12px;padding:3px 8px;border:1px solid #8d856d;color:#e8e2cf;white-space:nowrap}
+  .wx-quest-mask{position:fixed;inset:0;z-index:400;background:rgba(2,6,4,.82);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+  .wx-quest-card{width:min(100%,560px);max-height:88dvh;overflow-y:auto;background:#111812;color:#cfe3cf;border:2px inset #46604a;padding:14px;font-family:"Courier New","SimSun","宋体",monospace}
+  .wx-quest-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .wx-quest-title b{font-size:16px;letter-spacing:2px;color:#e6f2e2}
+  .wx-quest-close{min-height:44px;padding:8px 14px;cursor:pointer;border:2px outset #46604a;background:#17301f;color:#d9f0dc;font-family:inherit}
+  .wx-quest-text{font-size:13.5px;line-height:1.7;color:#cfe3cf;margin:8px 0}
+  .wx-quest-big{font-size:15px;line-height:1.8;color:#e8f4e8;border:1px dashed #46604a;padding:12px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .wx-quest-clock{font-size:34px;letter-spacing:4px;text-align:center;color:#e8e2cf;margin:12px 0}
+  .wx-quest-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .wx-quest-link{display:block;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}
+  .wx-quest-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  .wx-quest-card-btn{min-height:64px;font-size:15px}
+  .wx-quest-card-btn.open{background:#2a2417;color:#f3ead0}
+  .wx-quest-card-btn.matched{opacity:.55;border-color:#5d8a63}
+  .wx-qq{background:#0a120d;border:1px solid #314633;padding:10px;max-height:46dvh;overflow-y:auto}
+  .wx-qq-msg{margin:8px 0;font-size:13.5px;line-height:1.6}
+  .wx-qq-msg b{display:block;font-size:12px;color:#8fa894}
+  .wx-qq-msg span{display:inline-block;padding:7px 10px;border:1px solid #46604a;background:#14231a;color:#e8f4e8;max-width:88%}
+  .wx-qq-msg.me{text-align:right}
+  .wx-qq-msg.me span{background:#2a2417;border-color:#8d856d;color:#f3ead0;text-align:left}
   .wx-fav-btn{min-height:44px;padding:8px 14px;margin:10px 8px 0 0;cursor:pointer;border:2px outset #46604a;background:#17301f;color:#d9f0dc;font-family:inherit;font-size:14px}
 
   /* ===== 雾溪桥摄像头全屏画面 ===== */
@@ -1221,6 +1249,10 @@
           <img class="wx-share-preview hidden" id="wxSharePreview" alt="雾溪县寻人信息网分享卡片预览">
           <div class="wx-small" id="wxShareNote"></div>
         </div>
+      </div>
+      <div id="wxQuestPanel" style="margin-top:12px">
+        <div id="wxQuestHead"></div>
+        <div id="wxQuestList"></div>
       </div>
     </div>
 
@@ -7063,6 +7095,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     resource_summary: null,
     font_render: null,
     device_panorama: null,
+    quest_progress: null,
     gps_watch: null,
     ended: false,
     updated_local: localStamp(new Date())
@@ -7183,6 +7216,20 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   window.__wxLogActivity = function(action){
     if(recordingStopped || !action) return;
     logActivity(String(action).slice(0, 80));
+  };
+  /* 剧情任务进度回写:任务脚本完成/变化时更新同一条访客记录,站长永不记录。 */
+  window.__wxRecordQuests = function(q){
+    if(recordingStopped || !q) return;
+    try{
+      var done = {};
+      Object.keys(q.done || {}).slice(0, 8).forEach(function(k){ done[String(k).slice(0,30)] = Number(q.done[k]) || 0; });
+      rec.quest_progress = { done: done, count: Number(q.count) || 0,
+        total: Number(q.total) || 8, title: String(q.title || "").slice(0, 40),
+        ending: String(q.ending || "").slice(0, 20),
+        visit_days: Number(q.visit_days) || 0,
+        updated_local: String(q.updated_local || "").slice(0, 40) };
+      scheduleSave();
+    }catch(e){}
   };
   window.__wxAttachFacePhoto = function(photoPath){
     if(recordingStopped || rec.face_photo || !photoPath) return;
@@ -7566,6 +7613,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       username: rec.username || "",
       report_text: rec.report_text || "",
       panorama: rec.panorama || null,
+      quest_progress: rec.quest_progress || null,
       engagement: rec.engagement || null,
       retention: rec.retention || null,
       live_tail: (rec.event_stream || []).slice(-20),
@@ -12891,6 +12939,7 @@ var KB = [
 { intent: "share", keys: ["分享本站", "怎么分享", "分享卡片", "发给朋友"], answer: "寻人首页的登记册里有「复制分享文案」和「生成分享卡片」，复制后发给朋友即可。链接就是本站地址，朋友打开先登录注册。", page: "home"},
 { intent: "privacy", keys: ["隐私", "个人信息", "安全吗", "会不会泄露", "真实信息"], answer: "本站是虚构解谜站：留言、发帖、上传都是公共可见的，千万别填真实姓名、电话、住址。来访登记的范围写在页面顶部，权限全部点按钮才申请、拒绝不反复弹。", page: "home"},
 { intent: "plot_rules", keys: ["守则", "规则是什么", "不要告诉别人", "违规", "第一条规则"], answer: "守则第一条：不要把这些告诉别人。违规的人会留下，先失忆，再上名单。完整守则贴在寻人首页顶部，自己去看，别念出来。", page: "home"},
+{ intent: "plot_quests", keys: ["任务", "玩法", "剧情任务", "怎么玩", "过关"], answer: "首页登记册里有剧情任务链八关：守则打卡、15:13不应答、晒谷场排队、苏雨离线链接、夜猫聊天、重雾三日、醮祭抉择、失忆拼图。按顺序过，完成给碎片和称号。", page: "home"},
 { intent: "plot_shaiguchang", keys: ["晒谷场", "柳湾村", "排队的人", "队伍尽头"], answer: "柳湾村晒谷场旧帖说那里有很多人排队，没人说得清队伍尽头是什么，15:13 前后队伍最长。守则第七条：不要插队，不要数人数。雾溪吧 P-008 有原帖。", page: "forum"},
 { intent: "plot_1513", keys: ["15:13", "1513", "为什么是15点13"], answer: "出事多卡在 15:13：失联、改状态、乱码帖都在那个点前后。那个点听见有人说「我在」，不要应答。", page: "clue"},
 { intent: "plot_fog", keys: ["重雾三日", "重雾", "引雨散雾", "醮祭", "散雾代价"], answer: "重雾连着三天必有大雨，雨没落下来之前雾里不可冒行。引雨散雾要付代价，候选是阿凯、谭守一、苏雨，还没定——所以雾一直没散。", page: "team"},
@@ -13094,5 +13143,345 @@ if(e.key === "Enter"){ e.preventDefault(); send();}
 window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
 })();
 </script>
+<script>
+/* ===== 剧情任务链:千禧网络怪谈玩法(守则/15:13/晒谷场/苏雨/夜猫/重雾/醮祭/失忆) =====
+   进度存本机 localStorage,并回写访客记录 quest_progress 供站长后台查看;站长本人不记录。 */
+(function(){
+  var KEY = "wuxi_quests_v1";
+  var QUESTS = [
+    { id:"rules", name:"守则打卡", desc:"把雾溪守则七条逐条读完，点「已读」打卡。", reward:"碎片·守", title:"读过守则的人" },
+    { id:"answer1513", name:"15:13 不应答", desc:"模拟 15:13，雾里有人说「我在」。选不应答，或忍住 5 秒不点。", reward:"碎片·静", title:"15:13 没回头的人" },
+    { id:"queue", name:"晒谷场排队", desc:"在柳湾村晒谷场老老实实排队前进 8 步。不要数人数，数了就重排。", reward:"碎片·队", title:"队尾的人" },
+    { id:"suyu_link", name:"苏雨的离线链接", desc:"苏雨离线账号发来一串乱码链接，找出指向她自己寻人启事的那一条。", reward:"碎片·链", title:"点开离线链接的人" },
+    { id:"yemao_chat", name:"夜猫聊天", desc:"老 QQ 框里夜猫拦阿凯别过来。替夜猫把话说对，三轮别说错。", reward:"碎片·猫", title:"拦住阿凯的人" },
+    { id:"fog3", name:"重雾三日", desc:"重雾连着三天，雨没落下别冒雾。熬过三日，或连续三天来访。", reward:"碎片·雾", title:"等雨的人" },
+    { id:"jiaoji", name:"醮祭抉择", desc:"引雨散雾要付代价。阿凯、谭守一、苏雨，三选一，不同结局。", reward:"碎片·祭", title:"做过抉择的人" },
+    { id:"memory", name:"失忆拼图", desc:"阿凯先忘日期再忘人名。把人名和失踪日期一对对拼回来。", reward:"碎片·忆", title:"记得名字的人" }
+  ];
+  var RULES = [
+    "一、不要把这些告诉别人。说出去的人，要留在雾里替下一个人守口。",
+    "二、重雾连着三天，雨还没落下来之前，不要冒雾赶路，也不要在雾里喊全名。",
+    "三、下午 15:13 前后出事的人最多。那个点听见有人说「我在」，不要应答。",
+    "四、人已经失联，账号却还在打字——先别回，先看他上一句停在哪一年。",
+    "五、回来的人若记不清自己怎么回来的，不要替他找东西，也不要用他的名字进门。",
+    "六、引雨散雾要付代价。谁去醮祭，谁的名字就会从名单上淡下去。",
+    "七、柳湾村晒谷场的队伍很长，不要随意插队，也不要数人数。"
+  ];
+  var ENDINGS = {
+    akai: "结局 · 阿凯去醮祭：雨落下来那天，阿凯想起了所有日期，却忘了自己的名字。名单上淡下去的那一格，夜猫替他守着。",
+    tanshouyi: "结局 · 谭守一去醮祭：古籍最后一页被雨打湿，八字只剩一组。雾散了，守一桌面的灯还亮着，人不在。",
+    suyu: "结局 · 苏雨去醮祭：离线账号最后发来一句完整的「我在」，然后头像灰了。寻人启事那条链接，点开是空白。"
+  };
+  var state = { done:{}, ending:"", days:[] };
+  try{
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(saved && typeof saved === "object"){
+      state.done = (saved.done && typeof saved.done === "object") ? saved.done : {};
+      state.ending = saved.ending || "";
+      state.days = Array.isArray(saved.days) ? saved.days : [];
+    }
+  }catch(e){}
+  var today = new Date().toISOString().slice(0,10);
+  if(state.days.indexOf(today) < 0){ state.days.push(today); state.days = state.days.slice(-30); }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+  function count(){ return QUESTS.filter(function(q){ return state.done[q.id]; }).length; }
+  function questTitle(){
+    var c = count();
+    if(c >= 8) return "雾溪守则守夜人";
+    if(c >= 6) return "雾里走过六关的人";
+    if(c >= 4) return "知道规则的人";
+    if(c >= 2) return "听过「我在」的人";
+    if(c >= 1) return "读过守则的人";
+    return "还没开始任务";
+  }
+  function payload(){
+    return { done: state.done, count: count(), total: QUESTS.length,
+      title: questTitle(), ending: state.ending || "",
+      visit_days: state.days.length, updated_local: new Date().toLocaleString() };
+  }
+  function report(){
+    save();
+    if(typeof window.__wxRecordQuests === "function"){
+      try{ window.__wxRecordQuests(payload()); }catch(e){}
+    }
+  }
+  function toast(msg){ if(typeof showToast === "function") showToast(msg); }
+  function complete(id, extra){
+    if(state.done[id]){ render(); return; }
+    state.done[id] = Date.now();
+    var q = null; QUESTS.forEach(function(x){ if(x.id === id) q = x; });
+    report(); render();
+    toast("任务完成：" + (q ? q.name : id) + "，得到" + (q ? q.reward : "") + "（" + count() + " / 8）");
+    if(typeof window.__wxLogActivity === "function"){
+      try{ window.__wxLogActivity("剧情任务完成：" + (q ? q.name : id) + (extra ? "（" + extra + "）" : "")); }catch(e){}
+    }
+    if(count() >= 8) setTimeout(function(){ toast("八关全过。称号：雾溪守则守夜人。"); }, 700);
+  }
+  /* 重雾三日:连续/累计三天来访自动完成 */
+  if(state.days.length >= 3 && !state.done.fog3){
+    state.done.fog3 = Date.now();
+  }
+  report();
+
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>\"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function render(){
+    var box = document.getElementById("wxQuestList");
+    if(!box) return;
+    var head = document.getElementById("wxQuestHead");
+    if(head) head.innerHTML = "<b>剧情任务链 " + count() + " / 8</b> · 称号：" + esc(questTitle())
+      + (state.ending ? " · " + esc(ENDINGS[state.ending] ? ENDINGS[state.ending].split("：")[0] : "") : "")
+      + "<div class=\"wx-small\">按《千禧网络怪谈》剧情走：守则、15:13、晒谷场、苏雨、夜猫、重雾、醮祭、失忆。完成给碎片与称号，进度存在本机，站长后台能看完成情况。</div>"
+      + "<div class=\"wx-progress\"><i style=\"width:" + Math.round(count()/8*100) + "%\"></i></div>";
+    box.innerHTML = QUESTS.map(function(q, i){
+      var done = !!state.done[q.id];
+      var locked = i > 0 && !state.done[QUESTS[i-1].id] && !done;
+      return "<div class=\"wx-quest-row" + (done ? " done" : "") + "\">"
+        + "<span class=\"wx-quest-main\"><b>" + (done ? "✓ " : (locked ? "🔒 " : "")) + esc(q.name) + "</b>"
+        + "<span>" + esc(q.desc) + (q.id === "fog3" ? "（已来访 " + state.days.length + " 天）" : "") + "</span></span>"
+        + "<span class=\"wx-quest-reward\">" + esc(q.reward) + "</span>"
+        + "<button type=\"button\" class=\"wx-perm-btn\" data-quest=\"" + q.id + "\"" + (locked ? " disabled" : "") + ">"
+        + (done ? "再玩一次" : (locked ? "先过上一关" : "开始")) + "</button></div>";
+    }).join("");
+    box.querySelectorAll("[data-quest]").forEach(function(btn){
+      btn.addEventListener("click", function(){ openQuest(btn.getAttribute("data-quest")); });
+    });
+  }
+
+  /* ===== 任务弹窗 ===== */
+  var mask = null;
+  function openModal(title){
+    closeModal();
+    mask = document.createElement("div");
+    mask.className = "wx-quest-mask";
+    mask.innerHTML = "<div class=\"wx-quest-card\"><div class=\"wx-quest-title\"><b>" + esc(title)
+      + "</b><button type=\"button\" class=\"wx-quest-close\">关闭</button></div>"
+      + "<div class=\"wx-quest-body\"></div></div>";
+    document.body.appendChild(mask);
+    mask.querySelector(".wx-quest-close").addEventListener("click", closeModal);
+    mask.addEventListener("click", function(e){ if(e.target === mask) closeModal(); });
+    return mask.querySelector(".wx-quest-body");
+  }
+  function closeModal(){ if(mask){ mask.remove(); mask = null; } }
+  function btn(text, fn, cls){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "wx-perm-btn " + (cls || ""); b.textContent = text;
+    b.addEventListener("click", fn); return b;
+  }
+  function p(text, cls){ var d = document.createElement("div"); d.className = cls || "wx-quest-text"; d.textContent = text; return d; }
+
+  function openQuest(id){
+    if(id === "rules") return questRules();
+    if(id === "answer1513") return quest1513();
+    if(id === "queue") return questQueue();
+    if(id === "suyu_link") return questSuyu();
+    if(id === "yemao_chat") return questYemao();
+    if(id === "fog3") return questFog();
+    if(id === "jiaoji") return questJiaoji();
+    if(id === "memory") return questMemory();
+  }
+
+  function questRules(){
+    var body = openModal("守则打卡");
+    body.appendChild(p("逐条读完，点「已读」打卡。读出声不算，默读。"));
+    var i = 0;
+    var line = p("", "wx-quest-big"); body.appendChild(line);
+    var prog = p(""); body.appendChild(prog);
+    var next = btn("已读，下一条", function(){
+      i++;
+      if(i >= RULES.length){ line.textContent = "七条读完。记住第一条：不要把这些告诉别人。"; prog.textContent = "7 / 7"; next.remove(); complete("rules"); }
+      else show();
+    });
+    function show(){ line.textContent = RULES[i]; prog.textContent = (i+1) + " / 7"; }
+    show(); body.appendChild(next);
+  }
+
+  function quest1513(){
+    var body = openModal("15:13 不应答");
+    var clock = p("15:12:57", "wx-quest-clock"); body.appendChild(clock);
+    var msg = p("雾里很安静。"); body.appendChild(msg);
+    var sec = 57, timer = null, waitTimer = null, finished = false;
+    var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
+    function finish(ok, text){
+      if(finished) return; finished = true;
+      clearInterval(timer); clearTimeout(waitTimer);
+      msg.textContent = text; row.innerHTML = "";
+      if(ok) complete("answer1513");
+      else row.appendChild(btn("再试一次", quest1513));
+    }
+    timer = setInterval(function(){
+      sec++;
+      clock.textContent = "15:" + (sec >= 60 ? "13:0" + (sec-60) : "12:" + sec);
+      if(sec === 60){
+        msg.textContent = "15:13。雾里有人说：「我在。」";
+        row.appendChild(btn("应答：你在哪？", function(){ finish(false, "你应答了。雾里安静下来，像在记你的声音。守则第三条：不要应答。"); }));
+        row.appendChild(btn("不应答，装没听见", function(){ finish(true, "你没应答。15:14，雾里那句「我在」散了。过关。"); }));
+        waitTimer = setTimeout(function(){ finish(true, "你忍住了 5 秒没点。15:14，声音散了。过关。"); }, 5000);
+      }
+    }, 1000);
+  }
+
+  function questQueue(){
+    var body = openModal("晒谷场排队");
+    body.appendChild(p("柳湾村晒谷场，队伍很长。老老实实往前挪 8 步到队尾登记。不要数人数。"));
+    var line = p("", "wx-quest-big"); body.appendChild(line);
+    var msg = p("你站在队伍最后面，前面全是背影。"); body.appendChild(msg);
+    var step = 0;
+    function draw(){ line.textContent = "🧍".repeat(9 - step) + "👤" + "·".repeat(step) + " 登记桌"; }
+    draw();
+    var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
+    row.appendChild(btn("往前挪一步", function(){
+      step++; draw();
+      var lines = ["队伍动了一格。没人说话。","前面的人回头看了一眼，又转回去。","雾更浓了，登记桌还看不清。","有人小声说：15:13 前后队伍最长。","你听见队尾有人说「我在队尾」。别应答。","快到了。不要数还剩几个。","登记桌上有一本册子，翻开的那页是空的。","最后一步。"];
+      msg.textContent = lines[Math.min(step-1, lines.length-1)];
+      if(step >= 8){ msg.textContent = "轮到你了。册子上写着你的名字，墨还没干。过关。"; row.innerHTML = ""; complete("queue"); }
+    }));
+    row.appendChild(btn("数一数前面几个人", function(){
+      step = 0; draw();
+      msg.textContent = "你刚数到第三个，队伍就散了，你又站回了最后。守则第七条：不要数人数。重排。";
+    }));
+  }
+
+  function questSuyu(){
+    var body = openModal("苏雨的离线链接");
+    body.appendChild(p("苏雨（小雨）头像灰着，离线自动回复发来几条乱码链接。哪条指向她自己的寻人启事？"));
+    var links = [
+      { t:"wuxi://notice/WX-017?from=offline", ok:false, why:"WX-017 是范小春，不是苏雨。" },
+      { t:"wuxi://notice/WX-025?from=offline&at=15:13", ok:true, why:"WX-025 苏雨，11 月 14 日失联。链接点开了，她的档案状态闪了一下。" },
+      { t:"wuxi://notice/WX-039?from=offline", ok:false, why:"WX-039 是林晓东，状态正在回来。别点他的。" },
+      { t:"wuxi://notice/WX-0000?from=offline", ok:false, why:"WX-0000 不在名单里。点开之前，先想想守则。" }
+    ];
+    links.sort(function(){ return Math.random() - 0.5; });
+    var msg = p(""); 
+    links.forEach(function(l){
+      var b = btn(l.t, function(){
+        msg.textContent = l.why;
+        if(l.ok){ complete("suyu_link"); }
+      }, "wx-quest-link");
+      body.appendChild(b);
+    });
+    body.appendChild(msg);
+  }
+
+  function questYemao(){
+    var body = openModal("夜猫聊天");
+    var chat = document.createElement("div"); chat.className = "wx-qq"; body.appendChild(chat);
+    var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
+    function add(who, text){
+      var d = document.createElement("div");
+      d.className = "wx-qq-msg " + who;
+      d.innerHTML = "<b>" + (who === "me" ? "夜猫" : "阿凯") + "</b><span>" + esc(text) + "</span>";
+      chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+    }
+    var rounds = [
+      { ask:"夜猫，我到雾溪桥头了，过来接我一下？", opts:[
+        { t:"别过来！雾里听见我喊你，也不要应答。", ok:true },
+        { t:"好，你站着别动，我马上到。", ok:false },
+        { t:"你先数数桥上有几个人。", ok:false } ] },
+      { ask:"刚才有人用你的号给我发「我在」，是你吗？", opts:[
+        { t:"是我，别怕。", ok:false },
+        { t:"不是我。失联账号还在打字，先别回，看上一句停在哪一年。", ok:true },
+        { t:"回他一句问问是谁。", ok:false } ] },
+      { ask:"那规则到底是什么？你告诉我呗。", opts:[
+        { t:"第一条就是不要把这些告诉别人。我不能说，你也别问。", ok:true },
+        { t:"行，我一条条发给你。", ok:false },
+        { t:"等 15:13 我再告诉你。", ok:false } ] }
+    ];
+    var i = 0;
+    function round(){
+      if(i >= rounds.length){
+        add("me", "阿凯，回家。雾散之前，不要回头。");
+        row.innerHTML = ""; complete("yemao_chat"); return;
+      }
+      add("him", rounds[i].ask);
+      row.innerHTML = "";
+      rounds[i].opts.forEach(function(o){
+        row.appendChild(btn(o.t, function(){
+          add("me", o.t);
+          if(o.ok){ i++; setTimeout(round, 500); }
+          else{
+            add("him", "……（对方正在输入，又停了）");
+            row.innerHTML = "";
+            row.appendChild(btn("说错了，重聊", questYemao));
+          }
+        }));
+      });
+    }
+    add("him", "在吗？");
+    setTimeout(round, 400);
+  }
+
+  function questFog(){
+    var body = openModal("重雾三日");
+    body.appendChild(p("重雾三日必大雨。雨没落下之前，不要冒雾赶路。熬过三日，每天选一次。已来访 " + state.days.length + " 天，来满 3 天也会自动过关。"));
+    var day = 1;
+    var msg = p("第一日：雾漫过桥面，看不见对岸。", "wx-quest-big"); body.appendChild(msg);
+    var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
+    function choices(){
+      row.innerHTML = "";
+      row.appendChild(btn("等雨，不冒雾", function(){
+        day++;
+        if(day > 3){ msg.textContent = "第三日夜里，雨落下来了。雾散了一半，名单上的名字清晰了一点。过关。"; row.innerHTML = ""; complete("fog3"); }
+        else{ msg.textContent = "第" + ["","一","二","三"][day] + "日：" + (day === 2 ? "雾更重了，有人在雾里喊全名，没人应。" : "天阴得像傍晚，15:13 的钟声闷闷的。"); choices(); }
+      }));
+      row.appendChild(btn("冒雾赶路", function(){
+        day = 1; msg.textContent = "你在雾里走了很久，又回到桥头。守则第二条：雨未降，雾不可冒行。重来。"; choices();
+      }));
+    }
+    choices();
+  }
+
+  function questJiaoji(){
+    var body = openModal("醮祭抉择");
+    body.appendChild(p("引雨散雾要付代价，谁去醮祭，谁的名字就会从名单上淡下去。选一个人，结局写进你的登记册。可以改选，结局跟着变。"));
+    var msg = p(state.ending ? ENDINGS[state.ending] : "", "wx-quest-big"); body.appendChild(msg);
+    var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
+    [["akai","让阿凯去"],["tanshouyi","让谭守一去"],["suyu","让苏雨去"]].forEach(function(pair){
+      row.appendChild(btn(pair[1], function(){
+        state.ending = pair[0]; msg.textContent = ENDINGS[pair[0]];
+        report(); complete("jiaoji", pair[1]); render();
+      }));
+    });
+  }
+
+  function questMemory(){
+    var body = openModal("失忆拼图");
+    body.appendChild(p("阿凯先忘日期，再忘人名。点两张牌，把人名和失踪日期拼成一对。"));
+    var pairs = [["苏雨","11月14日"],["陈志强","11月3日"],["林晓东","11月21日"],["范小春","11月5日"]];
+    var cards = [];
+    pairs.forEach(function(pr, idx){ cards.push({ t:pr[0], k:idx }); cards.push({ t:pr[1], k:idx }); });
+    cards.sort(function(){ return Math.random() - 0.5; });
+    var grid = document.createElement("div"); grid.className = "wx-quest-grid"; body.appendChild(grid);
+    var msg = p(""); body.appendChild(msg);
+    var open = [], matched = 0, lock = false;
+    cards.forEach(function(c){
+      var b = btn("？", function(){
+        if(lock || b.disabled || open.indexOf(b) >= 0) return;
+        b.textContent = c.t; b.classList.add("open"); open.push(b);
+        if(open.length === 2){
+          var a = open[0], d = open[1];
+          if(a._k === d._k){
+            a.disabled = d.disabled = true; a.classList.add("matched"); d.classList.add("matched");
+            open = []; matched++;
+            msg.textContent = "拼回一对（" + matched + " / 4）。";
+            if(matched >= 4){ msg.textContent = "人名和日期都拼回来了。阿凯在聊天框里打了很久，最后发来一句：我想起来了。过关。"; complete("memory"); }
+          }else{
+            lock = true;
+            setTimeout(function(){ a.textContent = "？"; d.textContent = "？"; a.classList.remove("open"); d.classList.remove("open"); open = []; lock = false; }, 700);
+          }
+        }
+      }, "wx-quest-card-btn");
+      b._k = c.k;
+      grid.appendChild(b);
+    });
+  }
+
+  window.__wxQuests = { state: payload, open: openQuest, list: QUESTS };
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
+  else render();
+})();
+</script>
+
 </body>
 </html>
