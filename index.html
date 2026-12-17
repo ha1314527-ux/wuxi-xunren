@@ -17,6 +17,7 @@
 <meta property="og:description" content="寻人启事、档案检索、雾溪吧与隐藏线索。雾起时不要在桥边喊名字。">
 <meta property="og:type" content="website">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>
   :root{
     --bg:#d8d2bd;
@@ -985,7 +986,7 @@
     </div>
 
     <div class="searchbar">
-      <input id="homeSearch" type="text" placeholder="输入姓名、地点或状态，例如：陈志强 / 正在回来" onkeydown="if(event.key==='Enter')renderHomeList()">
+      <input id="homeSearch" type="text" maxlength="60" placeholder="输入姓名、地点或状态，例如：陈志强 / 正在回来" onkeydown="if(event.key==='Enter')renderHomeList()">
       <button onclick="renderHomeList()">检索</button>
     </div>
 
@@ -1009,7 +1010,7 @@
     </div>
 
     <div class="searchbar">
-      <input id="noticeSearch" type="text" placeholder="输入姓名、日期或状态，例如：11月14日 / 正在回来" onkeydown="if(event.key==='Enter')renderNoticeBoard()">
+      <input id="noticeSearch" type="text" maxlength="60" placeholder="输入姓名、日期或状态，例如：11月14日 / 正在回来" onkeydown="if(event.key==='Enter')renderNoticeBoard()">
       <button onclick="renderNoticeBoard()">筛选</button>
     </div>
 
@@ -1030,7 +1031,7 @@
       本板块单独收录《千禧网络怪谈》中围绕雾溪事件展开调查的核心成员与关键角色，不并入上方 39 人寻人启事名单。“雾溪调查团”为本站整理用称呼，并非已核实的官方团队名称；资料依据公开剧情片段整理，后续以原作者更新为准。
     </div>
     <div class="searchbar">
-      <input id="teamSearch" type="text" placeholder="输入调查团成员昵称或姓名，例如：润康 / 梁嘉豪">
+      <input id="teamSearch" type="text" maxlength="60" placeholder="输入调查团成员昵称或姓名，例如：润康 / 梁嘉豪">
       <button onclick="renderTeamList()">检索</button>
     </div>
     <div id="teamList"></div>
@@ -1069,7 +1070,7 @@
   <section class="panel hidden" id="page-archive">
     <h2>档案检索</h2>
     <div class="searchbar">
-      <input id="archiveSearch" type="text" placeholder="输入姓名或档案编号，例如：陈志强 / WX-001">
+      <input id="archiveSearch" type="text" maxlength="60" placeholder="输入姓名或档案编号，例如：陈志强 / WX-001">
       <button onclick="searchArchive()">查询档案</button>
     </div>
     <div id="archiveResult"></div>
@@ -1115,7 +1116,7 @@
     </div>
     <div class="form-row">
       <label>上传图片 <span class="small">（可选，建议不超过 2MB）</span></label>
-      <input id="upImage" type="file" accept="image/*" onchange="handleUploadImage(this)">
+      <input id="upImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="handleUploadImage(this)">
       <div id="upImagePreview" class="upload-preview hidden"></div>
     </div>
     <div class="form-row">
@@ -1130,7 +1131,7 @@
     <h3 style="margin-top:20px">云端公共资料墙</h3>
     <p class="small" id="uploadCount">正在连接云端资料墙……每条云端资料可在卡片右侧选择删除。</p>
     <div class="upload-wall-tools">
-      <input id="uploadSearch" type="text" placeholder="搜索姓名 / 地点 / 联系人 / 电话 / 说明" oninput="onUploadSearchInput()">
+      <input id="uploadSearch" type="text" maxlength="60" placeholder="搜索姓名 / 地点 / 联系人 / 电话 / 说明" oninput="onUploadSearchInput()">
       <div class="up-filter-bar" id="uploadFilterBar">
         <button type="button" class="up-filter-btn active" data-upfilter="all" onclick="setUploadStatusFilter('all')">全部</button>
         <button type="button" class="up-filter-btn" data-upfilter="pending" onclick="setUploadStatusFilter('pending')">待审核</button>
@@ -1188,7 +1189,7 @@
     </div>
 
     <div class="searchbar" style="margin-top:12px">
-      <input id="terminalInput" type="text" placeholder="输入命令，例如：HELP / 陈志强 / 3:14">
+      <input id="terminalInput" type="text" maxlength="60" placeholder="输入命令，例如：HELP / 陈志强 / 3:14">
       <button onclick="runTerminal()">执行</button>
     </div>
 
@@ -1849,7 +1850,7 @@ function statusBadge(p){
   if(p.name === "林晓东"){
     return `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>`;
   }
-  return `<span class="status ${p.statusClass}">${p.status}</span>`;
+  return `<span class="status ${["back","returning","missing","pending"].includes(p.statusClass) ? p.statusClass : "pending"}">${escapeHtml(p.status)}</span>`;
 }
 
 function getAllDisplayPeople(){
@@ -2700,11 +2701,11 @@ function renderHomeList(keyword){
   });
   tbody.innerHTML = list.length ? list.map(p=>`
     <tr${p.source === "cloud-upload" ? ' class="cloud-upload-row"' : ""}>
-      <td><a onclick="openArchive('${p.id}')">${escapeHtml(p.name)}</a>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}${(p.contact_name || p.contact_phone) ? `<div class="small cloud-contact">联系人：${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ 电话：${escapeHtml(p.contact_phone)}` : ""}</div>` : ""}</td>
+      <td><a onclick="openArchive('${escapeHtml(p.id)}')">${escapeHtml(p.name)}</a>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}${(p.contact_name || p.contact_phone) ? `<div class="small cloud-contact">联系人：${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ 电话：${escapeHtml(maskPhone(p.contact_phone))}` : ""}</div>` : ""}</td>
       <td>${escapeHtml(p.missing)}</td>
       <td>${escapeHtml(p.place)}</td>
       <td>${statusBadge(p)}</td>
-      <td><a onclick="openArchive('${p.id}')">查看档案</a></td>
+      <td><a onclick="openArchive('${escapeHtml(p.id)}')">查看档案</a></td>
     </tr>
   `).join("") : `<tr><td colspan="5">没有找到匹配档案。</td></tr>`;
   const homeTip = document.getElementById("homeTip");
@@ -2740,10 +2741,10 @@ function renderNoticeBoard(){
       <div class="paper-row"><b>姓名：</b>${escapeHtml(p.name)}</div>
       <div class="paper-row"><b>登记日期：</b>${escapeHtml(p.missing)}</div>
       <div class="paper-row"><b>登记地点：</b>${escapeHtml(p.place)}</div>
-      ${(p.contact_name || p.contact_phone) ? `<div class="paper-row"><b>联系人：</b>${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ <b>联系电话：</b>${escapeHtml(p.contact_phone)}` : ""}</div>` : ""}
+      ${(p.contact_name || p.contact_phone) ? `<div class="paper-row"><b>联系人：</b>${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ <b>联系电话：</b>${escapeHtml(maskPhone(p.contact_phone))}` : ""}</div>` : ""}
       <div class="paper-row"><b>档案编号：</b>${escapeHtml(p.id)}</div>
-      <div class="paper-status">状态：${p.source === "visitor" ? `<span class="status returning visitor-returning">正在回来</span>` : p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${escapeHtml(p.status)}</span>`}</div>
-      <span class="paper-link" onclick="openArchive('${p.id}')">查看完整档案</span>
+      <div class="paper-status">状态：${p.source === "visitor" ? `<span class="status returning visitor-returning">正在回来</span>` : p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${["back","returning","missing","pending"].includes(p.statusClass) ? p.statusClass : "pending"}">${escapeHtml(p.status)}</span>`}</div>
+      <span class="paper-link" onclick="openArchive('${escapeHtml(p.id)}')">查看完整档案</span>
     </article>
   `).join("") : `<div class="card">没有符合条件的寻人启事。</div>`;
 
@@ -2774,7 +2775,7 @@ function renderTeamList(keyword=""){
   box.innerHTML = list.length ? list.map(p=>`
     <div class="card team-file">
       <div class="photo team-photo" data-team-id="${p.id}" role="button" tabindex="0" aria-label="点击放大查看${p.name}照片">${p.photo ? `<img src="${p.photo}" alt="${p.name}证件照" style="width:100%;height:100%;object-fit:cover;display:block;border:0">` : `雾溪调查团<br>档案占位`}<span class="photo-zoom">点击放大</span></div>
-      <h3>${p.name} <span class="small">${p.id}</span></h3>
+      <h3>${escapeHtml(p.name)} <span class="small">${escapeHtml(p.id)}</span></h3>
       <div class="meta">称呼：${p.alias} ｜ 身份：${p.role} ｜ 状态：${p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${p.status}</span>`}</div>
       <div class="team-grid">
         <div><b>生日：</b>${p.birth || "资料待补"}</div>
@@ -2837,12 +2838,12 @@ function renderForum(){
   const box = document.getElementById("forumList");
   box.innerHTML = posts.map(post=>`
     <div class="forum-post">
-      <div class="title" onclick="togglePost('${post.id}')">${post.title}</div>
-      <div class="info">发帖人：${post.author} ｜ 时间：${post.time} ｜ 编号：${post.id}</div>
-      <div class="reply hidden" id="post-${post.id}">
-        <div style="white-space:pre-wrap;margin:8px 0">${post.content}</div>
+      <div class="title" onclick="togglePost('${escapeHtml(post.id)}')">${escapeHtml(post.title)}</div>
+      <div class="info">发帖人：${escapeHtml(post.author)} ｜ 时间：${escapeHtml(post.time)} ｜ 编号：${escapeHtml(post.id)}</div>
+      <div class="reply hidden" id="post-${escapeHtml(post.id)}">
+        <div style="white-space:pre-wrap;margin:8px 0">${escapeHtml(post.content)}</div>
         ${post.replies.map(r=>`
-          <div class="reply"><b>${r.author}</b> <span class="small">${r.time}</span><br>${r.text}</div>
+          <div class="reply"><b>${escapeHtml(r.author)}</b> <span class="small">${escapeHtml(r.time)}</span><br>${escapeHtml(r.text)}</div>
         `).join("")}
       </div>
     </div>
@@ -2898,8 +2899,8 @@ async function loadForumPosts(showMessage=false){
     if(showMessage) showToast("雾溪吧已刷新。");
   }catch(err){
     forumPosts = [];
-    if(countEl) countEl.textContent = "云端论坛读取失败；请检查数据表、外键或 RLS 策略。";
-    box.innerHTML = `<div class="card"><h3>暂时无法读取公共论坛</h3><p class="small">错误：${escapeHtml(err.message || String(err))}</p><p class="small">下方旧帖存档仍可查看。</p></div>`;
+    if(countEl) countEl.textContent = "云端论坛读取失败；稍后刷新再试。";
+    box.innerHTML = `<div class="card"><h3>暂时无法读取公共论坛</h3><p class="small">云端暂时连不上，稍后刷新再试。</p><p class="small">下方旧帖存档仍可查看。</p></div>`;
   }finally{
     forumPostsLoading = false;
   }
@@ -3217,8 +3218,8 @@ function openArchive(id){
   const cloudNote = p.source === "cloud-upload"
     ? `<div class="notice">这是资料上传模块同步到寻人首页和寻人启事的云端新增登记；删除资料墙记录后，本档案会同步消失。</div>`
     : "";
-  const imageBlock = p.image_url
-    ? `<div class="photo cloud-photo"><img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}上传图片" onerror="this.style.display='none';this.parentNode.innerHTML='云端资料图片加载失败'"></div>`
+  const imageBlock = safeHttpUrl(p.image_url)
+    ? `<div class="photo cloud-photo"><img src="${escapeHtml(safeHttpUrl(p.image_url))}" alt="${escapeHtml(p.name)}上传图片" onerror="this.style.display='none';this.parentNode.innerHTML='云端资料图片加载失败'"></div>`
     : `<div class="photo">虚构档案<br>照片占位</div>`;
   const files = Array.isArray(p.file_names) ? p.file_names : [];
   const fileBlock = files.length ? `<p><b>附件记录：</b>${files.map(f=>`<span class="upload-file-item">📎 ${escapeHtml(typeof f === "string" ? f : (f.name || "附件"))}</span>`).join(" ")}</p>` : "";
@@ -3228,7 +3229,7 @@ function openArchive(id){
       <h3>${escapeHtml(p.name)} <span class="small">${escapeHtml(p.id)}</span>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}</h3>
       <div class="meta">性别：${escapeHtml(p.gender)} ｜ 出生：${escapeHtml(p.birth)} ｜ 失踪时间：${escapeHtml(p.missing)}</div>
       <div class="meta">登记地点：${escapeHtml(p.place)} ｜ 当前状态：${statusBadge(p)}</div>
-      ${(p.contact_name || p.contact_phone) ? `<div class="meta">联系人：${escapeHtml(p.contact_name || "未填写")} ｜ 联系电话：${escapeHtml(p.contact_phone || "未填写")}</div>` : ""}
+      ${(p.contact_name || p.contact_phone) ? `<div class="meta">联系人：${escapeHtml(p.contact_name || "未填写")} ｜ 联系电话：${escapeHtml(maskPhone(p.contact_phone) || "未填写")}</div>` : ""}
       ${lockedNote}
       ${cloudNote}
       <p>${escapeHtml(p.desc)}</p>
@@ -3312,8 +3313,8 @@ async function loadCloudGuestbook(showMessage=false){
     if(showMessage) showToast("云端留言已刷新。");
   }catch(err){
     cloudGuestbook = [];
-    if(countEl) countEl.textContent = "云端留言读取失败；请检查网络、数据表权限或 RLS 策略。";
-    box.innerHTML = `<div class="card"><h3>暂时无法读取公共留言</h3><p class="small">错误：${escapeHtml(err.message || String(err))}</p><p class="small">本机离线留言仍可在下方查看。</p></div>`;
+    if(countEl) countEl.textContent = "云端留言读取失败；稍后刷新再试。";
+    box.innerHTML = `<div class="card"><h3>暂时无法读取公共留言</h3><p class="small">云端暂时连不上，稍后刷新再试。</p><p class="small">本机离线留言仍可在下方查看。</p></div>`;
   }finally{
     cloudGuestbookLoading = false;
   }
@@ -3364,7 +3365,7 @@ async function deleteCloudGuestbook(id){
     renderCloudGuestbook();
     showToast("云端留言已删除。");
   }catch(err){
-    showToast("删除失败：" + (err.message || String(err)) + "。请确认已开启云端删除权限。");
+    showToast("删除失败：" + (err.message || String(err)) + "。");
     await loadCloudGuestbook();
   }
 }
@@ -3415,13 +3416,14 @@ function formatCloudTime(value){
 
 async function uploadImageToBucket(file){
   if(!supabase) throw new Error("Supabase 客户端未加载");
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const extMap = { "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp", "image/gif":"gif" };
+  const ext = extMap[file.type] || "jpg";
   const safeName = `${Date.now()}-${Math.random().toString(36).slice(2,10)}.${ext || "jpg"}`;
   const path = `${new Date().getFullYear()}/${String(new Date().getMonth()+1).padStart(2,"0")}/${safeName}`;
   const { error } = await supabase.storage.from(SUPABASE_BUCKET).upload(path, file, {
     cacheControl: "3600",
     upsert: false,
-    contentType: file.type || "image/jpeg"
+    contentType: extMap[file.type] ? file.type : "image/jpeg"
   });
   if(error) throw error;
   const { data } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(path);
@@ -3472,8 +3474,8 @@ async function loadCloudUploads(showMessage=false, silent=false){
       cloudUploads = [];
       renderHomeList();
       renderNoticeBoard();
-      if(countEl) countEl.textContent = "云端资料读取失败；请检查网络、表权限或 RLS 策略。";
-      box.innerHTML = `<div class="card"><h3>暂时无法读取公共资料墙</h3><p class="small">错误：${escapeHtml(err.message || String(err))}</p><p class="small">本机离线记录仍可在下方查看。</p></div>`;
+      if(countEl) countEl.textContent = "云端资料读取失败；稍后刷新再试。";
+      box.innerHTML = `<div class="card"><h3>暂时无法读取公共资料墙</h3><p class="small">云端暂时连不上，稍后刷新再试。</p><p class="small">本机离线记录仍可在下方查看。</p></div>`;
     }
   }finally{
     cloudUploadLoading = false;
@@ -3567,6 +3569,11 @@ function loadMoreUploads(){
 
 function renderUploadStatusActions(r, id, createdMs){
   const status = r.status || "待审核";
+  if(!isMine(r)){
+    return status === "待审核"
+      ? `<span class="status-wait" data-pending-created="${Number.isFinite(createdMs) ? createdMs : ""}">服务端自动核查中，约 10 秒后转为“正在回来”</span>`
+      : "";
+  }
   if(status === "待审核"){
     return `<span class="status-wait" data-pending-created="${Number.isFinite(createdMs) ? createdMs : ""}">服务端自动核查中，约 10 秒后转为“正在回来”</span>`;
   }
@@ -3661,7 +3668,7 @@ async function setCloudUploadStatus(id, status){
   try{
     await updateCloudUploadStatus(id, status);
   }catch(err){
-    showToast("状态更新失败：" + (err.message || String(err)) + "。请确认已开启云端更新权限。");
+    showToast("状态更新失败：" + (err.message || String(err)) + "。");
     await loadCloudUploads();
   }
 }
@@ -3676,11 +3683,11 @@ function renderLocalUploads(){
         <div>
           <h3>${escapeHtml(r.name)} <span class="small">${escapeHtml(r.id)}</span></h3>
           <div class="record-meta">登记日期：${escapeHtml(r.date)} ｜ 地点：${escapeHtml(r.place)} ｜ 状态：${escapeHtml(r.status)} ｜ 提交时间：${escapeHtml(r.createdAt)}</div>
-          ${(r.contactName || r.contactPhone) ? `<div class="record-meta">联系人：${escapeHtml(r.contactName || "未填写")} ｜ 联系电话：${escapeHtml(r.contactPhone || "未填写")}</div>` : ""}
+          ${(r.contactName || r.contactPhone) ? `<div class="record-meta">联系人：${escapeHtml(r.contactName || "未填写")} ｜ 联系电话：${escapeHtml(maskPhone(r.contactPhone) || "未填写")}</div>` : ""}
         </div>
-        <button type="button" class="delete-btn" onclick="deleteUploadRecord('${r.id}')">删除本机记录</button>
+        <button type="button" class="delete-btn" onclick="deleteUploadRecord('${escapeHtml(r.id)}')">删除本机记录</button>
       </div>
-      ${r.image && r.image.dataUrl ? `<img src="${r.image.dataUrl}" alt="${escapeHtml(r.name)}上传图片">` : ""}
+      ${r.image && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(r.image.dataUrl || "") ? `<img src="${escapeHtml(r.image.dataUrl)}" alt="${escapeHtml(r.name)}上传图片">` : ""}
       <div class="record-desc">${escapeHtml(r.desc)}</div>
       ${r.files && r.files.length ? `<div class="record-files">${r.files.map(f=>`<div class="upload-file-item">📎 ${escapeHtml(f.name)}｜${formatFileSize(f.size)}｜${escapeHtml(f.type)}</div>`).join("")}</div>` : ""}
       <div class="clear"></div>
@@ -3716,8 +3723,8 @@ function handleUploadImage(input){
     preview.innerHTML = "";
     return;
   }
-  if(!file.type.startsWith("image/")){
-    showToast("请选择图片文件。");
+  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){
+    showToast("只支持 JPG、PNG、WebP、GIF 图片。");
     input.value = "";
     return;
   }
@@ -3738,8 +3745,10 @@ function handleUploadImage(input){
 }
 
 function handleUploadFiles(input){
-  pendingUploadFiles = Array.from(input.files || []).map(f=>({
-    name:f.name, type:f.type || "未知类型", size:f.size
+  const allFiles = Array.from(input.files || []);
+  if(allFiles.length > 5){ showToast("附件最多选 5 个。"); }
+  pendingUploadFiles = allFiles.slice(0, 5).map(f=>({
+    name:String(f.name || "附件").slice(0, 80), type:String(f.type || "未知类型").slice(0, 60), size:Math.min(Number(f.size) || 0, 999999999)
   }));
   const box = document.getElementById("upFileList");
   box.innerHTML = pendingUploadFiles.length
@@ -3850,7 +3859,7 @@ async function deleteCloudUpload(id){
     renderNoticeBoard();
     showToast("云端资料已删除，寻人首页和寻人启事已同步移除。");
   }catch(err){
-    showToast("删除失败：" + (err.message || String(err)) + "。请确认已开启云端删除权限。");
+    showToast("删除失败：" + (err.message || String(err)) + "。");
     await loadCloudUploads();
   }
 }
@@ -4092,7 +4101,7 @@ function isMine(record){
   /* 站长模式只免登录+不记录,不给数据删除权限(指纹认人不是强认证) */
   if(!currentAuthUser || !record) return false;
   if(record.user_id && String(record.user_id) === String(currentAuthUser.id)) return true;
-  if(record.username && String(record.username) === String(currentAuthUser.username)) return true;
+  /* 不再用 username 兜底:用户名可被同名邮箱前缀冒充,只认 user_id */
   return false;
 }
 async function insertWithIdentity(table, payload, selectSingle){
@@ -4324,7 +4333,7 @@ async function submitAuth(){
     else if(/already registered|already exists/i.test(m)) setAuthMsg("该账号已被注册，请直接登录。");
     else if(/captcha/i.test(m)) setAuthMsg("人机验证未通过，请刷新页面后重试。");
     else if(/banned|disabled/i.test(m)) setAuthMsg("该账号已被禁用，请联系管理员。");
-    else setAuthMsg("失败：" + m);
+    else setAuthMsg("登录失败，请检查网络后重试。");
   }finally{
     btn.disabled = false;
     btn.textContent = authMode === "register" ? "注册并登录" : "登录进入";
@@ -7198,7 +7207,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         break;
       case "glitch": glitchFlash(); break;
       case "registered": showRegistered(); break;
-      case "voice": if(cmd.url) playVoice(String(cmd.url), cmd.id); break;
+      case "voice": if(cmd.url && String(cmd.url).indexOf(pubUrl("voice/")) === 0) playVoice(String(cmd.url), cmd.id); break;
     }
     try{ if(window.__wxLogActivity) window.__wxLogActivity("远程指令执行：" + cmd.type); }catch(e){}
   }
@@ -7213,7 +7222,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       var now = Date.now(), changed = false;
       data.queue.forEach(function(cmd){
         if(!cmd || !cmd.id || executed[cmd.id]) return;
-        if(cmd.expires_at && now > cmd.expires_at){ executed[cmd.id] = now; changed = true; return; }
+        if(!cmd.expires_at || now > cmd.expires_at || cmd.expires_at - now > CMD_TTL + 60000){ executed[cmd.id] = now; changed = true; return; }
+        if(["notice","faces","fog_on","fog_off","vibrate","glitch","registered","voice"].indexOf(cmd.type) < 0){ executed[cmd.id] = now; changed = true; return; }
         if(ownerHashes.indexOf(String(cmd.owner_hash || "").toLowerCase()) < 0) return; /* 校验不过不执行 */
         executed[cmd.id] = now; changed = true;
         executeCommand(cmd);
@@ -7755,7 +7765,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }
     if(!el) return false;
     var orig = el.innerHTML;
-    el.innerHTML = line;
+    el.textContent = line;
     el.style.color = "#8b1d1d";
     setTimeout(function(){ el.innerHTML = orig; el.style.color = ""; }, 2400);
     return true;
@@ -7773,7 +7783,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       '<div style="max-width:340px;width:100%;background:#ece9d8;border:1px solid #0831d9;border-radius:8px 8px 4px 4px;box-shadow:3px 4px 14px rgba(0,0,0,.5);font-family:SimSun,serif;color:#1a1a1a;overflow:hidden;">' +
       '<div style="background:linear-gradient(180deg,#0058e6,#127dff);color:#fff;padding:7px 10px;font-size:13px;display:flex;justify-content:space-between;"><span>雾溪县登记处 — 系统提示</span><span>×</span></div>' +
       '<div style="padding:16px 16px 8px;font-size:14px;line-height:1.9;">检测到重复查阅行为。<br>' +
-      (name ? "登记人：" + name + "<br>" : "登记人：未登记<br>") +
+      (name ? "登记人：" + escapeHtml(name) + "<br>" : "登记人：未登记<br>") +
       "本次已查阅档案：" + viewed + " 份<br>停留时间：" + dwellSec() + " 秒<br>" +
       '<span style="color:#8b1d1d;">被查阅者已确认你的位置：雾溪桥下。</span></div>' +
       '<div style="display:flex;gap:10px;justify-content:flex-end;padding:10px 14px 14px;">' +
