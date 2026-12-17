@@ -13934,9 +13934,9 @@ function wrap(name){
 ["home","qq","arch","note","contacts","pc","recycle","duty"].forEach(wrap);
 var ieOrig=V2.ie;
 V2.browser=function(){try{scrolls[cur]=body().scrollTop}catch(e){}cur="browser";V2.title("Internet Explorer — 雾溪县寻人信息网");
- body().innerHTML="<div class='v20-iebar'>文件　编辑　查看　收藏　工具　帮助<div class='v20-addr'><span>地址：http://www.wuxi-xian.gov.cn/xunren/index.htm</span></div></div>"
+ body().innerHTML="<div class='v20-iebar'>"+["文件","编辑","查看","收藏","工具","帮助"].map(function(m){return "<button class='v20-menu-btn' onclick=\"V2.ieMenu('"+m+"')\">"+m+"</button>"}).join("")+"<div id='v20drop'></div><div class='v20-addr'><span>地址：</span><input id='v20addr' value='http://www.wuxi-xian.gov.cn/xunren/index.htm' style='flex:1;min-width:0;padding:9px;border:1px inset #999'><button class='v20-go' onclick='V2.addrGo()'>转到</button></div></div>"
  +"<div class='v20-site'><h2>雾溪县寻人信息网</h2><div class='in'><p><b>公告：</b>2008-11-29 更新。雾天请勿夜间出行；听见有人喊小名，不要应答。游客可直接体验第一集，注册后再保存云端进度。</p>"
- +"<table><tr><td>WX-025 苏雨</td><td>11月14失联</td><td>正在回来</td></tr><tr><td>WX-015 陈志强</td><td>11月3失踪</td><td>引路人</td></tr><tr><td>WX-039 林晓东</td><td>夜猫</td><td>正在回来</td></tr></table>"
+ +"<table><tr class='v20-row' onclick=\"V2.archDetail('WX-025')\"><td>WX-025 苏雨</td><td>11月14失联</td><td>正在回来 ›</td></tr><tr class='v20-row' onclick=\"V2.archDetail('WX-015')\"><td>WX-015 陈志强</td><td>11月3失踪</td><td>引路人 ›</td></tr><tr class='v20-row' onclick=\"V2.archDetail('WX-039')\"><td>WX-039 林晓东</td><td>夜猫</td><td>正在回来 ›</td></tr></table>"
  +"<button class='choice' onclick='V2.qq()'>QQ 新消息：小雨离线账号还在打字（01 夜猫上线）</button>"
  +"<button class='choice' onclick='V2.tools()'>调查工具箱：乱码解码 / 证据关联 / 照片对比 / 声音档案 / 时间线 / 记忆校验</button>"
  +"<button class='choice' onclick='V2.arch()'>档案柜（39份）</button>"
@@ -14024,5 +14024,72 @@ V2.memRun=function(i){document.getElementById("v20mem").textContent=i===1?"校�
 })();
 </script>
 
+
+<style>
+.v20-menu-btn{background:none;border:0;font-size:15px;padding:8px 10px;cursor:pointer;min-height:44px}
+.v20-menu-btn:active{background:#cfe2ff}
+#v20drop{display:none;background:#fff;border:1px solid #888;box-shadow:2px 3px 10px #0004;margin-top:4px}
+#v20drop.on{display:block}
+#v20drop button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee;padding:12px;font-size:15px;cursor:pointer;min-height:44px}
+.v20-go{padding:8px 14px;cursor:pointer;min-height:44px}
+.v20-row{cursor:pointer}.v20-row:active td{background:#dbeafe}
+#v2 .v2arch{cursor:pointer}
+</style>
+<script>
+(function(){
+if(!window.V2)return;
+var MENUS={
+"文件":[["保存进度（记事本）","note"],["打印本页","print"],["关闭浏览器回桌面","home"],["关机回寻人网","close"]],
+"编辑":[["复制本站链接","copy"],["查找档案","arch"],["清除本机主线存档","clearSave"]],
+"查看":[["刷新寻人网首页","browser"],["回到桌面","home"],["调查工具箱","tools"],["档案柜","arch"]],
+"收藏":[["收藏苏雨档案 WX-025","fav"],["我的收藏","favList"],["收藏本站到主屏幕说明","favHelp"]],
+"工具":[["乱码解码器","decoder"],["证据关联","evidence"],["照片对比","photoCmp"],["声音档案","sound"],["时间线调查","timeline"],["记忆校验","memoryCheck"]],
+"帮助":[["登记处值班员","duty"],["怎么玩","how"],["关于本站","about"]]
+};
+V2.ieMenu=function(name){var d=document.getElementById("v20drop");if(!d)return;
+ if(d.dataset.open===name){d.classList.remove("on");d.dataset.open="";return}
+ d.dataset.open=name;d.classList.add("on");
+ d.innerHTML=(MENUS[name]||[]).map(function(x){return "<button onclick=\"V2.ieAct('"+x[1]+"')\">"+x[0]+"</button>"}).join("")};
+V2.ieAct=function(a){
+ if(a==="print"){try{window.print()}catch(e){alert("此浏览器不支持打印，可截图保存。")}return}
+ if(a==="copy"){var u=location.href;if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){alert("链接已复制："+u)},function(){prompt("复制链接",u)});else prompt("复制链接",u);return}
+ if(a==="clearSave"){if(confirm("清除本机主线进度？后台记录不受影响。")){try{localStorage.removeItem("wuxi_v2")}catch(e){}alert("已清除，刷新后重新开始。")}return}
+ if(a==="fav"){try{localStorage.setItem("wuxi_fav_suyu","1")}catch(e){}alert("已收藏 WX-025 苏雨档案。");return}
+ if(a==="favList"){var f="";try{f=localStorage.getItem("wuxi_fav_suyu")}catch(e){}
+   V2.title("我的收藏");document.getElementById("v2body").innerHTML="<h3>我的收藏</h3>"+(f?"<button class='choice' onclick=\"V2.archDetail('WX-025')\">WX-025 苏雨 · 正在回来</button>":"<p>暂无收藏。在浏览器「收藏」菜单里收藏苏雨档案。</p>")+"<button class='choice' onclick='V2.browser()'>回浏览器</button>";return}
+ if(a==="favHelp"){alert("iPhone：Safari 分享 → 添加到主屏幕。安卓：浏览器菜单 → 添加到主屏幕，或装雾溪档案 APK。");return}
+ if(a==="how"){V2.title("怎么玩");document.getElementById("v2body").innerHTML="<h3>怎么玩</h3><p>你是夜猫。QQ 八集主线聊天选择，选错触发规则；档案柜查 39 份，工具箱解码关联证据，记事本存档。游客先玩第一集。</p><button class='choice' onclick='V2.qq()'>打开 QQ 主线</button><button class='choice' onclick='V2.browser()'>回浏览器</button>";return}
+ if(a==="about"){V2.title("关于本站");document.getElementById("v2body").innerHTML="<h3>雾溪县寻人信息网</h3><p>虚构悬疑解谜，仿 2008 年县级寻人网。所有人忘了苏雨，只有林晓东还记得。</p><button class='choice' onclick='V2.browser()'>回浏览器</button>";return}
+ if(V2[a])V2[a]()};
+V2.addrGo=function(){var v=(document.getElementById("v20addr")||{}).value||"";
+ if(/wuxi-xian\.net/.test(v)){V2.archDetail("WX-025");return}
+ if(/qq|聊天/i.test(v)){V2.qq();return}
+ if(/档案|archive/i.test(v)){V2.arch();return}
+ V2.browser()};
+var INFO={
+"WX-025":["WX-025 苏雨","四川人，20岁，生日3月14。11月14失联，离线账号发假链接，状态正在回来。真人可能已出来，名单未更新。"],
+"WX-015":["WX-015 陈志强","11月3失踪，26日消失27/28重现，已死，桥上引路人，声音没还。"],
+"WX-039":["WX-039 林晓东","夜猫。把规则当任务全犯，被标记正在回来。只有他记得苏雨。"],
+"WX-019":["WX-019 刘秀英","同表失踪，赊账借体温。"],
+"WX-0000":["WX-0000 桥下的人","不在名单里的编号，隐藏终章。摇散雾或许能看见。"]
+};
+V2.archDetail=function(id){var x=INFO[id]||[id,"关联档案，与雾溪吧旧帖 P-004~P-011 对照。完整资料在档案检索。"];
+ V2.title("档案 — "+x[0]);
+ document.getElementById("v2body").innerHTML="<h3>"+x[0]+"</h3><p>"+x[1]+"</p>"
+ +"<button class='choice' onclick=\"V2.go('archive')\">去档案检索看完整档案</button>"
+ +"<button class='choice' onclick='V2.arch()'>回档案柜</button>"
+ +"<button class='choice' onclick='V2.browser()'>回浏览器首页</button>"};
+/* 全站行级可点:档案/联系人/回收站/值班员问答行 */
+document.addEventListener("click",function(e){
+ var row=e.target.closest&&e.target.closest("#v2 .v2arch");
+ if(!row||e.target.closest("button"))return;
+ var t=row.textContent.trim();
+ var m=t.match(/WX-\d{4}|WX-\d{3}/);
+ if(m){V2.archDetail(m[0]);return}
+ V2.title("登记详情");
+ document.getElementById("v2body").innerHTML="<h3>登记详情</h3><p>"+t.replace(/</g,"&lt;")+"</p><button class='choice' onclick='V2.browser()'>回浏览器</button><button class='choice' onclick='V2.qq()'>去 QQ 主线</button>";
+});
+})();
+</script>
 </body>
 </html>
