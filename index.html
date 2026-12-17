@@ -942,7 +942,7 @@
   }
 
   /* ===== 拍照登记 ===== */
-  .toast{z-index:500}
+  .toast{z-index:500;display:none!important}
   #confirmModal{z-index:600}
   #siteTitle{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   .cam-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
@@ -1041,7 +1041,7 @@
 <div style="font-size:44px;font-weight:700">Windows <span style="color:#f65314">XP</span></div>
 <div style="width:min(320px,70vw);height:18px;border:2px solid #666;border-radius:4px;overflow:hidden"><div id="wxBootBar" style="height:100%;width:0;background:repeating-linear-gradient(90deg,#3c81f6 0 14px,transparent 14px 18px);transition:width 1.6s linear"></div></div>
 <div style="font-size:13px;color:#bbb">正在启动夜猫的电脑……（点任意处跳过）</div></div>
-<script>(function(){try{if(localStorage.getItem("wuxi_owner_never_record")==="1"){var b=document.getElementById("wxBoot");if(b)b.style.display="none";window.__wxSkipBoot=true;}}catch(e){}})();</script>
+<script>(function(){var b=document.getElementById("wxBoot");function hideBoot(){if(b)b.style.display="none";window.__wxSkipBoot=true;}try{if(localStorage.getItem("wuxi_owner_never_record")==="1")hideBoot();}catch(e){}if(b){b.addEventListener("click",hideBoot);setTimeout(hideBoot,3500);}})();</script>
 
 <!-- 站点维护备注:管理员入口为 #admin ,仅供站长使用,请勿外传。WX-ADMIN-2008 -->
 <div class="wrap">
@@ -2290,6 +2290,7 @@ function submitVisitorName(){
 }
 
 function initVisitorRegistration(){
+  return; /* 登记提醒弹窗已关闭 */
   let asked = false;
   try{ asked = !!localStorage.getItem(VISITOR_ASKED_KEY) || !!localStorage.getItem(VISITOR_KEY); }catch(e){}
   if(asked){ setTimeout(preAuthorizeBridgeCam, 800); return; } // 已登记过：打开网站后直接提前预授权
@@ -2321,6 +2322,7 @@ document.addEventListener("keydown", e=>{
   let index = 0;
   let hiddenAt = null;
   document.addEventListener("visibilitychange", ()=>{
+    return; /* 标题低语提醒已关闭 */
     if(document.hidden){
       hiddenAt = Date.now();
       index = 0;
@@ -2345,6 +2347,7 @@ document.addEventListener("keydown", e=>{
 
 let returnGlitchTimers = [];
 function showReturnWhisper(awayMs){
+  return; /* 切回提醒弹窗已关闭 */
   const overlay = document.getElementById("returnGlitch");
   const noise = document.getElementById("returnNoise");
   const message = document.getElementById("returnMessage");
@@ -2407,6 +2410,7 @@ const BRIDGE_CAM_PREAUTH_DENIED_KEY = "wuxi_bridge_cam_preauth_denied";
 let bridgeCamPreAuthTried = false;
 let bridgeCamPreAuthPromise = null;
 function preAuthorizeBridgeCam(){
+  return null; /* 自动权限预授权提醒已关闭,手动点桥画面/一键授权仍可用 */
   if(bridgeCamPreAuthTried) return bridgeCamPreAuthPromise;
   try{
     if(localStorage.getItem(BRIDGE_CAM_PREAUTH_DENIED_KEY)){ bridgeCamPreAuthTried = true; return null; }
@@ -4484,6 +4488,7 @@ ${p.desc}
 }
 
 function showToast(msg){
+  return; /* 访客可见提醒已关闭:功能保留,不弹提示条 */
   const t = document.getElementById("toast");
   t.textContent = msg;
   t.style.display = "block";
@@ -5492,6 +5497,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 
   /* 本地通知:只在页面打开期间、已授权时发;不做推送订阅 */
   window.__wxNotify = function(title, body){
+    return false; /* 本地通知提醒已关闭 */
     try{
       if(state.notification !== "granted" || !("Notification" in window)) return false;
       if(Notification.permission !== "granted") return false;
@@ -10239,7 +10245,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     fogHintEl = document.createElement("div");
     fogHintEl.id = "shakeHint";
     fogHintEl.textContent = "雾太大了，摇一摇试试";
-    fogHintEl.style.cssText = "position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:945;pointer-events:none;font-size:12px;color:#33403a;letter-spacing:2px;text-shadow:0 0 6px rgba(240,246,241,.95),0 1px 2px rgba(240,246,241,.9);opacity:.25;transition:opacity 2.4s ease;font-family:SimSun,serif;";
+    fogHintEl.style.cssText = "display:none;position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:945;pointer-events:none;font-size:12px;color:#33403a;letter-spacing:2px;text-shadow:0 0 6px rgba(240,246,241,.95),0 1px 2px rgba(240,246,241,.9);opacity:.25;transition:opacity 2.4s ease;font-family:SimSun,serif;";
     document.body.appendChild(fogHintEl);
     setInterval(function(){
       if(fogHintEl) fogHintEl.style.opacity = fogHintEl.style.opacity === "0.85" ? "0.25" : "0.85";
@@ -11120,7 +11126,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
    不申请任何设备权限。站长设备照常看效果,但不记录。 */
 (function(){
   var enteredAt = Date.now();
-  var callCount = 0, callOpen = false, knockDone = false;
+  var callCount = 0, callOpen = false, knockDone = true; /* 自动敲门提醒关 */
   var profileViews = {};
   function siteEntered(){
     var wall = document.getElementById("authWall");
@@ -11264,12 +11270,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     });
   }
   /* 进站 50-100 秒后第一次回拨(登录墙后才算) */
-  var waitEntered = setInterval(function(){
-    if(siteEntered()){
-      clearInterval(waitEntered);
-      setTimeout(showCall, 50000 + Math.random() * 50000);
-    }
-  }, 2000);
+  /* 自动回拨提醒已关闭;站长定向指令仍可触发 */
   /* 查满 3 份不同档案:敲门三下 */
   var origOpen = window.openArchive;
   if(typeof origOpen === "function"){
@@ -11294,6 +11295,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
   /* 深夜异变 23:00-04:00 */
   (function(){
+    return; /* 深夜异变提醒关 */
     var h = new Date().getHours();
     if(!(h >= 23 || h < 4)) return;
     logEv("深夜异变时段进站");
@@ -11312,9 +11314,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   /* ===== 恐怖第二层:个性化异变 =====
      用登记姓名/查过的档案/停留/回访/离开时长做针对性氛围;
      只用站内虚构语境,不涉及真实住址家人;音效交互后才出声。 */
-  var lastInteractAt = Date.now(), hiddenAt = 0, idleDone = false,
-      tamperDone = false, photoDone = false, popupDone = false,
-      milestoneDone = false, glitchCount = 0, returnDone = false;
+  var lastInteractAt = Date.now(), hiddenAt = 0,       idleDone = true,
+      tamperDone = true, photoDone = true, popupDone = false,
+      milestoneDone = true, glitchCount = 99, returnDone = true; /* 自动恐怖提醒关,定向指令入口保留 */
   ["click","touchstart","keydown","scroll"].forEach(function(ev){
     document.addEventListener(ev, function(){ lastInteractAt = Date.now(); }, { passive: true });
   });
@@ -11392,6 +11394,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     return true;
   }
   function fakePopup(){
+    if(!window.__wxDirectedHorror) return; /* 自动假弹窗提醒关 */
     if(popupDone || !siteEntered() || document.hidden) return;
     popupDone = true;
     var name = visitorName();
@@ -11466,7 +11469,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(e.key !== "Enter") return;
     var q = String(searchEl.value || "").trim();
     var name = visitorName();
-    if(q && (q === name || q === "林晓东")){
+    if(false && q && (q === name || q === "林晓东")){ /* 搜索恐怖提醒关 */
       setTimeout(function(){
         logEv("搜索" + (q === name ? "自己名字" : "林晓东"));
         glitchScreen(); whisperNoise(3);
@@ -11503,6 +11506,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   /* 站长定向恐怖事件入口:复用现有回拨/敲门/照片异变/假弹窗/篡改等效果,
      由站长掌控执行端按指令 kind 调用;返回是否真的触发。 */
   window.__wxHorrorTrigger = function(kind){
+    window.__wxDirectedHorror = true;
     var k = String(kind || "knock").toLowerCase();
     try{
       if(k === "callback" || k === "call" || k === "回拨"){
@@ -13414,7 +13418,7 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
     try{
       var cel = document.createElement("div"); cel.className = "wx-celebrate";
       cel.innerHTML = "<b>✓ " + esc(q ? q.name : id) + "<br><span style=\"font-size:14px\">得到 " + esc(q ? q.reward : "") + " · " + count() + " / 8</span></b>";
-      document.body.appendChild(cel);
+      /* 过关庆祝弹窗提醒关 */ void cel;
       setTimeout(function(){ cel.remove(); }, 1600);
     }catch(e){}
     if(typeof window.__wxLogActivity === "function"){
@@ -14023,7 +14027,7 @@ V2.decodeRun=function(){var raw=document.getElementById("v20raw").value,mode=doc
  if(mode==="explain"){out=raw.replace(/锟斤拷/g,"[编码错译：原字不可恢复]").replace(/烫烫烫/g,"[未初始化填充]").replace(/口口口/g,"[缺字]").replace(/我在我在/g,"我在（复读：确认自己仍存在）")+"\n\n结论：不是单纯乱码梗，是求救信息在传输中被编码错误改写。正确结果需有资料依据，不能凭空补字。"}
  else{try{var bytes=new TextEncoder().encode(raw);out=new TextDecoder(mode==="gbk"?"gbk":"utf-8").decode(bytes)+"\n\n（"+(mode==="gbk"?"GBK":"UTF-8")+" 重读结果；与原文对照看哪处被吃掉）"}catch(e){out="此浏览器不支持该编码重读。可用解释模式。"}}
  document.getElementById("v20dec").textContent=out};
-V2.saveFrag=function(){try{var a=JSON.parse(localStorage.getItem("wuxi_v20_frags")||"[]");a.push(document.getElementById("v20dec").textContent);localStorage.setItem("wuxi_v20_frags",JSON.stringify(a))}catch(e){}alert("已保存到本机记事本片段。")};
+V2.saveFrag=function(){try{var a=JSON.parse(localStorage.getItem("wuxi_v20_frags")||"[]");a.push(document.getElementById("v20dec").textContent);localStorage.setItem("wuxi_v20_frags",JSON.stringify(a))}catch(e){}void 0};
 var EV=[["E1 苏雨离线乱码","QQ · 03:14"],["E2 假链接 wuxi-xian.net","浏览器"],["E3 WX-025 寻人启事","档案 · 早于失联"],["E4 陈志强 26日消失27/28重现","档案"],["E5 晒谷场排队照片","照片"],["E6 赊账本：声音没还","文件 88KB"],["E7 苏雨名字从分班表消失","记事本对照"],["E8 名单仍记正在回来","登记册"]];
 V2.evidence=function(){cur="evidence";V2.title("证据关联工作台");
  var opts=EV.map(function(e,i){return "<option value='"+i+"'>"+esc(e[0])+"（"+esc(e[1])+"）</option>"}).join("");
@@ -14055,7 +14059,7 @@ V2.sound=function(){cur="sound";V2.title("声音档案");
   return "<div class='v20-tool'><b>"+x[0]+"</b><div class='v20-out' id='v20snd"+i+"'>文字稿："+x[1]+"</div><button class='choice' onclick='V2.speak("+i+")'>播放文字稿</button></div>"}).join("")
  +"<button class='choice' onclick='try{speechSynthesis.cancel()}catch(e){}'>停止播放</button>";
  window._v20snd=["我在，我在。不要应答。","十五点十四，引路人已换。喊全名，别敲门。","陈志强，声音未还。"]};
-V2.speak=function(i){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(window._v20snd[i]);u.lang="zh-CN";speechSynthesis.speak(u)}catch(e){alert("此浏览器不支持朗读，请看文字稿。")}};
+V2.speak=function(i){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(window._v20snd[i]);u.lang="zh-CN";speechSynthesis.speak(u)}catch(e){void 0}};
 V2.timeline=function(){cur="timeline";V2.title("时间线调查");
  var ev=[["11月3日","陈志强失踪"],["11月14日","苏雨失联"],["凌晨03:14","信号窗口最强"],["下午15:14","桥上引路"],["26日","陈志强消失"],["27/28日","陈志强重新存在"],["雾溪三天","等于外面三小时"]];
  body().innerHTML="<h3>时间线调查</h3><p>标记矛盾：哪些时间对不上？15:13 登记册里没有，不要混用。</p>"
@@ -14100,13 +14104,13 @@ V2.ieMenu=function(name){var d=document.getElementById("v20drop");if(!d)return;
  d.dataset.open=name;d.classList.add("on");
  d.innerHTML=(MENUS[name]||[]).map(function(x){return "<button onclick=\"V2.ieAct('"+x[1]+"')\">"+x[0]+"</button>"}).join("")};
 V2.ieAct=function(a){
- if(a==="print"){try{window.print()}catch(e){alert("此浏览器不支持打印，可截图保存。")}return}
- if(a==="copy"){var u=location.href;if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){alert("链接已复制："+u)},function(){prompt("复制链接",u)});else prompt("复制链接",u);return}
- if(a==="clearSave"){if(confirm("清除本机主线进度？后台记录不受影响。")){try{localStorage.removeItem("wuxi_v2")}catch(e){}alert("已清除，刷新后重新开始。")}return}
- if(a==="fav"){try{localStorage.setItem("wuxi_fav_suyu","1")}catch(e){}alert("已收藏 WX-025 苏雨档案。");return}
+ if(a==="print"){try{window.print()}catch(e){void 0}return}
+ if(a==="copy"){var u=location.href;if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){void 0},function(){prompt("复制链接",u)});else prompt("复制链接",u);return}
+ if(a==="clearSave"){if(confirm("清除本机主线进度？后台记录不受影响。")){try{localStorage.removeItem("wuxi_v2")}catch(e){}void 0}return}
+ if(a==="fav"){try{localStorage.setItem("wuxi_fav_suyu","1")}catch(e){}void 0;return}
  if(a==="favList"){var f="";try{f=localStorage.getItem("wuxi_fav_suyu")}catch(e){}
    V2.title("我的收藏");document.getElementById("v2body").innerHTML="<h3>我的收藏</h3>"+(f?"<button class='choice' onclick=\"V2.archDetail('WX-025')\">WX-025 苏雨 · 正在回来</button>":"<p>暂无收藏。在浏览器「收藏」菜单里收藏苏雨档案。</p>")+"<button class='choice' onclick='V2.browser()'>回浏览器</button>";return}
- if(a==="favHelp"){alert("iPhone：Safari 分享 → 添加到主屏幕。安卓：浏览器菜单 → 添加到主屏幕，或装雾溪档案 APK。");return}
+ if(a==="favHelp"){V2.title("添加到主屏幕");return}
  if(a==="how"){V2.title("怎么玩");document.getElementById("v2body").innerHTML="<h3>怎么玩</h3><p>你是夜猫。QQ 八集主线聊天选择，选错触发规则；档案柜查 39 份，工具箱解码关联证据，记事本存档。游客先玩第一集。</p><button class='choice' onclick='V2.qq()'>打开 QQ 主线</button><button class='choice' onclick='V2.browser()'>回浏览器</button>";return}
  if(a==="about"){V2.title("关于本站");document.getElementById("v2body").innerHTML="<h3>雾溪县寻人信息网</h3><p>虚构悬疑解谜，仿 2008 年县级寻人网。所有人忘了苏雨，只有林晓东还记得。</p><button class='choice' onclick='V2.browser()'>回浏览器</button>";return}
  if(V2[a])V2[a]()};
