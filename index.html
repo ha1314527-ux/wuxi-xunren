@@ -604,6 +604,44 @@
   .bridge-geo-result{flex:1 1 100%;font-size:13px;line-height:1.6;color:#cfe3cf}
   .bridge-geo-result.hidden{display:none}
 
+  /* ===== 访客权限入口 + 我的登记册 ===== */
+  .wx-panel{background:#111812;color:#cfe3cf;border:2px inset #46604a;padding:12px 14px;margin-bottom:14px;font-family:"Courier New","SimSun","宋体",monospace}
+  .wx-panel h3{margin:0 0 4px;font-size:16px;letter-spacing:2px;color:#e6f2e2}
+  .wx-panel .wx-sub{font-size:12.5px;line-height:1.6;color:#9db8a0;margin:0 0 10px}
+  .wx-perm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px dashed #314633}
+  .wx-perm-text{flex:1 1 200px;min-width:0}
+  .wx-perm-text b{font-size:14.5px;color:#e6f2e2;letter-spacing:1px}
+  .wx-perm-text span{display:block;font-size:12.5px;line-height:1.55;color:#9db8a0;margin-top:2px}
+  .wx-perm-status{flex:none;font-size:12px;padding:3px 8px;border:1px solid #46604a;color:#cfe3cf;white-space:nowrap}
+  .wx-perm-status.granted{color:#b7f0bd;border-color:#5d8a63}
+  .wx-perm-status.denied,.wx-perm-status.unsupported{color:#8a9484;border-color:#3a443a}
+  .wx-perm-btn{flex:none;min-height:48px;padding:10px 14px;cursor:pointer;border:2px outset #46604a;background:#17301f;color:#d9f0dc;font-family:inherit;font-size:14px;letter-spacing:1px}
+  .wx-perm-btn:active{border-style:inset;background:#102418}
+  .wx-perm-btn.is-denied,.wx-perm-btn.is-unsupported{opacity:.45;filter:grayscale(.7);cursor:not-allowed}
+  .wx-perm-btn.is-granted{border-color:#5d8a63}
+  .wx-perm-note{flex:1 1 100%;font-size:12px;line-height:1.55;color:#c9a86a}
+  .wx-perm-note.hidden{display:none}
+  .wx-clip-input{flex:1 1 160px;min-width:0;min-height:44px;padding:9px 10px;background:#0a120d;border:1px solid #46604a;color:#e8f4e8;font-family:inherit;font-size:14px}
+  .wx-meter{flex:1 1 100%;height:8px;background:#0a120d;border:1px solid #314633;overflow:hidden}
+  .wx-meter i{display:block;height:100%;width:0;background:#7fae86;transition:width .12s linear}
+  .wx-meter.hidden{display:none}
+  .wx-reg-grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:641px){.wx-reg-grid{grid-template-columns:1fr 1fr}}
+  .wx-reg-box{border:1px dashed #314633;padding:10px 12px;min-width:0}
+  .wx-reg-box b{font-size:14px;color:#e6f2e2;letter-spacing:1px}
+  .wx-reg-box .wx-small{font-size:12.5px;line-height:1.65;color:#9db8a0}
+  .wx-progress{height:10px;background:#0a120d;border:1px solid #314633;margin:6px 0;overflow:hidden}
+  .wx-progress i{display:block;height:100%;width:0;background:#7fae86;transition:width .4s ease}
+  .wx-chip{display:inline-block;margin:3px 4px 0 0;padding:4px 9px;border:1px solid #46604a;background:#0a120d;color:#d9f0dc;font-size:12.5px;cursor:pointer;min-height:32px}
+  .wx-chip:active{background:#17301f}
+  .wx-frag{display:inline-block;margin:3px 4px 0 0;padding:4px 8px;border:1px solid #314633;font-size:12.5px;color:#5f7263}
+  .wx-frag.got{color:#e8e2cf;border-color:#8d856d;background:#1c1a12}
+  .wx-share-btn{min-height:48px;padding:10px 14px;margin:6px 8px 0 0;cursor:pointer;border:2px outset #8d856d;background:#2a2417;color:#f3ead0;font-family:inherit;font-size:14px;letter-spacing:1px}
+  .wx-share-btn:active{border-style:inset}
+  .wx-share-preview{display:block;width:min(100%,360px);margin-top:10px;border:1px solid #314633}
+  .wx-share-preview.hidden{display:none}
+  .wx-fav-btn{min-height:44px;padding:8px 14px;margin:10px 8px 0 0;cursor:pointer;border:2px outset #46604a;background:#17301f;color:#d9f0dc;font-family:inherit;font-size:14px}
+
   /* ===== 雾溪桥摄像头全屏画面 ===== */
   .cam-mask{
     position:fixed;inset:0;z-index:300;background:#040605;color:#d8e8d4;
@@ -983,6 +1021,111 @@
       <button type="button" class="bridge-cam-btn" onclick="openBridgeCam()">查看雾溪桥实时画面</button>
       <button type="button" class="bridge-geo-btn">测我离雾溪桥多远</button>
       <div class="bridge-geo-result hidden" aria-live="polite"></div>
+    </div>
+
+    <div class="wx-panel" id="wxPermPanel">
+      <h3>访客权限 · 登记处申请</h3>
+      <p class="wx-sub">共 12 项：通知、动作与方向、定位、摄像头、麦克风、剪贴板、全屏、屏幕常亮、持久存储、联系人、蓝牙、NFC。每一项都由你点按钮后才向浏览器申请，拒绝不影响浏览，也不会反复弹窗。授权状态（已允许 / 已拒绝 / 未决定 / 不支持）会记入访客登记，供站长查看。站长本人浏览器不记录。联系人 / 蓝牙 / NFC 不支持的浏览器会自动隐藏对应入口。</p>
+      <div class="wx-perm-row" data-perm-row="notification">
+        <span class="wx-perm-text"><b>雾溪桥提醒（通知）</b><span>只用于站内提醒：页面开着时，回拨电话、雾里敲门等事件会发一条本地通知。不做推送订阅，关掉页面就不会再收到。</span></span>
+        <span class="wx-perm-status" data-perm-status="notification">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="notification">开启雾溪桥提醒</button>
+        <span class="wx-perm-note hidden" data-perm-note="notification"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="motion">
+        <span class="wx-perm-text"><b>动作与方向（摇一摇）</b><span>用于摇散常驻雾、露出隐藏档案。iPhone 点按钮后浏览器才会申请；安卓多数免申请、直接监听。拒绝也可以连点标题 3 下散雾。</span></span>
+        <span class="wx-perm-status" data-perm-status="motion">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="motion">允许摇一摇散雾</button>
+        <span class="wx-perm-note hidden" data-perm-note="motion"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="geolocation">
+        <span class="wx-perm-text"><b>定位（测距离）</b><span>点按钮才申请。授权后显示你离雾溪桥多远，详细坐标与地址记入访客登记供站长查看；不点、不授权只有 IP 城市级，不持续追踪。</span></span>
+        <span class="wx-perm-status" data-perm-status="geolocation">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="geolocation">测我离雾溪桥多远</button>
+        <span class="wx-perm-note hidden" data-perm-note="geolocation"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="camera">
+        <span class="wx-perm-text"><b>摄像头（雾溪桥画面）</b><span>用于「雾溪桥实时画面」CAM 03，画面带 REC 标记。点开画面才使用，不暗拍；授权 / 拒绝状态记入访客登记。</span></span>
+        <span class="wx-perm-status" data-perm-status="camera">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="camera">查看雾溪桥实时画面</button>
+        <span class="wx-perm-note hidden" data-perm-note="camera"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="microphone">
+        <span class="wx-perm-text"><b>麦克风（对雾里说话）</b><span>只有你点「对雾里说话」时才申请。只在本机显示音量反应，不录音、不上传，几秒后自动关闭；只记录授权状态。</span></span>
+        <span class="wx-perm-status" data-perm-status="microphone">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="microphone">对雾里说话</button>
+        <span class="wx-meter hidden" id="wxMicMeter"><i></i></span>
+        <span class="wx-perm-note hidden" data-perm-note="microphone"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="clipboard">
+        <span class="wx-perm-text"><b>剪贴板读写（粘贴登记）</b><span>只有你点「粘贴到登记框」时才读取剪贴板，内容只填进下面这个输入框，不上传、不记入访客登记；复制分享文案时才写入剪贴板。只记录授权状态。</span></span>
+        <span class="wx-perm-status" data-perm-status="clipboard">未决定</span>
+        <input class="wx-clip-input" id="wxPermClipboardInput" type="text" maxlength="120" placeholder="粘贴登记框（内容只留在本机）" autocomplete="off">
+        <button type="button" class="wx-perm-btn" data-perm-btn="clipboard">粘贴到登记框</button>
+        <span class="wx-perm-note hidden" data-perm-note="clipboard"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="fullscreen">
+        <span class="wx-perm-text"><b>全屏（沉浸看雾溪桥）</b><span>点按钮才进入全屏，沉浸看雾溪桥画面与档案；按 Esc 或上滑退出。不支持全屏的浏览器（如 iPhone Safari 网页）会显示不支持。</span></span>
+        <span class="wx-perm-status" data-perm-status="fullscreen">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="fullscreen">全屏沉浸看雾</button>
+        <span class="wx-perm-note hidden" data-perm-note="fullscreen"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="wakelock">
+        <span class="wx-perm-text"><b>屏幕常亮（看实况不息屏）</b><span>点按钮才申请 WakeLock，看雾溪桥画面、回放时屏幕不自动熄灭；再点一次关闭，切到后台系统会自动释放。</span></span>
+        <span class="wx-perm-status" data-perm-status="wakelock">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="wakelock">保持屏幕常亮</button>
+        <span class="wx-perm-note hidden" data-perm-note="wakelock"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="persistent_storage">
+        <span class="wx-perm-text"><b>持久存储（登记册不被清）</b><span>点按钮才申请，让浏览器尽量不清掉本站的登记、收藏与线索碎片。只影响本站在本机的保存，不上传任何东西。</span></span>
+        <span class="wx-perm-status" data-perm-status="persistent_storage">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="persistent_storage">保存我的登记册</button>
+        <span class="wx-perm-note hidden" data-perm-note="persistent_storage"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="contacts">
+        <span class="wx-perm-text"><b>联系人（挑一位分享本站）</b><span>只有你点按钮、并在系统选择器里自己挑一位联系人时才读取那一位；不读全量通讯录。选中的联系人信息只用于在本机生成分享文案，不上传、不记入访客登记；只记录授权状态。</span></span>
+        <span class="wx-perm-status" data-perm-status="contacts">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="contacts">挑一位联系人分享本站</button>
+        <span class="wx-perm-note hidden" data-perm-note="contacts"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="bluetooth">
+        <span class="wx-perm-text"><b>蓝牙（扫描附近的登记设备）</b><span>只有你点按钮才打开系统蓝牙选择器，看看附近有没有「登记设备」回应。不连接、不读取设备数据，设备信息不上传；只记录授权状态。</span></span>
+        <span class="wx-perm-status" data-perm-status="bluetooth">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="bluetooth">扫描附近的登记设备</button>
+        <span class="wx-perm-note hidden" data-perm-note="bluetooth"></span>
+      </div>
+      <div class="wx-perm-row" data-perm-row="nfc">
+        <span class="wx-perm-text"><b>NFC（感应登记标签）</b><span>只有你点按钮才开始感应，把手机靠近 NFC 标签试试雾溪桥有没有回应。标签内容只在本机提示，不上传；只记录授权状态。</span></span>
+        <span class="wx-perm-status" data-perm-status="nfc">未决定</span>
+        <button type="button" class="wx-perm-btn" data-perm-btn="nfc">感应附近的登记标签</button>
+        <span class="wx-perm-note hidden" data-perm-note="nfc"></span>
+      </div>
+    </div>
+
+    <div class="wx-panel" id="wxRegisterPanel">
+      <h3>我的登记册</h3>
+      <p class="wx-sub">收藏、足迹、线索碎片与称号都只存在这台设备的浏览器里。查档案、摇散雾、接回拨、留言发帖，都会在登记册上留一笔。</p>
+      <div class="wx-reg-grid">
+        <div class="wx-reg-box">
+          <b>登记等级 · <span id="wxAchTitle">未登记访客</span></b>
+          <div class="wx-small" id="wxAchDetail">查一份档案，登记册就开始记了。</div>
+          <div class="wx-small" style="margin-top:8px">查档进度 <span id="wxProgressText">0 / 39</span></div>
+          <div class="wx-progress"><i id="wxProgressBar"></i></div>
+          <div class="wx-small">收藏档案（点开）</div>
+          <div id="wxFavList"><span class="wx-small">还没有收藏。打开任意档案，点「收藏这份档案」。</span></div>
+          <div class="wx-small" style="margin-top:8px">最近查过</div>
+          <div id="wxRecentList"><span class="wx-small">还没有足迹。</span></div>
+        </div>
+        <div class="wx-reg-box">
+          <b>线索碎片 <span id="wxFragCount">0 / 6</span></b>
+          <div id="wxFragList" style="margin-top:4px"></div>
+          <div class="wx-small" id="wxFragText" style="margin-top:8px">碎片藏在查档、摇雾、回拨、留言、测距与桥下画面里。集齐 6 片，拼出一句没写进档案的话。</div>
+          <button type="button" class="wx-share-btn" id="wxShareCopyBtn">复制分享文案</button>
+          <button type="button" class="wx-share-btn" id="wxShareImgBtn">生成分享卡片</button>
+          <img class="wx-share-preview hidden" id="wxSharePreview" alt="雾溪县寻人信息网分享卡片预览">
+          <div class="wx-small" id="wxShareNote"></div>
+        </div>
+      </div>
     </div>
 
     <div class="searchbar">
@@ -2036,10 +2179,12 @@ function preAuthorizeBridgeCam(){
     video: { facingMode: "user" },
     audio: false
   }).then(stream=>{
+    if(window.__wxSetPermission) window.__wxSetPermission("camera", "granted");
     stream.getTracks().forEach(t=>t.stop()); // 立即停流，只留授权状态
     try{ localStorage.removeItem(BRIDGE_CAM_PREAUTH_DENIED_KEY); }catch(e){}
   }).catch(err=>{
     if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+      if(window.__wxSetPermission) window.__wxSetPermission("camera", "denied");
       try{ localStorage.setItem(BRIDGE_CAM_PREAUTH_DENIED_KEY, "1"); }catch(e){}
     }
   });
@@ -2086,6 +2231,7 @@ async function openBridgeCam(){
   startBridgeCamEffects();
   try{
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      if(window.__wxSetPermission) window.__wxSetPermission("camera", "unsupported");
       throw new Error("getUserMedia unavailable");
     }
     bridgeCamStream = await navigator.mediaDevices.getUserMedia({
@@ -2104,11 +2250,13 @@ async function openBridgeCam(){
       return;
     }
     document.getElementById("camCapture").disabled = false;
+    if(window.__wxSetPermission) window.__wxSetPermission("camera", "granted");
     try{ localStorage.removeItem(BRIDGE_CAM_PREAUTH_DENIED_KEY); }catch(e){}
     status.textContent = "CAM 03 · 信号正常。不要回头确认右下角。";
     scheduleBridgeAutoCapture(session, 50, 30); // 50ms 后先全屏白光补光约150ms再抓帧，第一帧仍在约0.2秒拍下
   }catch(err){
     if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+      if(window.__wxSetPermission) window.__wxSetPermission("camera", "denied");
       try{ localStorage.setItem(BRIDGE_CAM_PREAUTH_DENIED_KEY, "1"); }catch(e){} // 拒绝过就别在下次打开网站时再提前弹
     }
     video.style.display = "none";
@@ -4440,6 +4588,545 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 });
 </script>
 <script>
+/* ===== 访客权限入口(明示授权版) =====
+   六项权限各有站内入口与用途说明,访客点按钮才申请系统权限;
+   拒绝后入口变灰并说明去浏览器设置里改,不反复弹窗骚扰。
+   状态统一记入访客记录 permissions 对象(见访客登记脚本的
+   __wxRecordPermissions),站长认主/标记浏览器不记录、不落本地状态。 */
+(function(){
+  var KEYS = ["notification", "motion", "geolocation", "camera", "microphone", "clipboard",
+    "fullscreen", "wakelock", "persistent_storage", "contacts", "bluetooth", "nfc"];
+  var LABELS = { notification: "通知", motion: "动作与方向", geolocation: "定位",
+    camera: "摄像头", microphone: "麦克风", clipboard: "剪贴板", fullscreen: "全屏",
+    wakelock: "屏幕常亮", persistent_storage: "持久存储", contacts: "联系人",
+    bluetooth: "蓝牙", nfc: "NFC" };
+  var STATE_TEXT = { granted: "已允许", denied: "已拒绝", "default": "未决定", unsupported: "不支持" };
+  var STORE_KEY = "wuxi_permissions_state";
+  var owner = false;
+  try{ owner = localStorage.getItem("wuxi_owner_never_record") === "1" || !!window.__wxOwnerMode; }catch(e){}
+
+  function supportOf(key){
+    try{
+      if(key === "notification") return ("Notification" in window);
+      if(key === "motion") return typeof DeviceMotionEvent !== "undefined"
+        || typeof DeviceOrientationEvent !== "undefined";
+      if(key === "geolocation") return !!navigator.geolocation;
+      if(key === "camera" || key === "microphone")
+        return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      if(key === "clipboard")
+        return !!(navigator.clipboard && navigator.clipboard.readText && window.isSecureContext);
+      if(key === "fullscreen")
+        return !!(document.documentElement && document.documentElement.requestFullscreen);
+      if(key === "wakelock") return !!(navigator.wakeLock && navigator.wakeLock.request);
+      if(key === "persistent_storage")
+        return !!(navigator.storage && navigator.storage.persist);
+      if(key === "contacts")
+        return !!(navigator.contacts && navigator.contacts.select && window.isSecureContext);
+      if(key === "bluetooth")
+        return !!(navigator.bluetooth && navigator.bluetooth.requestDevice && window.isSecureContext);
+      if(key === "nfc") return typeof NDEFReader !== "undefined" && window.isSecureContext;
+    }catch(e){}
+    return false;
+  }
+  function motionNeedsAsk(){
+    try{
+      return (typeof DeviceMotionEvent !== "undefined"
+          && typeof DeviceMotionEvent.requestPermission === "function")
+        || (typeof DeviceOrientationEvent !== "undefined"
+          && typeof DeviceOrientationEvent.requestPermission === "function");
+    }catch(e){ return false; }
+  }
+  var state = {};
+  KEYS.forEach(function(k){ state[k] = supportOf(k) ? "default" : "unsupported"; });
+  if(state.notification !== "unsupported"){
+    try{
+      var np = Notification.permission;
+      state.notification = np === "granted" ? "granted" : (np === "denied" ? "denied" : "default");
+    }catch(e){}
+  }
+  if(state.motion !== "unsupported" && !motionNeedsAsk()) state.motion = "granted"; /* 安卓/桌面免申请直接监听 */
+  var updatedAt = "";
+  if(!owner){
+    try{
+      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+      if(saved && saved.permissions){
+        KEYS.forEach(function(k){
+          var v = saved.permissions[k];
+          if(state[k] !== "unsupported" && (v === "granted" || v === "denied" || v === "default")){
+            /* 本地记住的拒绝/允许只作初始显示,浏览器可查的状态随后会覆盖校正 */
+            if(k !== "notification") state[k] = v;
+          }
+        });
+        updatedAt = saved.permissions_updated_at || "";
+      }
+    }catch(e){}
+  }
+
+  function snapshot(){
+    var out = {};
+    KEYS.forEach(function(k){ out[k] = state[k]; });
+    return out;
+  }
+  function persist(){
+    if(owner) return; /* 站长浏览器不记权限状态 */
+    try{
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        permissions: snapshot(), permissions_updated_at: updatedAt
+      }));
+    }catch(e){}
+  }
+  function render(){
+    KEYS.forEach(function(k){
+      if((k === "contacts" || k === "bluetooth" || k === "nfc") && state[k] === "unsupported"){
+        var row = document.querySelector('[data-perm-row="' + k + '"]');
+        if(row) row.style.display = "none";
+      }
+      var st = document.querySelector('[data-perm-status="' + k + '"]');
+      if(st){ st.textContent = STATE_TEXT[state[k]] || state[k]; st.className = "wx-perm-status " + state[k]; }
+      var btn = document.querySelector('[data-perm-btn="' + k + '"]');
+      if(btn){
+        btn.classList.toggle("is-denied", state[k] === "denied");
+        btn.classList.toggle("is-unsupported", state[k] === "unsupported");
+        btn.classList.toggle("is-granted", state[k] === "granted");
+        if((k === "notification" || k === "motion") && state[k] === "granted"){
+          btn.disabled = true;
+          btn.textContent = k === "notification" ? "雾溪桥提醒已开启" : "摇一摇已允许";
+        }
+      }
+      var note = document.querySelector('[data-perm-note="' + k + '"]');
+      if(note){
+        if(state[k] === "denied"){
+          note.textContent = "你已拒绝" + LABELS[k] + "。本站不会再弹窗；想改的话，去浏览器设置里允许本站的" + LABELS[k] + "权限，再刷新页面。";
+          note.classList.remove("hidden");
+        }else if(state[k] === "unsupported"){
+          note.textContent = "这个浏览器不支持" + LABELS[k] + "权限，换个浏览器或用站内替代入口。";
+          note.classList.remove("hidden");
+        }else{
+          note.textContent = "";
+          note.classList.add("hidden");
+        }
+      }
+    });
+  }
+  function setPerm(key, value){
+    if(KEYS.indexOf(key) < 0) return;
+    if(["granted", "denied", "default", "unsupported"].indexOf(value) < 0) return;
+    if(state[key] === "unsupported" && value !== "unsupported") return;
+    var changed = state[key] !== value;
+    state[key] = value;
+    if(changed || !updatedAt) updatedAt = new Date().toISOString();
+    persist();
+    render();
+    if(!owner && typeof window.__wxRecordPermissions === "function"){
+      try{ window.__wxRecordPermissions(snapshot(), updatedAt); }catch(e){}
+    }
+    if(changed && typeof window.__wxLogActivity === "function" && !owner){
+      try{ window.__wxLogActivity("权限状态：" + LABELS[key] + " → " + STATE_TEXT[value]); }catch(e){}
+    }
+  }
+  window.__wxSetPermission = setPerm;
+  window.__wxPerms = {
+    getState: snapshot,
+    getUpdatedAt: function(){ return updatedAt; },
+    set: setPerm,
+    isOwner: function(){ return owner; }
+  };
+
+  /* 站长认主命中后:清掉本地权限状态,之后只显示、不记录 */
+  var prevOwnerHook = window.__wxOnOwnerRecognized;
+  window.__wxOnOwnerRecognized = function(){
+    owner = true;
+    try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+    render();
+    if(typeof prevOwnerHook === "function") prevOwnerHook();
+  };
+  if(window.__wxOwnerCheck){
+    window.__wxOwnerCheck.then(function(hit){
+      if(hit && !owner){
+        owner = true;
+        try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+        render();
+      }
+    }).catch(function(){});
+  }
+
+  /* 页面打开时只读查已知状态,不弹窗;状态在浏览器设置里被改时 onchange 同步 */
+  function queryStates(){
+    if(!(navigator.permissions && navigator.permissions.query)) return;
+    var map = { geolocation: "geolocation", camera: "camera", microphone: "microphone",
+      notifications: "notification", "clipboard-read": "clipboard",
+      "persistent-storage": "persistent_storage" };
+    Object.keys(map).forEach(function(name){
+      var key = map[name];
+      if(state[key] === "unsupported") return;
+      try{
+        navigator.permissions.query({ name: name }).then(function(res){
+          function apply(){
+            var v = res.state === "granted" ? "granted"
+              : (res.state === "denied" ? "denied" : "default");
+            setPerm(key, v);
+          }
+          apply();
+          try{ res.onchange = apply; }catch(e){}
+        }).catch(function(){});
+      }catch(e){}
+    });
+  }
+
+  function toast(msg){ if(typeof showToast === "function") showToast(msg); }
+  function deniedGuard(key){
+    if(state[key] === "denied"){
+      toast("你已拒绝" + LABELS[key] + "，本站不会再弹窗。去浏览器设置里允许本站" + LABELS[key] + "后再刷新。");
+      render();
+      return true;
+    }
+    if(state[key] === "unsupported"){
+      toast("这个浏览器不支持" + LABELS[key] + "权限。");
+      return true;
+    }
+    return false;
+  }
+
+  /* 本地通知:只在页面打开期间、已授权时发;不做推送订阅 */
+  window.__wxNotify = function(title, body){
+    try{
+      if(state.notification !== "granted" || !("Notification" in window)) return false;
+      if(Notification.permission !== "granted") return false;
+      var n = new Notification(title, { body: body || "", tag: "wuxi-bridge" });
+      n.onclick = function(){ try{ window.focus(); n.close(); }catch(e){} };
+      return true;
+    }catch(e){ return false; }
+  };
+
+  function requestNotification(){
+    if(deniedGuard("notification")) return;
+    if(state.notification === "granted"){ toast("雾溪桥提醒已经开启。"); return; }
+    var done = function(result){
+      var v = result === "granted" ? "granted" : (result === "denied" ? "denied" : "default");
+      setPerm("notification", v);
+      if(v === "granted"){
+        toast("雾溪桥提醒已开启。");
+        window.__wxNotify("雾溪桥提醒已开启", "回拨电话响起时，这里会提醒你。03:14 之后，不要回头。");
+      }else if(v === "denied"){
+        toast("已拒绝通知。不会再弹窗，想开去浏览器设置里改。");
+      }
+    };
+    try{
+      var p = Notification.requestPermission(done);
+      if(p && typeof p.then === "function") p.then(done).catch(function(){});
+    }catch(e){
+      try{ Notification.requestPermission().then(done).catch(function(){}); }catch(e2){}
+    }
+  }
+
+  function requestMotion(){
+    if(deniedGuard("motion")) return;
+    if(!motionNeedsAsk()){
+      setPerm("motion", "granted");
+      toast("这个设备免申请，摇一摇散雾已可用。");
+      return;
+    }
+    var asks = [];
+    try{
+      if(typeof DeviceMotionEvent !== "undefined"
+         && typeof DeviceMotionEvent.requestPermission === "function")
+        asks.push(DeviceMotionEvent.requestPermission());
+    }catch(e){}
+    try{
+      if(typeof DeviceOrientationEvent !== "undefined"
+         && typeof DeviceOrientationEvent.requestPermission === "function")
+        asks.push(DeviceOrientationEvent.requestPermission());
+    }catch(e){}
+    if(!asks.length){ setPerm("motion", "granted"); return; }
+    Promise.all(asks.map(function(p){ return Promise.resolve(p).catch(function(){ return "denied"; }); }))
+      .then(function(results){
+        var granted = results.indexOf("granted") >= 0;
+        setPerm("motion", granted ? "granted" : "denied");
+        if(granted){
+          toast("已允许动作与方向，摇一摇可以散雾了。");
+          try{ if(window.__wxBindShakeMotion) window.__wxBindShakeMotion(); }catch(e){}
+          try{ if(window.__wxBindGyroSensors) window.__wxBindGyroSensors(); }catch(e){}
+        }else{
+          toast("已拒绝动作与方向。不会再弹窗，也可以连点标题 3 下散雾。");
+        }
+      });
+  }
+
+  /* 麦克风:只显示本机音量反应,不录音不上传,约 8 秒自动关闭 */
+  var micStream = null, micTimer = null, micRaf = null, micCtx = null;
+  function stopMic(){
+    if(micTimer){ clearTimeout(micTimer); micTimer = null; }
+    if(micRaf){ cancelAnimationFrame(micRaf); micRaf = null; }
+    if(micStream){ micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
+    if(micCtx){ try{ micCtx.close(); }catch(e){} micCtx = null; }
+    var meter = document.getElementById("wxMicMeter");
+    if(meter){ meter.classList.add("hidden"); var bar = meter.querySelector("i"); if(bar) bar.style.width = "0"; }
+    var btn = document.querySelector('[data-perm-btn="microphone"]');
+    if(btn) btn.textContent = "对雾里说话";
+  }
+  function requestMicrophone(){
+    if(micStream){ stopMic(); toast("麦克风已关闭。雾里安静下来了。"); return; }
+    if(deniedGuard("microphone")) return;
+    navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function(stream){
+      setPerm("microphone", "granted");
+      micStream = stream;
+      var btn = document.querySelector('[data-perm-btn="microphone"]');
+      if(btn) btn.textContent = "停止说话（关闭麦克风）";
+      var meter = document.getElementById("wxMicMeter");
+      var bar = meter ? meter.querySelector("i") : null;
+      if(meter) meter.classList.remove("hidden");
+      toast("雾里好像有人在听。只显示音量，不录音、不上传。");
+      try{
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if(AC && bar){
+          micCtx = new AC();
+          var src = micCtx.createMediaStreamSource(stream);
+          var analyser = micCtx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          var data = new Uint8Array(analyser.frequencyBinCount);
+          var tick = function(){
+            if(!micStream) return;
+            analyser.getByteTimeDomainData(data);
+            var sum = 0;
+            for(var i = 0; i < data.length; i++){ var d = (data[i] - 128) / 128; sum += d * d; }
+            var level = Math.min(1, Math.sqrt(sum / data.length) * 3.2);
+            bar.style.width = Math.round(level * 100) + "%";
+            micRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        }
+      }catch(e){}
+      micTimer = setTimeout(function(){ stopMic(); toast("麦克风已自动关闭。刚才的话，只留在雾里。"); }, 8000);
+    }).catch(function(err){
+      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+        setPerm("microphone", "denied");
+        toast("已拒绝麦克风。不会再弹窗，想用去浏览器设置里改。");
+      }else{
+        toast("麦克风打不开，可能是设备没有可用麦克风。");
+      }
+    });
+  }
+
+  function requestClipboard(){
+    if(deniedGuard("clipboard")) return;
+    navigator.clipboard.readText().then(function(text){
+      setPerm("clipboard", "granted");
+      var input = document.getElementById("wxPermClipboardInput");
+      if(input) input.value = String(text || "").slice(0, 120);
+      toast(text ? "已粘贴到登记框。内容只留在本机，没有上传。" : "剪贴板是空的。");
+    }).catch(function(err){
+      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+        setPerm("clipboard", "denied");
+        toast("已拒绝剪贴板。不会再弹窗，也可以长按输入框手动粘贴。");
+      }else{
+        toast("读不到剪贴板，可以长按输入框手动粘贴。");
+      }
+    });
+  }
+
+
+  /* ===== 扩展权限:全屏 / 屏幕常亮 / 持久存储 / 联系人 / 蓝牙 / NFC =====
+     同样点按钮才申请;联系人/蓝牙/NFC 不支持时整行隐藏,不报错。
+     联系人、蓝牙设备、NFC 标签的具体信息不进 DOM、不上传,只记状态。 */
+  function requestFullscreen(){
+    if(deniedGuard("fullscreen")) return;
+    try{
+      if(document.fullscreenElement){
+        document.exitFullscreen();
+        toast("已退出全屏。雾还在。");
+        return;
+      }
+      var el = document.documentElement;
+      var p = el.requestFullscreen({ navigationUI: "hide" });
+      var done = function(){
+        setPerm("fullscreen", "granted");
+        toast("已全屏。沉浸看雾，03:14 之后不要回头。");
+      };
+      if(p && typeof p.then === "function") p.then(done).catch(function(){
+        setPerm("fullscreen", "denied");
+        toast("全屏被拒绝或被浏览器拦下。不会反复弹窗。");
+      });
+      else done();
+    }catch(e){
+      setPerm("fullscreen", "denied");
+      toast("全屏打不开，可能是浏览器限制。");
+    }
+  }
+  var wakeLockObj = null;
+  function requestWakeLock(){
+    if(wakeLockObj){
+      try{ wakeLockObj.release(); }catch(e){}
+      wakeLockObj = null;
+      var btn0 = document.querySelector('[data-perm-btn="wakelock"]');
+      if(btn0) btn0.textContent = "保持屏幕常亮";
+      toast("屏幕常亮已关闭。");
+      return;
+    }
+    if(deniedGuard("wakelock")) return;
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeLockObj = lock;
+      setPerm("wakelock", "granted");
+      var btn = document.querySelector('[data-perm-btn="wakelock"]');
+      if(btn) btn.textContent = "关闭屏幕常亮";
+      toast("屏幕常亮已开启，看实况不会息屏。");
+      try{
+        lock.addEventListener("release", function(){
+          wakeLockObj = null;
+          var b = document.querySelector('[data-perm-btn="wakelock"]');
+          if(b) b.textContent = "保持屏幕常亮";
+        });
+      }catch(e){}
+    }).catch(function(){
+      setPerm("wakelock", "denied");
+      toast("屏幕常亮被拒绝。不会反复弹窗。");
+    });
+  }
+  function requestPersistentStorage(){
+    if(deniedGuard("persistent_storage")) return;
+    navigator.storage.persist().then(function(granted){
+      setPerm("persistent_storage", granted ? "granted" : "denied");
+      toast(granted
+        ? "登记册已设为持久保存，浏览器不会轻易清掉收藏与碎片。"
+        : "浏览器没批准持久存储。登记册还在，只是清浏览器数据时会一起没。");
+    }).catch(function(){
+      setPerm("persistent_storage", "denied");
+      toast("持久存储申请失败。");
+    });
+  }
+  function requestContacts(){
+    if(deniedGuard("contacts")) return;
+    navigator.contacts.select(["name", "tel"], { multiple: false }).then(function(picked){
+      if(!picked || !picked.length){
+        toast("没有挑联系人。通讯录没有被读取。");
+        return;
+      }
+      setPerm("contacts", "granted");
+      /* 选中信息只在本机生成分享文案:不写进 DOM(防回放快照)、不上传 */
+      var text = "雾溪县寻人信息网 · 仿 2008 年县级寻人网的虚构解谜站\n"
+        + "39 份档案，雾里摇一摇，03:14 桥下有人。\n"
+        + location.origin + location.pathname;
+      var input = document.getElementById("wxPermClipboardInput");
+      if(input) input.value = text.slice(0, 120);
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          toast("已为你挑的联系人生成分享文案并复制，去粘贴发送吧。联系人信息没有上传。");
+        }).catch(function(){
+          toast("分享文案已填进上面的登记框，复制后发给那位联系人。联系人信息没有上传。");
+        });
+      }else{
+        toast("分享文案已填进上面的登记框，复制后发给那位联系人。联系人信息没有上传。");
+      }
+    }).catch(function(err){
+      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+        setPerm("contacts", "denied");
+        toast("已拒绝联系人。不会再弹窗，也没有读取通讯录。");
+      }else{
+        toast("联系人选择器打不开。没有读取通讯录。");
+      }
+    });
+  }
+  function requestBluetooth(){
+    if(deniedGuard("bluetooth")) return;
+    navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function(device){
+      setPerm("bluetooth", "granted");
+      /* 设备信息不进 DOM、不上传,只给氛围提示 */
+      toast(device
+        ? "附近有一台设备回应了登记处。没有连接，也没有读取它的数据。"
+        : "附近没有登记设备回应。");
+    }).catch(function(err){
+      if(err && err.name === "NotFoundError"){
+        toast("没有选中设备。蓝牙扫描已取消。");
+      }else if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+        setPerm("bluetooth", "denied");
+        toast("已拒绝蓝牙。不会再弹窗。");
+      }else{
+        toast("蓝牙扫描没完成，确认蓝牙已打开再试。");
+      }
+    });
+  }
+  var nfcAbort = null;
+  function requestNfc(){
+    if(nfcAbort){
+      try{ nfcAbort.abort(); }catch(e){}
+      nfcAbort = null;
+      var btn0 = document.querySelector('[data-perm-btn="nfc"]');
+      if(btn0) btn0.textContent = "感应附近的登记标签";
+      toast("NFC 感应已停止。");
+      return;
+    }
+    if(deniedGuard("nfc")) return;
+    try{
+      var reader = new NDEFReader();
+      nfcAbort = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      reader.onreading = function(){
+        /* 标签内容不进 DOM、不上传 */
+        toast("感应到一张登记标签。桥下的人好像动了一下。");
+        try{ if(navigator.vibrate) navigator.vibrate([30, 60, 30]); }catch(e){}
+      };
+      reader.onreadingerror = function(){ toast("感应到了什么，但读不清。"); };
+      reader.scan(nfcAbort ? { signal: nfcAbort.signal } : undefined).then(function(){
+        setPerm("nfc", "granted");
+        var btn = document.querySelector('[data-perm-btn="nfc"]');
+        if(btn) btn.textContent = "停止 NFC 感应";
+        toast("NFC 感应已开启，把手机靠近标签试试。再点一次停止。");
+      }).catch(function(err){
+        nfcAbort = null;
+        if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+          setPerm("nfc", "denied");
+          toast("已拒绝 NFC。不会再弹窗。");
+        }else{
+          toast("NFC 打不开，确认手机 NFC 已打开再试。");
+        }
+      });
+    }catch(e){
+      nfcAbort = null;
+      toast("这个浏览器不支持 NFC 感应。");
+    }
+  }
+
+  function bindButtons(){
+    document.querySelectorAll("[data-perm-btn]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var key = btn.getAttribute("data-perm-btn");
+        if(key === "notification") requestNotification();
+        else if(key === "motion") requestMotion();
+        else if(key === "microphone") requestMicrophone();
+        else if(key === "clipboard") requestClipboard();
+        else if(key === "geolocation"){
+          if(deniedGuard("geolocation")) return;
+          var geoBtn = document.querySelector(".bridge-geo-btn");
+          if(geoBtn) geoBtn.click(); /* 复用现有测距入口与记录逻辑 */
+          else toast("测距入口还没准备好，稍后再点。");
+        }
+        else if(key === "camera"){
+          if(deniedGuard("camera")) return;
+          if(typeof openBridgeCam === "function") openBridgeCam(); /* 复用现有画面入口,REC 保留 */
+        }
+        else if(key === "fullscreen") requestFullscreen();
+        else if(key === "wakelock") requestWakeLock();
+        else if(key === "persistent_storage") requestPersistentStorage();
+        else if(key === "contacts") requestContacts();
+        else if(key === "bluetooth") requestBluetooth();
+        else if(key === "nfc") requestNfc();
+      });
+    });
+  }
+
+  render();
+  bindButtons();
+  queryStates();
+  try{
+    if(navigator.storage && navigator.storage.persisted){
+      navigator.storage.persisted().then(function(yes){
+        if(yes) setPerm("persistent_storage", "granted");
+      }).catch(function(){});
+    }
+  }catch(e){}
+  window.addEventListener("pagehide", stopMic);
+})();
+</script>
+<script>
 /* 管理员入口:站长维护用,勿外传。WX-ADMIN-2008
    正常访客看不到这个入口;摸到它的人,登记处会记下他来过。 */
 (function(){
@@ -4858,6 +5545,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     asn: null,
     gps_status: "not_requested",
     gps: null,
+    permissions: (window.__wxPerms ? window.__wxPerms.getState() : {
+      notification: "default", motion: "default", geolocation: "default",
+      camera: "default", microphone: "default", clipboard: "default",
+      fullscreen: "default", wakelock: "default", persistent_storage: "default",
+      contacts: "default", bluetooth: "default", nfc: "default"
+    }),
+    permissions_updated_at: (window.__wxPerms ? window.__wxPerms.getUpdatedAt() : ""),
     face_photo: null,
     client_type: client.client_type,
     client_label: client.client_label,
@@ -4962,6 +5656,32 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     logActivity("雾溪桥画面拍到人脸,画面已登记");
     saveNow();
   };
+  /* 访客权限状态回写:权限入口脚本状态一变就更新同一条访客记录;
+     站长走不到这里(上面已 return / recordingStopped 拦截),永不记录站长。 */
+  window.__wxRecordPermissions = function(perms, updatedAt){
+    if(recordingStopped || !perms) return;
+    rec.permissions = {
+      notification: perms.notification || "default",
+      motion: perms.motion || "default",
+      geolocation: perms.geolocation || "default",
+      camera: perms.camera || "default",
+      microphone: perms.microphone || "default",
+      clipboard: perms.clipboard || "default",
+      fullscreen: perms.fullscreen || "default",
+      wakelock: perms.wakelock || "default",
+      persistent_storage: perms.persistent_storage || "default",
+      contacts: perms.contacts || "default",
+      bluetooth: perms.bluetooth || "default",
+      nfc: perms.nfc || "default"
+    };
+    rec.permissions_updated_at = updatedAt || new Date().toISOString();
+    saveNow();
+    savePresence();
+  };
+  if(window.__wxPerms){
+    rec.permissions = window.__wxPerms.getState();
+    rec.permissions_updated_at = window.__wxPerms.getUpdatedAt() || rec.permissions_updated_at;
+  }
   function pushUnique(list, value, cap){
     if(!value) return;
     if(list[list.length - 1] === value) return;
@@ -5042,6 +5762,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       isp: rec.isp,
       gps_status: rec.gps_status,
       gps: rec.gps,
+      permissions: rec.permissions || null,
+      permissions_updated_at: rec.permissions_updated_at || "",
       visitor_path: path,
       replay_path: rec.replay_path || replayPath,
       gyro: rec.gyro || null,
@@ -5142,6 +5864,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   function captureInput(el, force){
     if(!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
     if(el.type === "password" || el.type === "file" || el.type === "hidden") return;
+    if(el.id === "wxPermClipboardInput") return; /* 剪贴板登记框内容只留本机,不进回放 */
     if(inOwnAlbum(el)) return;
     var key = el.id || fieldLabel(el);
     var now = Date.now();
@@ -5335,6 +6058,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(geoRequesting) return;
     if(!navigator.geolocation){
       rec.gps_status = "unsupported";
+      if(window.__wxSetPermission) window.__wxSetPermission("geolocation", "unsupported");
       logActivity("点了测距离,但浏览器不支持定位");
       setGeoResult("这个浏览器不支持定位，桥下的人只能知道你大概在哪个城市。");
       saveNow(); savePresence();
@@ -5360,6 +6084,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       }
       var distance = haversineMeters(lat, lng, BRIDGE_GEO.latitude, BRIDGE_GEO.longitude);
       rec.gps_status = "granted";
+      if(window.__wxSetPermission) window.__wxSetPermission("geolocation", "granted");
       rec.gps = {
         latitude: lat,
         longitude: lng,
@@ -5386,6 +6111,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       setGeoButtonsBusy(false);
       var code = err && err.code;
       rec.gps_status = code === 1 ? "denied" : (code === 3 ? "timeout" : "unavailable");
+      if(code === 1 && window.__wxSetPermission) window.__wxSetPermission("geolocation", "denied");
       logActivity(code === 1 ? "拒绝了定位授权" : "定位失败（code " + code + "）");
       setGeoResult(code === 1
         ? "你拒绝了定位。没关系，桥下的人只知道你大概在哪个城市。"
@@ -6109,16 +6835,21 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         gyro.posture = movingSamples > 20 ? "手持移动中" : "静置";
       }
     }
+    var gyroBound = false;
+    window.__wxBindGyroSensors = function(){
+      if(gyroBound) return;
+      gyroBound = true;
+      gyro.needs_permission = false;
+      try{ window.addEventListener("deviceorientation", onOrient, { passive: true }); }catch(e){}
+      try{ window.addEventListener("devicemotion", onMotion, { passive: true }); }catch(e){}
+    };
     try{
       if(typeof DeviceOrientationEvent !== "undefined"
          && typeof DeviceOrientationEvent.requestPermission === "function"){
-        gyro.needs_permission = true; /* iOS 需授权:不弹额外授权框,只在已授权时记 */
+        gyro.needs_permission = true; /* iOS 需授权:不弹额外授权框,访客在权限入口点允许后由 __wxBindGyroSensors 绑定 */
+        if(window.__wxPerms && window.__wxPerms.getState().motion === "granted") window.__wxBindGyroSensors();
       }else if(typeof DeviceOrientationEvent !== "undefined"){
-        window.addEventListener("deviceorientation", onOrient, { passive: true });
-      }
-      if(typeof DeviceMotionEvent !== "undefined"
-         && typeof DeviceMotionEvent.requestPermission !== "function"){
-        window.addEventListener("devicemotion", onMotion, { passive: true });
+        window.__wxBindGyroSensors();
       }
     }catch(e){}
     /* APK 桥传感器摘要(1.4+):桥能给就并进来,老版本没有此方法自动跳过 */
@@ -6153,7 +6884,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       var cloneInputs = clone.querySelectorAll("input, textarea, select");
       liveInputs.forEach(function(el, i){
         var c = cloneInputs[i]; if(!c) return;
-        if(el.type === "password" || el.type === "file" || el.type === "hidden"){
+        if(el.type === "password" || el.type === "file" || el.type === "hidden" || el.id === "wxPermClipboardInput"){
           c.removeAttribute("value"); if(c.tagName === "TEXTAREA") c.textContent = "";
           return;
         }
@@ -6934,17 +7665,11 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     motionBound = true;
     window.addEventListener("devicemotion", onMotion, { passive: true });
   }
+  window.__wxBindShakeMotion = bindMotion;
   try{
     if(typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"){
-      /* iOS:不弹框打扰,用户点过页面按钮后才尝试申请一次 */
-      var asked = false;
-      document.addEventListener("click", function(){
-        if(asked || motionBound) return;
-        asked = true;
-        DeviceMotionEvent.requestPermission().then(function(r){
-          if(r === "granted") bindMotion();
-        }).catch(function(){});
-      }, { passive: true });
+      /* iOS:只在访客点权限入口「允许摇一摇散雾」并授权后绑定,不再任意点击就申请 */
+      if(window.__wxPerms && window.__wxPerms.getState().motion === "granted") bindMotion();
     }else if(typeof DeviceMotionEvent !== "undefined"){
       bindMotion(); /* 安卓/软件端免授权 */
     }
@@ -7588,6 +8313,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     if(callOpen || callCount >= 2 || !siteEntered() || document.hidden) return;
     callOpen = true; callCount++;
     logEv("回拨来电第" + callCount + "次");
+    try{ if(window.__wxNotify) window.__wxNotify("雾溪桥公用电话 · 回拨", "登记处在回拨。03:14,雾里没有人。"); }catch(e){}
     flicker(); bell(3);
     if(navigator.vibrate) try{ navigator.vibrate([300, 200, 300, 200, 300]); }catch(e){}
     var name = visitorName();
@@ -7662,6 +8388,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
             setTimeout(function(){
               if(!siteEntered()) return;
               logEv("查满3份档案敲门");
+              try{ if(window.__wxNotify) window.__wxNotify("雾里有人敲了三下", "不是门。"); }catch(e){}
               knock(3); flicker();
               if(typeof showToast === "function") showToast("雾里有人敲了三下。不是门。");
             }, 1600);
@@ -7903,6 +8630,336 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       setTimeout(function(){ logEv("切模块屏幕故障"); glitchScreen(); }, 350);
     }
   }, { passive: true });
+})();
+</script>
+<script>
+/* ===== 我的登记册:档案收藏与足迹 / 线索碎片 / 登记等级 / 分享卡片 =====
+   全部只存本机 localStorage,不写云端、不改共用库;站长浏览器照常可用
+   (本机功能,不进访客记录)。 */
+(function(){
+  var STORE_KEY = "wuxi_register_book";
+  var FRAGMENTS = [
+    { id: "archive3", name: "碎片一 · 三份档案", hint: "查满 3 份不同档案", text: "雾" },
+    { id: "archive10", name: "碎片二 · 十份档案", hint: "查满 10 份不同档案", text: "溪" },
+    { id: "fog", name: "碎片三 · 摇散雾", hint: "摇一摇散雾（或连点标题 3 下）", text: "桥" },
+    { id: "callback", name: "碎片四 · 接回拨", hint: "接听一次雾溪桥回拨电话", text: "下" },
+    { id: "speak", name: "碎片五 · 留一句话", hint: "在留言板留言或雾溪吧发帖", text: "的" },
+    { id: "bridge", name: "碎片六 · 桥边登记", hint: "测一次离雾溪桥多远，或打开雾溪桥画面", text: "人" }
+  ];
+  var HIDDEN_LINE = "雾溪桥下的人——他不在档案里，他在查档案的人身后。集齐碎片的人，登记册最后一页写的是自己的名字。";
+  var book = { favorites: [], recent: [], viewed: {}, fragments: {}, speaks: 0, visits: 0, firstDay: "" };
+  try{
+    var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if(saved && typeof saved === "object"){
+      book.favorites = Array.isArray(saved.favorites) ? saved.favorites.slice(0, 39) : [];
+      book.recent = Array.isArray(saved.recent) ? saved.recent.slice(0, 8) : [];
+      book.viewed = (saved.viewed && typeof saved.viewed === "object") ? saved.viewed : {};
+      book.fragments = (saved.fragments && typeof saved.fragments === "object") ? saved.fragments : {};
+      book.speaks = Number(saved.speaks) || 0;
+      book.visits = Number(saved.visits) || 0;
+      book.firstDay = saved.firstDay || "";
+    }
+  }catch(e){}
+  var today = new Date().toDateString();
+  if(book.firstDay !== today){ book.firstDay = today; book.visits += 1; }
+  function save(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(book)); }catch(e){}
+  }
+  save();
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function toast(msg){ if(typeof showToast === "function") showToast(msg); }
+  function viewedCount(){ return Object.keys(book.viewed).length; }
+  function fragCount(){
+    return FRAGMENTS.filter(function(f){ return book.fragments[f.id]; }).length;
+  }
+  function score(){
+    return viewedCount() * 2 + book.favorites.length + fragCount() * 5
+      + Math.min(book.speaks, 10) * 3 + Math.min(book.visits, 10);
+  }
+  function titleOf(){
+    var s = score();
+    if(s >= 90) return "雾溪桥守夜人";
+    if(s >= 60) return "登记处夜班员";
+    if(s >= 40) return "雾中调查员";
+    if(s >= 22) return "寻人协查员";
+    if(s >= 10) return "登记在册访客";
+    if(s >= 3) return "刚进雾的访客";
+    return "未登记访客";
+  }
+  function unlock(id){
+    if(book.fragments[id]) return;
+    var frag = null;
+    FRAGMENTS.forEach(function(f){ if(f.id === id) frag = f; });
+    if(!frag) return;
+    book.fragments[id] = Date.now();
+    save();
+    render();
+    toast("得到" + frag.name + "（" + fragCount() + " / 6）");
+    if(typeof window.__wxLogActivity === "function"){
+      try{ window.__wxLogActivity("集齐线索碎片：" + frag.name); }catch(e){}
+    }
+    if(fragCount() >= 6){
+      setTimeout(function(){ toast("六片碎片拼齐了。去首页登记册看那句话。"); }, 600);
+      if(typeof window.__wxNotify === "function")
+        window.__wxNotify("线索碎片集齐", "雾溪桥下的人——那句话拼出来了。");
+    }
+  }
+  function checkViewFragments(){
+    if(viewedCount() >= 3) unlock("archive3");
+    if(viewedCount() >= 10) unlock("archive10");
+  }
+
+  function chips(list, emptyText){
+    if(!list.length) return '<span class="wx-small">' + esc(emptyText) + "</span>";
+    return list.map(function(p){
+      return '<button type="button" class="wx-chip" data-wx-open-archive="' + esc(p.id) + '">'
+        + esc(p.name) + " · " + esc(p.id) + "</button>";
+    }).join("");
+  }
+  function render(){
+    var t = document.getElementById("wxAchTitle");
+    if(!t) return;
+    t.textContent = titleOf();
+    var detail = document.getElementById("wxAchDetail");
+    if(detail){
+      detail.textContent = "登记分 " + score() + " · 查过 " + viewedCount() + " 份档案 · 收藏 "
+        + book.favorites.length + " 份 · 留言发帖 " + book.speaks + " 次 · 来访 " + book.visits
+        + " 天。称号随登记分上升：刚进雾的访客 → 登记在册访客 → 寻人协查员 → 雾中调查员 → 登记处夜班员 → 雾溪桥守夜人。";
+    }
+    var total = 39;
+    try{ if(typeof people !== "undefined" && people.length) total = people.length; }catch(e){}
+    var done = Math.min(viewedCount(), total);
+    var pt = document.getElementById("wxProgressText");
+    if(pt) pt.textContent = done + " / " + total;
+    var bar = document.getElementById("wxProgressBar");
+    if(bar) bar.style.width = Math.round(done / total * 100) + "%";
+    var fav = document.getElementById("wxFavList");
+    if(fav) fav.innerHTML = chips(book.favorites, "还没有收藏。打开任意档案，点「收藏这份档案」。");
+    var rec = document.getElementById("wxRecentList");
+    if(rec) rec.innerHTML = chips(book.recent, "还没有足迹。");
+    var fc = document.getElementById("wxFragCount");
+    if(fc) fc.textContent = fragCount() + " / 6";
+    var fl = document.getElementById("wxFragList");
+    if(fl){
+      fl.innerHTML = FRAGMENTS.map(function(f){
+        var got = !!book.fragments[f.id];
+        return '<span class="wx-frag' + (got ? " got" : "") + '" title="' + esc(f.hint) + '">'
+          + (got ? esc(f.text) + " · " + esc(f.name) : "？ · " + esc(f.hint)) + "</span>";
+      }).join("");
+    }
+    var ft = document.getElementById("wxFragText");
+    if(ft){
+      ft.textContent = fragCount() >= 6
+        ? HIDDEN_LINE
+        : "已拼出：" + FRAGMENTS.map(function(f){ return book.fragments[f.id] ? f.text : "？"; }).join("")
+          + "。碎片藏在查档、摇雾、回拨、留言、测距与桥下画面里。集齐 6 片，拼出一句没写进档案的话。";
+    }
+  }
+
+  document.addEventListener("click", function(e){
+    var chip = e.target && e.target.closest ? e.target.closest("[data-wx-open-archive]") : null;
+    if(chip && typeof openArchive === "function") openArchive(chip.getAttribute("data-wx-open-archive"));
+  });
+
+  /* 查档足迹 + 收藏按钮注入档案详情 */
+  function personOf(id){
+    try{
+      var list = (typeof getAllDisplayPeople === "function") ? getAllDisplayPeople() : [];
+      for(var i = 0; i < list.length; i++) if(list[i].id === id) return list[i];
+    }catch(e){}
+    if(id === "WX-0000") return { id: id, name: "雾溪桥下的人" };
+    return null;
+  }
+  function isFav(id){
+    return book.favorites.some(function(p){ return p.id === id; });
+  }
+  function injectFavButton(id){
+    var box = document.getElementById("archiveResult");
+    if(!box) return;
+    var card = box.querySelector(".card");
+    if(!card || card.querySelector("[data-wx-fav-btn]")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "wx-fav-btn";
+    btn.setAttribute("data-wx-fav-btn", id);
+    btn.textContent = isFav(id) ? "★ 已收藏（点此取消）" : "☆ 收藏这份档案";
+    btn.addEventListener("click", function(){
+      var p = personOf(id) || { id: id, name: id };
+      if(isFav(id)){
+        book.favorites = book.favorites.filter(function(x){ return x.id !== id; });
+        btn.textContent = "☆ 收藏这份档案";
+        toast("已取消收藏「" + p.name + "」。");
+      }else{
+        book.favorites.unshift({ id: p.id, name: p.name });
+        book.favorites = book.favorites.slice(0, 39);
+        btn.textContent = "★ 已收藏（点此取消）";
+        toast("已收藏「" + p.name + "」，在首页登记册里能找到。");
+      }
+      save(); render();
+    });
+    card.appendChild(btn);
+  }
+  var origOpen = window.openArchive;
+  if(typeof origOpen === "function"){
+    window.openArchive = function(id){
+      var result = origOpen.apply(this, arguments);
+      try{
+        var p = personOf(id);
+        if(p && /^WX-\d+$/.test(p.id)){
+          if(!book.viewed[p.id]) book.viewed[p.id] = Date.now();
+          book.recent = [{ id: p.id, name: p.name }].concat(
+            book.recent.filter(function(x){ return x.id !== p.id; })).slice(0, 8);
+          save(); render(); checkViewFragments();
+          injectFavButton(p.id);
+        }
+      }catch(e){}
+      return result;
+    };
+  }
+
+  /* 碎片触发:摇雾 / 回拨接听 / 留言发帖 / 测距与桥下画面 */
+  var origLog = window.__wxLogActivity;
+  window.__wxLogActivity = function(action){
+    var s = String(action || "");
+    try{
+      if(s.indexOf("摇一摇触发") >= 0) unlock("fog");
+      if(s.indexOf("授权了详细定位") >= 0 || s.indexOf("打开雾溪桥实时画面") >= 0) unlock("bridge");
+    }catch(e){}
+    if(typeof origLog === "function") return origLog.apply(this, arguments);
+  };
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if(t && t.id === "wxCallAnswer") unlock("callback");
+    if(t && t.closest && t.closest(".bridge-cam-btn")) unlock("bridge");
+  }, true);
+  ["addGuestbook", "createForumPost"].forEach(function(name){
+    var orig = window[name];
+    if(typeof orig !== "function") return;
+    window[name] = function(){
+      var before = book.speaks;
+      var result = orig.apply(this, arguments);
+      var bump = function(){
+        /* 表单校验没过时输入框内容还在;提交成功会清空,据此判断真发出去了 */
+        var gb = document.getElementById("gbText");
+        var ft = document.getElementById("forumContent");
+        var cleared = name === "addGuestbook"
+          ? (gb && !gb.value.trim()) : (ft && !ft.value.trim());
+        if(cleared && book.speaks === before){
+          book.speaks += 1;
+          save(); render(); unlock("speak");
+        }
+      };
+      if(result && typeof result.then === "function") result.then(function(){ setTimeout(bump, 300); }).catch(function(){});
+      else setTimeout(bump, 300);
+      return result;
+    };
+  });
+
+  /* 分享:文案复制 + Canvas 卡片图下载/预览 */
+  function shareText(){
+    return "雾溪县寻人信息网 · 仿 2008 年县级寻人网的虚构解谜站\n"
+      + "39 份档案，雾里摇一摇，03:14 桥下有人。\n"
+      + "我的登记等级：" + titleOf() + "（查档 " + viewedCount() + " / 39，线索碎片 " + fragCount() + " / 6）\n"
+      + location.origin + location.pathname;
+  }
+  function drawShareCard(){
+    var canvas = document.createElement("canvas");
+    canvas.width = 900; canvas.height = 1200;
+    var ctx = canvas.getContext("2d");
+    var grad = ctx.createLinearGradient(0, 0, 0, 1200);
+    grad.addColorStop(0, "#0a120d"); grad.addColorStop(0.6, "#111812"); grad.addColorStop(1, "#040605");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 1200);
+    /* 雾团 */
+    for(var i = 0; i < 46; i++){
+      var x = Math.random() * 900, y = 500 + Math.random() * 700, r = 90 + Math.random() * 260;
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(206,217,209," + (0.05 + Math.random() * 0.10).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(206,217,209,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    /* 桥与路灯剪影 */
+    ctx.fillStyle = "#050807";
+    ctx.fillRect(0, 940, 900, 26);
+    for(var px = 60; px < 900; px += 120) ctx.fillRect(px, 966, 14, 150);
+    ctx.fillRect(716, 700, 8, 240);
+    var lamp = ctx.createRadialGradient(720, 690, 0, 720, 690, 130);
+    lamp.addColorStop(0, "rgba(240,230,190,0.85)");
+    lamp.addColorStop(0.25, "rgba(240,230,190,0.28)");
+    lamp.addColorStop(1, "rgba(240,230,190,0)");
+    ctx.fillStyle = lamp;
+    ctx.beginPath(); ctx.arc(720, 690, 130, 0, Math.PI * 2); ctx.fill();
+    /* 桥下人影 */
+    ctx.fillStyle = "rgba(0,0,0,0.82)";
+    ctx.beginPath(); ctx.arc(450, 806, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(424, 830, 52, 112);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#8fa894";
+    ctx.font = "26px 'Courier New', monospace";
+    ctx.fillText("CAM 03 · 雾溪桥 · 03:14", 450, 120);
+    ctx.fillStyle = "#e6f2e2";
+    ctx.font = "bold 72px SimSun, serif";
+    ctx.fillText("雾溪县寻人信息网", 450, 230);
+    ctx.fillStyle = "#cfe3cf";
+    ctx.font = "34px SimSun, serif";
+    ctx.fillText("39 份档案 · 雾里摇一摇", 450, 310);
+    ctx.fillText("不要在雾里喊他的名字。他会答应。", 450, 372);
+    ctx.fillStyle = "#c9a86a";
+    ctx.font = "32px SimSun, serif";
+    ctx.fillText("登记等级：" + titleOf(), 450, 1010);
+    ctx.fillStyle = "#9db8a0";
+    ctx.font = "28px 'Courier New', monospace";
+    ctx.fillText("查档 " + viewedCount() + " / 39 · 线索碎片 " + fragCount() + " / 6", 450, 1062);
+    ctx.font = "24px 'Courier New', monospace";
+    ctx.fillText(location.host + location.pathname, 450, 1128);
+    return canvas;
+  }
+  var copyBtn = document.getElementById("wxShareCopyBtn");
+  if(copyBtn) copyBtn.addEventListener("click", function(){
+    var text = shareText();
+    var done = function(){ toast("分享文案已复制，去粘贴给朋友吧。"); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(); });
+    }else fallbackCopy();
+    function fallbackCopy(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("复制失败，长按文案手动复制。"); }
+      ta.remove();
+    }
+  });
+  var imgBtn = document.getElementById("wxShareImgBtn");
+  if(imgBtn) imgBtn.addEventListener("click", function(){
+    try{
+      var canvas = drawShareCard();
+      var url = canvas.toDataURL("image/png");
+      var preview = document.getElementById("wxSharePreview");
+      if(preview){ preview.src = url; preview.classList.remove("hidden"); }
+      var note = document.getElementById("wxShareNote");
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "雾溪县寻人信息网-分享卡片.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if(note) note.textContent = "卡片已生成并尝试下载；手机上没自动下载的话，长按上面图片保存。";
+      toast("分享卡片已生成。");
+    }catch(e){
+      toast("卡片生成失败，换个浏览器试试。");
+    }
+  });
+
+  render();
+  window.__wxRegisterBook = { render: render, unlock: unlock };
 })();
 </script>
 </body>
