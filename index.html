@@ -986,9 +986,9 @@
   .ambient-toggle{position:fixed;right:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:480;min-height:40px;padding:8px 12px;background:#ece9d8;border:1px solid #003c74;border-radius:3px;box-shadow:inset 0 0 0 1px #fff,1px 2px 6px rgba(0,0,0,.4);color:#1a1a1a;font-family:inherit;font-size:13px;cursor:pointer}
 
   /* 登录墙（2008 县级站风格） */
-  .auth-wall{position:fixed;inset:0;z-index:99992;background:repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 2px, transparent 2px 5px),var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;contain:layout paint;padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
+  .auth-wall{position:fixed;inset:0;z-index:100002;background:repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 2px, transparent 2px 5px),var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
   .auth-wall.hidden{display:none}
-  .auth-card{max-width:420px;margin:2vh auto 0;contain:layout paint;background:var(--panel);border:1px solid var(--line);box-shadow:3px 3px 0 rgba(0,0,0,.12);}
+  .auth-card{max-width:420px;margin:2vh auto 0;position:relative;z-index:1;background:var(--panel);border:1px solid var(--line);box-shadow:3px 3px 0 rgba(0,0,0,.12);}
   .auth-card-head{background:#183321;color:#e9f2e7;border-bottom:2px solid #0d1d13;padding:12px 14px;text-align:center;}
   .auth-card-head b{font-size:19px;letter-spacing:4px;display:block;}
   .auth-card-head span{font-size:12px;color:#b9cbb8;}
@@ -1000,13 +1000,16 @@
   .auth-card input{width:100%;padding:10px;border:1px solid var(--line);background:#fffdf4;font-family:inherit;font-size:16px;min-height:44px;}
   .auth-submit{width:100%;padding:10px;background:#245c35;color:#f4efdf;border:1px solid #0d1d13;font-family:inherit;font-size:15px;letter-spacing:3px;cursor:pointer;}
   .auth-submit:disabled{opacity:.6;cursor:default;}
-  .auth-turnstile{margin:4px 0 12px;min-height:52px;max-height:76px;overflow:hidden;contain:layout paint;display:flex;align-items:center;justify-content:center;}
+  .auth-turnstile{display:none;margin:4px 0 12px;min-height:52px;max-height:76px;overflow:hidden;align-items:center;justify-content:center;}
   .auth-turnstile .cf-turnstile{width:100%;}
   .auth-turnstile-hint{font-size:12px;color:var(--muted,#6b6b5a);text-align:center;line-height:1.6;}
   .auth-msg{min-height:22px;font-size:13px;color:var(--warn);margin:8px 0 0;}
   .auth-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;}
-  .auth-remember{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:14px;color:#1d241f;cursor:pointer;min-height:44px;padding:6px 4px;position:relative;z-index:2;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;}
-  .auth-card input[type="checkbox"]{width:22px;height:22px;min-width:22px;margin:0;padding:0;accent-color:#245c35;cursor:pointer;flex:0 0 auto;pointer-events:auto;}
+  .auth-remember{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:15px;color:#1d241f;cursor:pointer;min-height:54px;padding:10px 10px;position:relative;z-index:5;pointer-events:auto;background:#f7f2df;border:1px solid #c9bfa2;border-radius:6px;box-sizing:border-box;-webkit-tap-highlight-color:rgba(36,92,53,.25);touch-action:manipulation;}
+  .auth-card input[type="checkbox"]{-webkit-appearance:checkbox;appearance:auto;width:28px;height:28px;min-width:28px;min-height:28px;margin:0;padding:0;accent-color:#245c35;cursor:pointer;flex:0 0 28px;pointer-events:auto;position:relative;z-index:6;}
+  .auth-remember>span{flex:1;pointer-events:none;}
+  .auth-remember>small{pointer-events:none;}
+  .auth-remember a{pointer-events:auto;padding:6px 2px;}
   .auth-remember small{font-size:12px;color:var(--muted);}
   .auth-legal{border:1px solid #8d856d;background:#f7f2df;padding:8px 10px;margin:0 0 10px;font-size:12px;line-height:1.55;color:#2b332a;}
   .auth-legal summary{cursor:pointer;font-weight:700;color:#7a1f1f;min-height:28px;}
@@ -1014,7 +1017,7 @@
   .auth-doc-body h4{margin:16px 0 5px;font-size:14.5px;color:#183321;border-bottom:1px solid #c9bfa2;padding-bottom:3px;}
   .auth-doc-body p{margin:5px 0;}
   .auth-doc-body .clause-no{color:#7a1f1f;font-weight:700;}
-  body.wx-auth-busy .auth-tabs button,body.wx-auth-busy .auth-card input{pointer-events:none;opacity:.75;}
+  body.wx-auth-busy .auth-tabs button{pointer-events:none;opacity:.75;}
   /* ===== 游戏整体性能层(不改玩法/后台) ===== */
   button,a,input,select,textarea,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
   button{min-height:40px;}
@@ -1132,7 +1135,7 @@
 })();
 </script>
 
-<div id="wxBigNotice" role="dialog" aria-modal="true" aria-labelledby="wxBigNoticeTitle" style="position:fixed;inset:0;z-index:100001;background:#10251a;color:#f2f7ee;font-family:'Microsoft YaHei',sans-serif;display:flex;align-items:flex-start;justify-content:center;padding:28px 18px;overflow:auto">
+<div id="wxBigNotice" role="dialog" aria-modal="true" aria-labelledby="wxBigNoticeTitle" style="position:fixed;inset:0;z-index:100006;background:#10251a;color:#f2f7ee;font-family:'Microsoft YaHei',sans-serif;display:flex;align-items:flex-start;justify-content:center;padding:28px 18px;overflow:auto">
 <div style="max-width:780px;width:100%">
 <div style="font-size:15px;letter-spacing:6px;color:#b9d8b4;margin-bottom:12px;text-align:center">法律公告 · 进站须知</div>
 <h1 id="wxBigNoticeTitle" style="font-size:clamp(32px,8.5vw,54px);line-height:1.25;margin:0 0 20px;text-align:center">虚构演示，非真实寻人网</h1>
@@ -1185,9 +1188,9 @@
         <input id="authPassword2" name="new-password" type="password" maxlength="64" autocomplete="new-password" placeholder="再输入一次密码">
       </div>
       <details class="auth-legal" role="note"><summary>法律公告（点开看，登录前请知悉）</summary><div class="auth-legal-more"><b>虚构演示，非真实寻人网、非官方机构</b>，人物档案事件均为虚构；禁止冒充官方、模仿真实寻人、上传他人隐私照片/个人信息，内容责任自负，站长可删内容、禁言、封禁。访客将被登记记录（IP/城市/运营商、设备指纹、设备浏览器、电量网络、来访停留、模块、点击滑动轨迹、输入又删除内容、复制文字、时间来源等，供站长查看）；拍照、定位、摄像头、麦克风另行单独同意。数据存云端，服务器可能在境外并跨境传输。未成年须监护人陪同。恐怖/闪烁内容可能致心理不适，光敏闪烁敏感者勿玩，深夜量力，勿模仿剧情、勿线下寻人，保管密码防诈骗假链接，不适立即停止。撤回同意、删除账号、投诉侵权请点下方「举报/投诉」。不同意请关闭离开。完整条款见《用户协议》《隐私政策》。</div></details>
-      <label class="auth-remember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)"><span>记住密码</span><small>仅在自己的设备勾选</small></label>
+      <label class="auth-remember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)"><span>记住密码<br><small>仅在自己的设备勾选</small></span></label>
       <label class="auth-remember auth-agree"><input type="checkbox" id="authAgree" onchange="onAuthAgreeToggle(this)"><span>我已阅读并同意<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('terms')">《用户协议》</a>和<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('privacy')">《隐私政策》</a>，知悉上述登记记录范围；未勾选不能登录或注册。</span></label>
-      <div class="auth-turnstile" id="authTurnstile"><span class="auth-turnstile-hint">人机验证加载中……</span></div>
+      <div class="auth-turnstile" id="authTurnstile" hidden aria-hidden="true"></div>
       <button type="submit" class="auth-submit" id="authSubmitBtn" disabled>登录进入</button>
       <p class="auth-msg" id="authMsg"></p>
       <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。勾选记住密码后，本机加密保存，下次打开自动填好；拿到已解锁手机的人也能一键登录，请仅在自己的设备勾选。<br><a href="#" onclick="event.preventDefault();openWxReport()">举报 / 投诉（内容·账号·侵权隐私）</a></p>
@@ -4765,6 +4768,8 @@ async function insertWithIdentity(table, payload, selectSingle){
 }
 /* Cloudflare Turnstile 人机验证:Site Key 为公开钥匙。后台未开启 CAPTCHA 时服务端忽略 token;
    组件加载失败时允许无 token 提交,不把访客锁在墙外。 */
+const TURNSTILE_ENABLED = false; /* 后台 CAPTCHA 未开启,token 被服务端忽略;华为 WebView 加载卡/失败,默认关闭不挡登录。后台开启后改 true 并显示容器。 */
+window.__WX_TURNSTILE_ENABLED = TURNSTILE_ENABLED;
 const TURNSTILE_SITE_KEY = "0x4AAAAAAGwsq8vkvEjXqRMg";
 let turnstileToken = "";
 let turnstileWidgetId = null;
@@ -4778,6 +4783,7 @@ window.__turnstileLoadFailed = function(){
   turnstileHint("人机验证加载失败，可直接登录；若被拒绝请刷新页面重试。");
 };
 window.onTurnstileLoad = function(){
+  if(!TURNSTILE_ENABLED) return;
   const el = document.getElementById("authTurnstile");
   if(!el || !window.turnstile) return;
   try{
@@ -4802,12 +4808,13 @@ window.onTurnstileLoad = function(){
 };
 function resetTurnstile(){
   turnstileToken = "";
+  if(!TURNSTILE_ENABLED) return;
   try{
     if(window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
   }catch(e){}
 }
 setTimeout(function(){
-  if(turnstileWidgetId === null && !turnstileFailed){
+  if(TURNSTILE_ENABLED && turnstileWidgetId === null && !turnstileFailed){
     turnstileFailed = true;
     turnstileHint("人机验证加载较慢，可直接登录；若被拒绝请刷新页面重试。");
   }
@@ -4974,10 +4981,10 @@ async function submitAuth(){
       setAuthMsg("两次输入的密码不一致。"); return;
     }
   }
-  if(turnstileWidgetId !== null && !turnstileFailed && !turnstileToken){
+  if(TURNSTILE_ENABLED && turnstileWidgetId !== null && !turnstileFailed && !turnstileToken){
     setAuthMsg("请先完成人机验证。"); return;
   }
-  const captchaToken = turnstileToken || undefined;
+  const captchaToken = TURNSTILE_ENABLED ? (turnstileToken || undefined) : undefined;
   const btn = document.getElementById("authSubmitBtn");
   __wxAuthSubmitting=true; window.__wxAuthBusy=true;
   try{ document.body.classList.add("wx-auth-busy"); }catch(e){}
@@ -10394,6 +10401,7 @@ document.addEventListener("DOMContentLoaded", function(){
 (function(){
   var loaded=false;
   function load(){
+    if(!window.__WX_TURNSTILE_ENABLED)return;
     if(loaded)return;loaded=true;
     var sc=document.createElement("script");
     sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
@@ -10671,7 +10679,31 @@ document.addEventListener("DOMContentLoaded", function(){
 
   /* 登录后起雾,未登录/退出登录雾收起;摇散后本次不再起。
      小字暗示只在寻人首页出现,压在雾层上。 */
+  var ownerFogBtn = null;
+  function syncOwnerFogBtn(entered){
+    var show = entered && !fogCleared && isOwnerFog();
+    if(show && !ownerFogBtn){
+      ownerFogBtn = document.createElement("button");
+      ownerFogBtn.type = "button"; ownerFogBtn.id = "wxOwnerFogBtn";
+      ownerFogBtn.textContent = "散雾（站长）";
+      ownerFogBtn.style.cssText = "position:fixed;left:14px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:946;min-height:44px;padding:10px 16px;background:rgba(16,37,26,.88);color:#eaffea;border:1px solid #7fae86;border-radius:22px;font-size:14px;letter-spacing:2px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:manipulation;";
+      ownerFogBtn.addEventListener("click", function(){
+        /* iOS 传感器兜底:顺手申请动作权限并绑定,以后能摇;申请不到也直接手动散,不记录站长 */
+        try{
+          if(typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"){
+            DeviceMotionEvent.requestPermission().then(function(r){ if(r === "granted") bindMotion(); }).catch(function(){});
+          } else bindMotion();
+        }catch(e){}
+        trigger("owner-manual", true);
+      });
+      document.body.appendChild(ownerFogBtn);
+    }else if(!show && ownerFogBtn){
+      if(ownerFogBtn.parentNode) ownerFogBtn.parentNode.removeChild(ownerFogBtn);
+      ownerFogBtn = null;
+    }
+  }
   setInterval(function(){
+    syncOwnerFogBtn(siteEntered());
     if(fogCleared) return;
     var entered = siteEntered();
     if(entered) checkEasterEgg(); /* 进站先判专属彩蛋,摇时不等待 */
@@ -10724,10 +10756,11 @@ document.addEventListener("DOMContentLoaded", function(){
     }
   }catch(e){}
 
-  function trigger(source){
+  function isOwnerFog(){ try{ return !!(window.__wxOwnerMode || localStorage.getItem("wuxi_owner_never_record")==="1"); }catch(e){ return false; } }
+  function trigger(source, force){
     var now = Date.now();
     if(overlayOpen || !siteEntered()) return;
-    if(now - lastTriggerAt < 30000) return; /* 冷却 30 秒防连刷 */
+    if(!force && now - lastTriggerAt < 30000) return; /* 冷却 30 秒防连刷;站长手动散雾不受冷却 */
     lastTriggerAt = now;
     unlocked = true;
     if(!loggedOnce){
@@ -13346,7 +13379,7 @@ var KB = [
 { intent: "nav_upload", keys: ["资料上传在哪", "上传入口", "登记入口在哪"], answer: "资料上传是个人资料登记/共享上传：填姓名等信息提交到公共资料墙，其他设备也能看到。", page: "upload"},
 { intent: "nav_guestbook", keys: ["留言板在哪", "留言入口"], answer: "留言板在导航里，公共留言保存在云端，其他设备打开也能看到。", page: "guestbook"},
 { intent: "nav_clue", keys: ["隐藏线索", "线索终端", "终端在哪", "解谜终端"], answer: "隐藏线索是解谜终端：输入关键词执行，例如 HELP、LIST、3:14，或某个人的姓名。终端下面有一行可尝试的词，照着试。", page: "clue"},
-{ intent: "login", keys: ["怎么登录", "如何登录", "登录不了", "登不进去", "账号密码错误", "人机验证"], answer: "进站先过登录墙：切到「登录」页签，填注册时的用户名和密码，过人机验证后点「登录进入」。提示账号或密码错误就核对用户名拼写；人机验证没过就刷新页面重试。勾选记住密码后下次自动填。别把密码发到留言板或帖子里。"},
+{ intent: "login", keys: ["怎么登录", "如何登录", "登录不了", "登不进去", "账号密码错误", "人机验证"], answer: "进站先过登录墙：切到「登录」页签，填注册时的用户名和密码，勾选已阅读并同意后点「登录进入」。提示账号或密码错误就核对用户名拼写。勾选记住密码后下次自动填。别把密码发到留言板或帖子里。"},
 { intent: "register", keys: ["怎么注册", "如何注册", "注册账号", "没有账号", "新建账号"], answer: "在登录墙切到「注册」页签，起个用户名、设密码、过人机验证，点「注册并登录」。用户名别用真实姓名。若提示已被注册，直接切回登录；若提示要邮箱确认，按页面提示走完再登录。"},
 { intent: "forgot_password", keys: ["忘记密码", "密码忘了", "找回密码", "重置密码"], answer: "站内没有公开的找回密码入口。先想想是不是记住了密码的浏览器自动填错了；实在想不起来，就换个用户名重新注册，或联系站长处理。不要把旧密码、新密码发到任何留言或帖子里。"},
 { intent: "logout", keys: ["退出登录", "怎么退出", "注销登录", "换账号"], answer: "登录后页面顶部有账号栏，点里面的退出即可回到登录墙；退出会清掉记住的密码，只留用户名。"},
