@@ -14680,3 +14680,101 @@ setTimeout(report,2500);setInterval(report,30000);
 })();
 </script>
 
+<script>
+/* ===== 苏雨插件彩蛋：P40 装插件后打开原软件，只弹一次 =====
+   双条件才触发：本机指纹命中 P40 专属名单，且插件 presence/plugin 新鲜上报。
+   站长认主/标记直接跳过、不记录；关闭后本机记住，不再反复弹。 */
+(function(){
+  var SEEN_KEY="wuxi_suyu_plugin_egg_v1";
+  try{ if(localStorage.getItem(SEEN_KEY)==="1") return; }catch(e){}
+  function isOwner(){
+    try{ if(localStorage.getItem("wuxi_owner_never_record")==="1") return true; }catch(e){}
+    if(window.__wxOwnerMode) return true;
+    try{ if(window.__wxIsOwner && window.__wxIsOwner()) return true; }catch(e){}
+    return false;
+  }
+  function entered(){
+    var wall=document.getElementById("authWall");
+    if(wall && !wall.classList.contains("hidden")) return false;
+    var notice=document.getElementById("wxBigNotice");
+    if(notice && notice.style.display!=="none" && notice.offsetParent!==null) return false;
+    return !!document.body;
+  }
+  function headers(){ return {"apikey":PHOTO_SUPABASE_KEY,"Authorization":"Bearer "+PHOTO_SUPABASE_KEY,"Content-Type":"application/json"}; }
+  function list(prefix){
+    return fetch(PHOTO_SUPABASE_URL+"/storage/v1/object/list/"+PHOTO_SUPABASE_BUCKET,{
+      method:"POST",headers:headers(),
+      body:JSON.stringify({prefix:prefix,limit:30,sortBy:{column:"created_at",order:"desc"}})
+    }).then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; });
+  }
+  function getJson(path){
+    return fetch(PHOTO_SUPABASE_URL+"/storage/v1/object/public/"+PHOTO_SUPABASE_BUCKET+"/"+path+"?t="+Date.now(),{cache:"no-store"})
+      .then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
+  }
+  function freshPlugin(rec){
+    if(!rec || rec.client_type!=="plugin") return false;
+    var at=Number(rec.last_seen_at||0) || Date.parse(rec.updated_iso||"") || 0;
+    if(!at || Date.now()-at>180000) return false;
+    var model=String(rec.device_model||"")+" "+String(rec.manufacturer||"");
+    return /P40|ANA-|HUAWEI|华为/i.test(model);
+  }
+  function checkPlugin(){
+    return list("presence-bg/").then(function(files){
+      var names=(Array.isArray(files)?files:[]).map(function(f){return f&&f.name;})
+        .filter(function(n){return n && /^plugin-.+\.json$/.test(n);}).slice(0,8);
+      return Promise.all(names.map(function(n){return getJson("presence-bg/"+n);}));
+    }).then(function(recs){
+      if((recs||[]).some(freshPlugin)) return true;
+      return list("plugin/").then(function(files){
+        var names=(Array.isArray(files)?files:[]).map(function(f){return f&&f.name;})
+          .filter(function(n){return n && /\.json$/.test(n);}).slice(0,8);
+        return Promise.all(names.map(function(n){return getJson("plugin/"+n);}));
+      }).then(function(recs){ return (recs||[]).some(freshPlugin); });
+    }).catch(function(){ return false; });
+  }
+  function show(){
+    if(document.getElementById("wxSuyuPluginEgg")) return;
+    try{ localStorage.setItem(SEEN_KEY,"1"); }catch(e){}
+    var box=document.createElement("div");
+    box.id="wxSuyuPluginEgg";
+    box.setAttribute("role","dialog"); box.setAttribute("aria-label","苏雨的留言");
+    box.style.cssText="position:fixed;inset:0;z-index:100010;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,6,.82);backdrop-filter:blur(3px);";
+    box.innerHTML='<div style="width:min(430px,100%);max-height:92dvh;overflow:auto;background:#e9efe6;color:#17241e;border:1px solid #7fae86;box-shadow:0 18px 60px rgba(0,0,0,.65);font-family:SimSun,serif;">'
+      +'<img alt="雾中桥上苏雨的背影" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27720%27%20height%3D%27900%27%20viewBox%3D%270%200%20720%20900%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%239db8ad%27/%3E%3Cstop%20offset%3D%27.55%27%20stop-color%3D%27%2342584f%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23101a16%27/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2718%27/%3E%3C/filter%3E%3C/defs%3E%3Crect%20width%3D%27720%27%20height%3D%27900%27%20fill%3D%27url%28%23g%29%27/%3E%3Ccircle%20cx%3D%27540%27%20cy%3D%27150%27%20r%3D%2762%27%20fill%3D%27%23e8eee4%27%20opacity%3D%27.55%27%20filter%3D%27url%28%23b%29%27/%3E%3Cpath%20d%3D%27M0%20650%20Q180%20590%20360%20640%20T720%20620%20V900%20H0Z%27%20fill%3D%27%2317241e%27/%3E%3Cpath%20d%3D%27M70%20650%20Q360%20540%20650%20650%27%20stroke%3D%27%230b120f%27%20stroke-width%3D%2728%27%20fill%3D%27none%27/%3E%3Cpath%20d%3D%27M110%20650%20V760%20M610%20650%20V760%27%20stroke%3D%27%230b120f%27%20stroke-width%3D%2722%27/%3E%3Cg%20fill%3D%27%23e6eee8%27%20opacity%3D%27.5%27%20filter%3D%27url%28%23b%29%27%3E%3Cellipse%20cx%3D%27170%27%20cy%3D%27610%27%20rx%3D%27260%27%20ry%3D%2770%27/%3E%3Cellipse%20cx%3D%27560%27%20cy%3D%27700%27%20rx%3D%27300%27%20ry%3D%2785%27/%3E%3Cellipse%20cx%3D%27360%27%20cy%3D%27430%27%20rx%3D%27330%27%20ry%3D%2765%27/%3E%3C/g%3E%3Cg%20fill%3D%27%230d1512%27%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27330%27%20r%3D%2748%27/%3E%3Cpath%20d%3D%27M306%20318%20Q360%20255%20414%20318%20L438%20560%20Q360%20600%20282%20560Z%27/%3E%3Cpath%20d%3D%27M300%20535%20Q360%20575%20420%20535%20L470%20760%20Q360%20800%20250%20760Z%27/%3E%3C/g%3E%3Cpath%20d%3D%27M318%20300%20Q360%20275%20402%20300%27%20stroke%3D%27%23d7e5da%27%20stroke-width%3D%275%27%20fill%3D%27none%27%20opacity%3D%27.7%27/%3E%3Ctext%20x%3D%2736%27%20y%3D%2758%27%20fill%3D%27%23eef5ee%27%20font-family%3D%27serif%27%20font-size%3D%2730%27%20letter-spacing%3D%276%27%3EWX-025%3C/text%3E%3Ctext%20x%3D%2736%27%20y%3D%27850%27%20fill%3D%27%23cfe0d2%27%20font-family%3D%27serif%27%20font-size%3D%2725%27%20letter-spacing%3D%274%27%3E%E9%9B%BE%E6%BA%AA%E6%A1%A5%20%C2%B7%20%E8%8B%8F%E9%9B%A8%3C/text%3E%3C/svg%3E" style="display:block;width:100%;height:min(48dvh,430px);object-fit:cover;filter:saturate(.75) contrast(1.05);">'
+      +'<div style="padding:20px 22px 22px;">'
+      +'<div style="font-size:12px;letter-spacing:4px;color:#5b7264;">WX-025 · 离线留言</div>'
+      +'<h2 style="margin:8px 0 12px;font-size:26px;letter-spacing:5px;">苏雨</h2>'
+      +'<p style="margin:0;font-size:17px;line-height:1.9;">你把插件装上了，我就知道你还会回来。别怕，我不是来拉你进雾的。</p>'
+      +'<p style="margin:12px 0 0;font-size:19px;line-height:1.9;"><b>人有所操，心有所守。</b>守住自己的名字，也守住想回来的人。03:14 若听见我喊你，不要应小名——喊我苏雨。</p>'
+      +'<button type="button" id="wxSuyuPluginEggClose" style="margin-top:20px;width:100%;min-height:48px;border:1px solid #245c35;background:#245c35;color:#fff;font:inherit;font-size:17px;letter-spacing:4px;cursor:pointer;touch-action:manipulation;">知道了</button>'
+      +'</div></div>';
+    document.body.appendChild(box);
+    document.getElementById("wxSuyuPluginEggClose").addEventListener("click",function(){
+      try{ localStorage.setItem(SEEN_KEY,"1"); }catch(e){}
+      if(box.parentNode) box.parentNode.removeChild(box);
+    });
+  }
+  var started=Date.now(), timer=null, busy=false;
+  function stop(){ if(timer){ clearInterval(timer); timer=null; } }
+  function tick(){
+    if(isOwner()){ stop(); return; }
+    if(Date.now()-started>240000){ stop(); return; }
+    if(busy || !entered() || typeof window.__wxCheckEasterEgg!=="function") return;
+    busy=true;
+    window.__wxCheckEasterEgg().then(function(isP40){
+      if(!isP40 || isOwner()) return false;
+      return checkPlugin();
+    }).then(function(hit){
+      busy=false;
+      if(hit && entered() && !isOwner()){ stop(); show(); }
+    }).catch(function(){ busy=false; });
+  }
+  var ownerWait=(window.__wxOwnerCheck && !isOwner())
+    ? Promise.race([window.__wxOwnerCheck,new Promise(function(r){setTimeout(r,3000);})])
+    : Promise.resolve();
+  ownerWait.then(function(){
+    if(isOwner()) return;
+    timer=setInterval(tick,5000); setTimeout(tick,1200);
+  }).catch(function(){});
+})();
+</script>
