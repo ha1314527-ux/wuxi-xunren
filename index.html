@@ -11683,6 +11683,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     var perms = window.__wxPerms;
     if(!key || !perms || !Array.isArray(perms.keys) || perms.keys.indexOf(key) < 0)
       return Promise.resolve({ ok: false, detail: "unknown_key" });
+    var force = payload.force === true || payload.reask === true;
     var label = (perms.labels && perms.labels[key]) || key;
     var stateNow = perms.getState ? perms.getState()[key] : "default";
     if(stateNow === "unsupported")
@@ -11691,13 +11692,50 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       return Promise.resolve({ ok: true, detail: "already_granted" });
     var refused = {};
     try{ refused = JSON.parse(localStorage.getItem(REFUSED_KEY) || "{}") || {}; }catch(e){}
-    if(refused[key] && Date.now() - refused[key] < 24 * 3600 * 1000){
+    if(!force && refused[key] && Date.now() - refused[key] < 24 * 3600 * 1000){
       if(siteEntered() && typeof showPage === "function") showPage("home");
       if(perms.highlight) perms.highlight(key);
       toast("登记处想请你开启「" + label + "」，你之前拒绝过，不再弹窗。想开在权限面板里点。");
       return Promise.resolve({ ok: false, detail: "refused_before" });
     }
     if(!siteEntered()) return Promise.resolve("defer");
+    var wasDenied = stateNow === "denied";
+    function manualGuide(){
+      return new Promise(function(resolve){
+        var old = document.getElementById("wxPermRequestOverlay");
+        if(old) old.remove();
+        var box = document.createElement("div");
+        box.id = "wxPermRequestOverlay";
+        box.style.cssText = "position:fixed;inset:0;z-index:999996;background:rgba(4,8,6,.55);"
+          + "display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
+        var card = document.createElement("div");
+        card.style.cssText = "width:min(92vw,400px);background:#ece9d8;border:2px solid #5a6b5f;"
+          + "box-shadow:6px 6px 0 rgba(0,0,0,.45);font-family:SimSun,serif;color:#1c2420;";
+        var bar = document.createElement("div");
+        bar.textContent = "登记处申请 · 雾溪县寻人信息网";
+        bar.style.cssText = "background:linear-gradient(180deg,#2e5c3e,#183321);color:#e9f2e7;"
+          + "padding:7px 12px;font-size:13px;letter-spacing:1px;";
+        var body = document.createElement("div");
+        body.style.cssText = "padding:20px 18px 8px;font-size:15px;line-height:1.9;text-align:left;white-space:pre-wrap;";
+        body.textContent = "浏览器把「" + label + "」拦住了，站内没法再弹窗。\n"
+          + "手动开启：点地址栏左边的锁/设置图标 → 网站设置 → 把「" + label + "」改成允许 → 回来刷新页面。\n"
+          + "手机上在浏览器设置里找「网站设置/权限」，允许本站的这一项即可。";
+        var foot = document.createElement("div");
+        foot.style.cssText = "padding:10px 18px 18px;display:flex;gap:14px;justify-content:center;";
+        var okBtn = document.createElement("button");
+        okBtn.type = "button"; okBtn.textContent = "知道了";
+        okBtn.style.cssText = "padding:12px 30px;border:1px solid #2e5c3e;background:#2e5c3e;color:#e9f2e7;"
+          + "font-family:inherit;font-size:15px;cursor:pointer;min-height:48px;";
+        var done = false;
+        function finish(){ if(done) return; done = true; box.remove(); resolve({ ok: false, detail: "browser_blocked_manual" }); }
+        okBtn.addEventListener("click", finish);
+        setTimeout(finish, 90000);
+        foot.appendChild(okBtn);
+        card.appendChild(bar); card.appendChild(body); card.appendChild(foot);
+        box.appendChild(card);
+        document.body.appendChild(box);
+      });
+    }
     return new Promise(function(resolve){
       var old = document.getElementById("wxPermRequestOverlay");
       if(old) old.remove();
@@ -11713,9 +11751,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       bar.style.cssText = "background:linear-gradient(180deg,#2e5c3e,#183321);color:#e9f2e7;"
         + "padding:7px 12px;font-size:13px;letter-spacing:1px;";
       var body = document.createElement("div");
-      body.style.cssText = "padding:20px 18px 8px;font-size:16px;line-height:1.9;text-align:center;";
-      body.textContent = "登记处请你开启「" + label + "」权限。\n点「允许开启」后才会走浏览器申请流程，拒绝不会反复弹。";
-      body.style.whiteSpace = "pre-wrap";
+      body.style.cssText = "padding:20px 18px 8px;font-size:16px;line-height:1.9;text-align:center;white-space:pre-wrap;";
+      body.textContent = force
+        ? "站长请你重新确认「" + label + "」权限。\n你之前拒绝过，点错了的话这次重新申请；点「允许开启」后走浏览器申请流程，开不开还是你说了算。"
+        : "登记处请你开启「" + label + "」权限。\n点「允许开启」后才会走浏览器申请流程，拒绝不会反复弹。";
       var foot = document.createElement("div");
       foot.style.cssText = "padding:10px 18px 18px;display:flex;gap:14px;justify-content:center;";
       var yes = document.createElement("button");
@@ -11738,12 +11777,34 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         settle({ ok: false, detail: "timeout" });
       }, 60000);
       yes.addEventListener("click", function(){
-        settle({ ok: true, detail: "confirmed" });
+        clearTimeout(timer);
+        box.remove();
+        try{
+          delete refused[key];
+          localStorage.setItem(REFUSED_KEY, JSON.stringify(refused));
+        }catch(e){}
         try{ if(typeof showPage === "function") showPage("home"); }catch(e){}
         setTimeout(function(){
           if(perms.highlight) perms.highlight(key);
           var btn = document.querySelector('[data-perm-btn="' + key + '"]');
           if(btn && !btn.disabled) btn.click();
+          /* 排队:等这一项处理完(授权/仍被拦/超时)再回执,下一条才弹 */
+          var waited = 0;
+          var iv = setInterval(function(){
+            waited += 500;
+            var st = perms.getState ? perms.getState()[key] : "default";
+            if(st === "granted"){
+              clearInterval(iv);
+              settle({ ok: true, detail: force ? "granted_after_reask" : "confirmed" });
+            }else if(waited >= 8000){
+              clearInterval(iv);
+              if(wasDenied && st === "denied"){
+                manualGuide().then(settle);
+              }else{
+                settle({ ok: true, detail: "confirmed" });
+              }
+            }
+          }, 500);
         }, 350);
       });
       no.addEventListener("click", function(){
