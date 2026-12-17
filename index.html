@@ -621,6 +621,11 @@
   .wx-perm-btn.is-granted{border-color:#5d8a63}
   .wx-perm-note{flex:1 1 100%;font-size:12px;line-height:1.55;color:#c9a86a}
   .wx-perm-note.hidden{display:none}
+  .wx-perm-guide{border:1px solid #46604a;background:rgba(23,48,31,.55);padding:10px 12px;margin:8px 0 4px;font-size:12.5px;line-height:1.7;color:#cfe3cf}
+  .wx-perm-guide b{color:#e6f2e2}
+  .wx-perm-toggle{margin-top:8px;min-height:40px;padding:7px 12px;cursor:pointer;border:1px solid #46604a;background:#102418;color:#d9f0dc;font-family:inherit;font-size:13px}
+  .wx-perm-row.is-unsupported-row{opacity:.62}
+  .wx-perm-status.unsupported{color:#9aa79a}
   .wx-perm-group{margin-top:14px}
   .wx-perm-group-title{font-size:13px;letter-spacing:3px;color:#e6f2e2;border-bottom:1px solid #46604a;padding:4px 0 6px}
   .wx-perm-group-title .wx-perm-group-count{letter-spacing:0;color:#9db8a0;font-size:12px}
@@ -1030,7 +1035,9 @@
 
     <div class="wx-panel" id="wxPermPanel">
       <h3>访客权限 · 登记处申请</h3>
-      <p class="wx-sub"><span id="wxPermCount">权限按组整理</span>：感知 / 设备 / 媒体 / 系统 / 数据与文件 / 账号与支付 / 后台与推送。全部点按钮才申请，这个浏览器不支持的自动隐藏，拒绝不反复弹。</p>
+      <p class="wx-sub"><span id="wxPermCount">权限按组整理</span>：感知 / 设备 / 媒体 / 系统 / 数据与文件 / 账号与支付 / 后台与推送。全部点按钮才申请；此浏览器不支持的默认收起，拒绝不反复弹。</p>
+      <div class="wx-perm-guide" id="wxPermGuide">正在检查这个浏览器能开哪些权限…</div>
+      <button type="button" class="wx-perm-toggle" id="wxPermToggleUnsupported" aria-expanded="false">查看此浏览器不支持的项目</button>
       <div class="wx-perm-row" data-perm-row="notification">
         <span class="wx-perm-text"><b>雾溪桥提醒（通知）</b><span>只用于站内提醒：页面开着时，回拨电话、雾里敲门等事件会发一条本地通知。不做推送订阅，关掉页面就不会再收到。</span></span>
         <span class="wx-perm-status" data-perm-status="notification">未决定</span>
@@ -4750,12 +4757,115 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     magnetometer: "磁力计", ambient_light: "环境光传感器",
     remote_playback: "远程播放", translation_ai: "本机翻译/语言检测",
     pwa_install: "安装到主屏幕" };
-  var STATE_TEXT = { granted: "已允许", denied: "已拒绝", "default": "未决定", unsupported: "不支持" };
+  var STATE_TEXT = { granted: "已允许", denied: "已拒绝", "default": "未决定", unsupported: "此浏览器不支持" };
   var STORE_KEY = "wuxi_permissions_state";
   var owner = false;
   try{ owner = localStorage.getItem("wuxi_owner_never_record") === "1" || !!window.__wxOwnerMode; }catch(e){}
 
+
+  /* ===== 能力预检:先判断这个浏览器到底能不能开,别让访客点了才失败 =====
+     很多浏览器(微信/华为内置、iPhone Safari)要么没有接口,要么接口名在、
+     实际调用被系统拦。预检分三层:环境硬拦(下表) -> 接口是否存在
+     (supportOf) -> 异步实查(离线服务注册/权限名/生物识别,见 precheckAsync)。
+     不支持的标 unsupported 并记一句人话原因,按钮置灰、默认收起;
+     已拒绝是访客自己点的拒绝,两者严格分开,重请只重请已拒绝。 */
+  var UA = navigator.userAgent || "";
+  var ENV = {
+    secure: !!window.isSecureContext,
+    wechat: /MicroMessenger/i.test(UA),
+    qq: /QQBrowser|MQQBrowser/i.test(UA),
+    huawei: /HuaweiBrowser|HarmonyOS/i.test(UA),
+    ios: /iPhone|iPad|iPod/i.test(UA)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+    android: /Android/i.test(UA),
+    chrome: /Chrome\/|Chromium\/|Edg\//i.test(UA) && !/MicroMessenger|HuaweiBrowser/i.test(UA),
+    standalone: false,
+    iframe: false
+  };
+  try{
+    ENV.standalone = !!(window.matchMedia
+      && window.matchMedia("(display-mode: standalone)").matches)
+      || navigator.standalone === true;
+  }catch(e){}
+  try{ ENV.iframe = window.self !== window.top; }catch(e){ ENV.iframe = true; }
+  function envLabel(){
+    if(ENV.wechat) return "微信内置浏览器";
+    if(ENV.huawei) return "华为浏览器";
+    if(ENV.qq) return "QQ 浏览器";
+    if(ENV.ios) return ENV.standalone ? "iPhone 主屏幕应用" : "iPhone Safari";
+    if(ENV.android && ENV.chrome) return ENV.standalone ? "安卓主屏幕应用" : "安卓 Chrome";
+    if(ENV.android) return "安卓浏览器";
+    if(ENV.chrome) return "桌面 Chrome";
+    return "当前浏览器";
+  }
+  var reasons = {};        /* key -> 不支持的人话原因,随记录上报后台 */
+  var showUnsupported = false;
+  var softNotes = {};      /* 暂时开不了(非拒绝非不支持)时行内的人话提示 */
+  var SW_KEYS = ["background_sync", "periodic_sync", "background_fetch", "push_subscription"];
+  function defaultReason(key){
+    if(SW_KEYS.indexOf(key) >= 0)
+      return "这类后台功能要离线服务就绪、部分还要先装到主屏幕；换 Chrome 打开，或装到主屏幕/APK 后再试。";
+    if(["bluetooth", "bluetooth_scan", "nfc", "nfc_write", "usb", "serial", "hid",
+        "contacts", "file_system", "file_save", "directory_picker", "fonts",
+        "speaker_selection", "window_management", "idle_detection", "keyboard_lock",
+        "eye_dropper", "webxr", "presentation", "web_otp"].indexOf(key) >= 0)
+      return "此浏览器没有这个设备/系统接口；换安卓或桌面 Chrome 能开更多，装 APK/PWA 也行。";
+    return "此浏览器不支持这一项；换 Chrome 打开，或装到主屏幕/APK 能开更多。";
+  }
+  /* 环境硬拦:接口名可能在,但在这个环境里调用必失败,直接标不支持 */
+  function precheckBlock(key){
+    var SECURE_ONLY = ["notification", "geolocation", "geolocation_watch", "camera",
+      "microphone", "clipboard", "clipboard_write", "contacts", "bluetooth",
+      "bluetooth_scan", "nfc", "nfc_write", "background_sync", "periodic_sync",
+      "background_fetch", "push_subscription", "file_system", "file_save",
+      "directory_picker", "screen_share", "fonts", "usb", "serial", "hid",
+      "payment", "credentials", "webauthn", "idle_detection", "window_management",
+      "speaker_selection", "web_otp", "media_devices", "sensors", "accelerometer",
+      "gyroscope", "magnetometer", "ambient_light", "proximity", "opfs",
+      "cookie_store", "cache_storage", "web_locks", "webxr", "midi", "web_share"];
+    if(!ENV.secure && SECURE_ONLY.indexOf(key) >= 0)
+      return "需用 HTTPS 安全页面打开本站，这一环境开不了。";
+    if(ENV.wechat || ENV.qq){
+      var IN_APP_BLOCK = ["notification", "clipboard", "clipboard_write", "wakelock",
+        "persistent_storage", "contacts", "bluetooth", "bluetooth_scan", "nfc",
+        "nfc_write", "background_sync", "periodic_sync", "background_fetch",
+        "push_subscription", "file_system", "file_save", "directory_picker",
+        "screen_share", "picture_in_picture", "fonts", "usb", "serial", "hid",
+        "midi", "payment", "credentials", "webauthn", "proximity", "idle_detection",
+        "keyboard_lock", "window_management", "presentation", "eye_dropper",
+        "webxr", "speaker_selection", "web_otp", "compute_pressure", "webgpu",
+        "webnn", "handwriting", "shape_detection", "translation_ai",
+        "speech_recognition", "protocol_handler", "storage_access"];
+      if(IN_APP_BLOCK.indexOf(key) >= 0)
+        return (ENV.wechat ? "微信" : "QQ") + "内置浏览器开不了这一项；点右上角用浏览器打开，或换 Chrome/装 APK。";
+    }
+    if(ENV.ios){
+      var IOS_BLOCK = ["bluetooth", "bluetooth_scan", "nfc", "nfc_write", "usb",
+        "serial", "hid", "contacts", "file_system", "file_save", "directory_picker",
+        "background_sync", "periodic_sync", "background_fetch", "idle_detection",
+        "window_management", "keyboard_lock", "web_otp", "speaker_selection",
+        "fonts", "screen_share", "compute_pressure", "device_posture"];
+      if(IOS_BLOCK.indexOf(key) >= 0)
+        return "iPhone 浏览器没有这个接口；这一项在安卓/桌面 Chrome 上才能开。";
+      if(key === "push_subscription" && !ENV.standalone)
+        return "iPhone 推送需先把本站添加到主屏幕，再从主屏幕图标打开。";
+      if(key === "notification" && !ENV.standalone && !("Notification" in window))
+        return "iPhone 网页通知需先添加到主屏幕，再从主屏幕图标打开。";
+    }
+    if(key === "periodic_sync" && !ENV.standalone)
+      return "周期同步需先把本站安装到主屏幕，再从图标打开才能申请。";
+    if(key === "contacts" && !ENV.android)
+      return "联系人选择器只有安卓 Chrome 有；其他浏览器开不了。";
+    if((key === "nfc" || key === "nfc_write") && !ENV.android)
+      return "网页 NFC 只有安卓 Chrome 能用。";
+    if(key === "credentials" && !(navigator.credentials && navigator.credentials.get))
+      return "此浏览器没有凭据选择接口；换 Chrome 打开。";
+    return "";
+  }
   function supportOf(key){
+    var block = "";
+    try{ block = precheckBlock(key); }catch(e){}
+    if(block){ reasons[key] = block; return false; }
     try{
       if(key === "notification") return ("Notification" in window);
       if(key === "motion") return typeof DeviceMotionEvent !== "undefined"
@@ -4855,6 +4965,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         return typeof LanguageDetector !== "undefined" || typeof Translator !== "undefined";
       if(key === "pwa_install") return !!window.__wxInstallPrompt;
     }catch(e){}
+    if(!reasons[key]) reasons[key] = defaultReason(key);
     return false;
   }
   function motionNeedsAsk(){
@@ -4866,7 +4977,14 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }catch(e){ return false; }
   }
   var state = {};
-  KEYS.forEach(function(k){ state[k] = supportOf(k) ? "default" : "unsupported"; });
+  KEYS.forEach(function(k){
+    state[k] = supportOf(k) ? "default" : "unsupported";
+    if(state[k] === "unsupported" && !reasons[k])
+      reasons[k] = k === "pwa_install"
+        ? "浏览器暂时判定不可安装，或已经装过了；用 Chrome 打开、或从浏览器菜单「添加到主屏幕」。"
+        : defaultReason(k);
+    if(state[k] !== "unsupported") delete reasons[k];
+  });
   if(state.notification !== "unsupported"){
     try{
       var np = Notification.permission;
@@ -4887,6 +5005,12 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           }
         });
         updatedAt = saved.permissions_updated_at || "";
+        if(saved.permission_notes){
+          KEYS.forEach(function(k){
+            if(state[k] === "unsupported" && saved.permission_notes[k])
+              reasons[k] = String(saved.permission_notes[k]).slice(0, 160);
+          });
+        }
       }
     }catch(e){}
   }
@@ -4896,23 +5020,63 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     KEYS.forEach(function(k){ out[k] = state[k]; });
     return out;
   }
+  function notesSnapshot(){
+    var out = {};
+    KEYS.forEach(function(k){
+      if(state[k] === "unsupported" && reasons[k]) out[k] = reasons[k];
+    });
+    return out;
+  }
   function persist(){
     if(owner) return; /* 站长浏览器不记权限状态 */
     try{
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        permissions: snapshot(), permissions_updated_at: updatedAt
+        permissions: snapshot(), permissions_updated_at: updatedAt,
+        permission_notes: notesSnapshot()
       }));
     }catch(e){}
   }
   function render(){
-    var supportedCount = 0;
+    var supportedCount = 0, unsupportedCount = 0, deniedCount = 0, grantedCount = 0;
     KEYS.forEach(function(k){
-      if(state[k] !== "unsupported") supportedCount++;
+      if(state[k] === "unsupported") unsupportedCount++;
+      else supportedCount++;
+      if(state[k] === "denied") deniedCount++;
+      if(state[k] === "granted") grantedCount++;
       var row0 = document.querySelector('[data-perm-row="' + k + '"]');
-      if(row0) row0.style.display = state[k] === "unsupported" ? "none" : "";
+      if(row0){
+        row0.style.display = (state[k] === "unsupported" && !showUnsupported) ? "none" : "";
+        row0.classList.toggle("is-unsupported-row", state[k] === "unsupported");
+      }
     });
     var countEl = document.getElementById("wxPermCount");
-    if(countEl) countEl.textContent = "共 " + KEYS.length + " 项，这个浏览器支持 " + supportedCount + " 项";
+    if(countEl) countEl.textContent = "共 " + KEYS.length + " 项，这个浏览器可申请 "
+      + supportedCount + " 项、不支持 " + unsupportedCount + " 项";
+    var guide = document.getElementById("wxPermGuide");
+    if(guide){
+      var head = "当前是<b>" + envLabel() + "</b>：可申请 " + supportedCount
+        + " 项，已允许 " + grantedCount + " 项，已拒绝 " + deniedCount
+        + " 项，此浏览器不支持 " + unsupportedCount + " 项。";
+      var tip = "";
+      if(ENV.wechat || ENV.qq)
+        tip = "微信/QQ 内置浏览器里蓝牙、NFC、USB、后台同步、推送等很多开不了，不是你点错了；点右上角用浏览器打开，换 Chrome 或装 APK/PWA 能开更多。";
+      else if(ENV.huawei)
+        tip = "华为浏览器里后台同步、周期同步、推送、蓝牙/NFC 等常被系统拦；标「不支持」的不用反复点，换 Chrome 打开或装 APK/PWA 能开更多。";
+      else if(ENV.ios)
+        tip = "iPhone 浏览器没有蓝牙/NFC/USB 等接口；通知与推送需先添加到主屏幕、再从图标打开。标「不支持」的不用反复点。";
+      else
+        tip = "标「此浏览器不支持」的是这个浏览器没有该接口或被系统拦，不用反复点；换 Chrome 打开，或装到主屏幕/APK 能开更多。";
+      guide.innerHTML = head + tip
+        + "「已拒绝」是你自己点过拒绝，想改去浏览器设置里允许本站对应权限；「不支持」重请也没用。";
+    }
+    var toggle = document.getElementById("wxPermToggleUnsupported");
+    if(toggle){
+      toggle.textContent = showUnsupported
+        ? "收起此浏览器不支持的项目（" + unsupportedCount + "）"
+        : "查看此浏览器不支持的项目（" + unsupportedCount + "）";
+      toggle.setAttribute("aria-expanded", showUnsupported ? "true" : "false");
+      toggle.style.display = unsupportedCount ? "" : "none";
+    }
     document.querySelectorAll(".wx-perm-group").forEach(function(g){
       var anyVisible = false, visibleInGroup = 0;
       g.querySelectorAll("[data-perm-row]").forEach(function(r){
@@ -4930,6 +5094,12 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         btn.classList.toggle("is-denied", state[k] === "denied");
         btn.classList.toggle("is-unsupported", state[k] === "unsupported");
         btn.classList.toggle("is-granted", state[k] === "granted");
+        if(state[k] === "unsupported"){
+          btn.disabled = true;
+          btn.title = reasons[k] || "此浏览器不支持";
+        }else if(btn.disabled && state[k] !== "granted"){
+          btn.disabled = false;
+        }
         if((k === "notification" || k === "motion") && state[k] === "granted"){
           btn.disabled = true;
           btn.textContent = k === "notification" ? "雾溪桥提醒已开启" : "摇一摇已允许";
@@ -4941,7 +5111,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           note.textContent = "你已拒绝" + LABELS[k] + "。本站不会再弹窗；想改的话，去浏览器设置里允许本站的" + LABELS[k] + "权限，再刷新页面。";
           note.classList.remove("hidden");
         }else if(state[k] === "unsupported"){
-          note.textContent = "这个浏览器不支持" + LABELS[k] + "权限，换个浏览器或用站内替代入口。";
+          note.textContent = "此浏览器不支持" + LABELS[k] + "。" + (reasons[k] || defaultReason(k));
+          note.classList.remove("hidden");
+        }else if(softNotes[k]){
+          note.textContent = softNotes[k];
           note.classList.remove("hidden");
         }else{
           note.textContent = "";
@@ -4950,10 +5123,17 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       }
     });
   }
-  function setPerm(key, value){
+  function setPerm(key, value, reason){
     if(KEYS.indexOf(key) < 0) return;
     if(["granted", "denied", "default", "unsupported"].indexOf(value) < 0) return;
-    if(state[key] === "unsupported" && value !== "unsupported") return;
+    if(value === "unsupported"){
+      reasons[key] = reason || reasons[key] || defaultReason(key);
+      /* 刚点完就被标不支持时把不支持项展开,让访客看见原因而不是行凭空消失 */
+      if(state[key] !== "unsupported") showUnsupported = true;
+    }else{
+      delete reasons[key];
+    }
+    if(value === "granted" || value === "denied") delete softNotes[key];
     var changed = state[key] !== value;
     var fromValue = state[key];
     state[key] = value;
@@ -4962,7 +5142,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     render();
     if(!owner && typeof window.__wxRecordPermissions === "function"){
       try{ window.__wxRecordPermissions(snapshot(), updatedAt,
-        changed ? { key: key, label: LABELS[key], from: fromValue, to: value } : null); }catch(e){}
+        changed ? { key: key, label: LABELS[key], from: fromValue, to: value } : null,
+        notesSnapshot()); }catch(e){}
     }
     if(changed && typeof window.__wxLogActivity === "function" && !owner){
       try{ window.__wxLogActivity("权限状态：" + LABELS[key] + " → " + STATE_TEXT[value]); }catch(e){}
@@ -4971,6 +5152,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   window.__wxSetPermission = setPerm;
   window.__wxPerms = {
     getState: snapshot,
+    getNotes: notesSnapshot,
+    envLabel: envLabel,
     getUpdatedAt: function(){ return updatedAt; },
     set: setPerm,
     isOwner: function(){ return owner; },
@@ -5028,9 +5211,70 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           }
           apply();
           try{ res.onchange = apply; }catch(e){}
-        }).catch(function(){});
+        }).catch(function(){
+          /* 浏览器不认识这个权限名,多半是根本没这个能力,别等访客点了才失败 */
+          if(["background_sync", "periodic_sync", "fonts", "idle_detection",
+              "window_management", "speaker_selection"].indexOf(key) >= 0
+             && state[key] === "default")
+            setPerm(key, "unsupported");
+        });
       }catch(e){}
     });
+  }
+
+  /* 异步预检:离线服务是否真的注册上、注册对象上有没有对应能力、
+     本机有没有生物识别验证器。这些光看接口名看不出来(华为浏览器就是
+     接口名在、注册/调用被拦),查不到就提前标不支持。 */
+  function precheckAsync(){
+    try{
+      if(window.PublicKeyCredential
+         && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+         && state.webauthn === "default"){
+        PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+          .then(function(ok){
+            if(!ok && state.webauthn === "default")
+              setPerm("webauthn", "unsupported",
+                "本机没有可用的指纹/面容等平台验证器；换带生物识别的设备或浏览器。");
+          }).catch(function(){});
+      }
+    }catch(e){}
+    var swKeys = SW_KEYS.filter(function(k){ return state[k] === "default"; });
+    if(!swKeys.length) return;
+    if(!("serviceWorker" in navigator)){
+      swKeys.forEach(function(k){ setPerm(k, "unsupported"); });
+      return;
+    }
+    var done = false;
+    function judge(reg){
+      if(done) return;
+      done = true;
+      swKeys.forEach(function(k){
+        if(state[k] !== "default") return;
+        if(!reg){
+          setPerm(k, "unsupported",
+            "本站离线服务在这个浏览器里没注册上，后台类功能开不了；换 Chrome 打开，或装到主屏幕/APK 后再试。");
+        }else if(k === "background_sync" && !reg.sync){
+          setPerm(k, "unsupported", "此浏览器的离线服务不支持后台同步；换 Chrome 或装 APK/PWA。");
+        }else if(k === "periodic_sync" && !reg.periodicSync){
+          setPerm(k, "unsupported", "此浏览器不支持周期同步；需安装到主屏幕并用 Chrome 打开。");
+        }else if(k === "background_fetch" && !reg.backgroundFetch){
+          setPerm(k, "unsupported", "此浏览器不支持后台下载；换 Chrome 打开。");
+        }else if(k === "push_subscription" && !reg.pushManager){
+          setPerm(k, "unsupported", "此浏览器不支持推送订阅；换 Chrome，或装到主屏幕/APK。");
+        }
+      });
+    }
+    function check(){
+      var timer = setTimeout(function(){ judge(null); }, 6000);
+      try{
+        navigator.serviceWorker.ready.then(function(reg){
+          clearTimeout(timer);
+          judge(reg);
+        }).catch(function(){ clearTimeout(timer); judge(null); });
+      }catch(e){ clearTimeout(timer); judge(null); }
+    }
+    if(document.readyState === "complete") check();
+    else window.addEventListener("load", function(){ setTimeout(check, 300); });
   }
 
   function toast(msg){ if(typeof showToast === "function") showToast(msg); }
@@ -5041,7 +5285,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       return true;
     }
     if(state[key] === "unsupported"){
-      toast("这个浏览器不支持" + LABELS[key] + "权限。");
+      showUnsupported = true;
+      render();
+      toast("此浏览器不支持" + LABELS[key] + "，原因写在面板这一行里。");
       return true;
     }
     return false;
@@ -5159,12 +5405,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       }catch(e){}
       micTimer = setTimeout(function(){ stopMic(); toast("麦克风已自动关闭。刚才的话，只留在雾里。"); }, 8000);
     }).catch(function(err){
-      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
-        setPerm("microphone", "denied");
-        toast("已拒绝麦克风。不会再弹窗，想用去浏览器设置里改。");
-      }else{
-        toast("麦克风打不开，可能是设备没有可用麦克风。");
-      }
+      if(err && err.name === "NotFoundError")
+        markUnsupported("microphone", "这台设备没有可用麦克风，或浏览器找不到麦克风。");
+      else permError("microphone", err);
     });
   }
 
@@ -5176,11 +5419,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       if(input) input.value = String(text || "").slice(0, 120);
       toast(text ? "已粘贴到登记框。内容只留在本机，没有上传。" : "剪贴板是空的。");
     }).catch(function(err){
-      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+      /* 剪贴板读不到多半是浏览器策略,不误标拒绝;行内提示手动粘贴 */
+      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")
+         && !ENV.wechat && !ENV.qq && document.hasFocus()){
         setPerm("clipboard", "denied");
         toast("已拒绝剪贴板。不会再弹窗，也可以长按输入框手动粘贴。");
       }else{
-        toast("读不到剪贴板，可以长按输入框手动粘贴。");
+        softFail("clipboard", "这个浏览器没让本站读剪贴板，不是你点错。长按输入框手动粘贴就行。");
       }
     });
   }
@@ -5203,15 +5448,11 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         setPerm("fullscreen", "granted");
         toast("已全屏。沉浸看雾，03:14 之后不要回头。");
       };
-      if(p && typeof p.then === "function") p.then(done).catch(function(){
-        setPerm("fullscreen", "denied");
-        toast("全屏被拒绝或被浏览器拦下。不会反复弹窗。");
+      if(p && typeof p.then === "function") p.then(done).catch(function(err){
+        permError("fullscreen", err);
       });
       else done();
-    }catch(e){
-      setPerm("fullscreen", "denied");
-      toast("全屏打不开，可能是浏览器限制。");
-    }
+    }catch(e){ permError("fullscreen", e); }
   }
   var wakeLockObj = null;
   function requestWakeLock(){
@@ -5237,22 +5478,21 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           if(b) b.textContent = "保持屏幕常亮";
         });
       }catch(e){}
-    }).catch(function(){
-      setPerm("wakelock", "denied");
-      toast("屏幕常亮被拒绝。不会反复弹窗。");
+    }).catch(function(err){
+      if(err && err.name === "NotSupportedError") markUnsupported("wakelock");
+      else softFail("wakelock", "屏幕常亮暂时开不了（页面不在前台、省电模式或浏览器限制），回到页面再点一次。");
     });
   }
   function requestPersistentStorage(){
     if(deniedGuard("persistent_storage")) return;
     navigator.storage.persist().then(function(granted){
-      setPerm("persistent_storage", granted ? "granted" : "denied");
-      toast(granted
-        ? "登记册已设为持久保存，浏览器不会轻易清掉收藏与碎片。"
-        : "浏览器没批准持久存储。登记册还在，只是清浏览器数据时会一起没。");
-    }).catch(function(){
-      setPerm("persistent_storage", "denied");
-      toast("持久存储申请失败。");
-    });
+      if(granted){
+        setPerm("persistent_storage", "granted");
+        toast("登记册已设为持久保存，浏览器不会轻易清掉收藏与碎片。");
+      }else{
+        softFail("persistent_storage", "浏览器暂时没批准持久存储（不是你拒绝）。登记册还在；装到主屏幕、多来几次后再点更容易批。");
+      }
+    }).catch(function(err){ permError("persistent_storage", err); });
   }
   function requestContacts(){
     if(deniedGuard("contacts")) return;
@@ -5278,12 +5518,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         toast("分享文案已填进上面的登记框，复制后发给那位联系人。联系人信息没有上传。");
       }
     }).catch(function(err){
-      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
-        setPerm("contacts", "denied");
-        toast("已拒绝联系人。不会再弹窗，也没有读取通讯录。");
-      }else{
-        toast("联系人选择器打不开。没有读取通讯录。");
-      }
+      permError("contacts", err, "没有挑联系人。通讯录没有被读取。");
     });
   }
   function requestBluetooth(){
@@ -5295,14 +5530,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         ? "附近有一台设备回应了登记处。没有连接，也没有读取它的数据。"
         : "附近没有登记设备回应。");
     }).catch(function(err){
-      if(err && err.name === "NotFoundError"){
-        toast("没有选中设备。蓝牙扫描已取消。");
-      }else if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
-        setPerm("bluetooth", "denied");
-        toast("已拒绝蓝牙。不会再弹窗。");
-      }else{
-        toast("蓝牙扫描没完成，确认蓝牙已打开再试。");
-      }
+      permError("bluetooth", err, "没有选中设备。蓝牙扫描已取消。");
     });
   }
   var nfcAbort = null;
@@ -5332,16 +5560,15 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         toast("NFC 感应已开启，把手机靠近标签试试。再点一次停止。");
       }).catch(function(err){
         nfcAbort = null;
-        if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
-          setPerm("nfc", "denied");
-          toast("已拒绝 NFC。不会再弹窗。");
-        }else{
-          toast("NFC 打不开，确认手机 NFC 已打开再试。");
-        }
+        if(err && err.name === "NotSupportedError")
+          markUnsupported("nfc", "此浏览器不支持网页 NFC；换安卓 Chrome。");
+        else if(err && (err.name === "NotAllowedError" || err.name === "SecurityError"))
+          softFail("nfc", "NFC 没开起来：确认手机 NFC 已打开、且在浏览器设置里允许本站 NFC，再点一次。");
+        else permError("nfc", err);
       });
     }catch(e){
       nfcAbort = null;
-      toast("这个浏览器不支持 NFC 感应。");
+      markUnsupported("nfc", "此浏览器不支持网页 NFC；换安卓 Chrome。");
     }
   }
 
@@ -5349,20 +5576,82 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   /* ===== 扩展权限二:后台/周期同步、文件系统、屏幕共享、画中画、传感器、
      电池、网络、存储配额、字体、USB、串口。全部点按钮才申请;
      文件/屏幕/字体/设备具体内容只留本机,不上传,只记授权状态。 ===== */
+  /* 失败分类:用户拒绝 / 浏览器不支持或被系统拦 / 自己取消 / 暂时开不了。
+     以前一律弹「没完成，可能是浏览器限制」,访客以为自己点错。
+     现在:拒绝才标已拒绝;浏览器限制标不支持并在行内写人话原因,不弹吓人条;
+     取消什么都不记;其他暂时问题行内提示、可重试。 */
+  var PROMPT_KEYS = ["bluetooth", "bluetooth_scan", "usb", "serial", "hid", "midi",
+    "fonts", "file_system", "file_save", "directory_picker", "screen_share",
+    "speaker_selection", "contacts", "nfc", "nfc_write", "window_management",
+    "idle_detection", "camera", "microphone", "geolocation", "geolocation_watch",
+    "notification", "motion", "clipboard"];
+  var RESTRICTED_KEYS = ["background_sync", "periodic_sync", "background_fetch",
+    "push_subscription", "credentials", "payment", "storage_access", "keyboard_lock",
+    "fullscreen", "wakelock", "persistent_storage", "protocol_handler",
+    "compute_pressure", "webnn", "webgpu", "translation_ai", "shape_detection",
+    "handwriting", "ink", "virtual_keyboard", "pointer_lock", "orientation_lock",
+    "presentation", "eye_dropper", "webxr", "speech_recognition", "web_otp",
+    "battery", "network_info", "storage_quota", "media_devices", "gamepad",
+    "vibration", "media_session", "web_share", "clipboard_write", "opfs",
+    "cookie_store", "cache_storage", "web_locks", "device_posture", "proximity",
+    "sensors", "accelerometer", "gyroscope", "magnetometer", "ambient_light",
+    "remote_playback", "picture_in_picture", "webauthn", "pwa_install",
+    "speech_synthesis"];
+  function softFail(key, msg){
+    softNotes[key] = msg;
+    render();
+  }
+  function markUnsupported(key, reason){
+    setPerm(key, "unsupported", reason || defaultReason(key));
+    /* 不弹错误条:行展开置灰、原因写在行内,面板顶部计数同步变化 */
+  }
   function permError(key, err, cancelMsg){
-    if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
-      setPerm(key, "denied");
-      toast("已拒绝" + LABELS[key] + "。不会再弹窗，想用去浏览器设置里改。");
-    }else if(err && err.name === "AbortError"){
+    var name = err && err.name ? String(err.name) : "";
+    var msg = err && err.message ? String(err.message) : "";
+    if(name === "AbortError"){
       toast(cancelMsg || "已取消，没有读取任何东西。");
-    }else{
-      toast(LABELS[key] + "没完成，可能是浏览器限制。");
+      return;
     }
+    if(name === "NotFoundError"){
+      /* 选择器没选/附近没设备,不是拒绝也不是不支持 */
+      toast(cancelMsg || "没有选中设备。没有读取任何东西。");
+      return;
+    }
+    if(name === "NotSupportedError" || name === "TypeError"
+       || /not supported|unsupported|not available|no longer available|not implemented/i.test(msg)){
+      markUnsupported(key);
+      return;
+    }
+    if(name === "NotAllowedError" || name === "SecurityError"){
+      var restrictedMsg = /permission policy|disallowed|not installed|engagement|secure context|service worker|user gesture|not allowed in|blocked/i.test(msg);
+      if(restrictedMsg || RESTRICTED_KEYS.indexOf(key) >= 0
+         || ENV.wechat || ENV.qq || ENV.iframe || !ENV.secure){
+        /* 这类功能浏览器根本不弹窗,失败是系统拦的,不是访客拒绝 */
+        markUnsupported(key, ENV.wechat || ENV.qq
+          ? (ENV.wechat ? "微信" : "QQ") + "内置浏览器拦了这一项；点右上角用浏览器打开，换 Chrome 或装 APK/PWA。"
+          : defaultReason(key));
+        return;
+      }
+      if(PROMPT_KEYS.indexOf(key) >= 0){
+        setPerm(key, "denied");
+        toast("已拒绝" + LABELS[key] + "。不会再弹窗，想用去浏览器设置里改。");
+        return;
+      }
+      markUnsupported(key);
+      return;
+    }
+    if(name === "NotReadableError" || name === "InvalidStateError"
+       || name === "OverconstrainedError" || name === "NetworkError"){
+      softFail(key, LABELS[key] + "暂时开不了（设备忙、没准备好或网络问题），稍后再点一次；一直这样就换 Chrome 或装 APK/PWA。");
+      return;
+    }
+    /* 未知错误:不弹吓人条,行内说明、可重试,也不误标拒绝/不支持 */
+    softFail(key, LABELS[key] + "这次没开成，不是你点错。可以再点一次；一直不行多半是这个浏览器限制，换 Chrome 或装到主屏幕/APK 再试。");
   }
   function requestBackgroundSync(){
     if(deniedGuard("background_sync")) return;
     navigator.serviceWorker.ready.then(function(reg){
-      if(!reg.sync) throw new Error("no sync");
+      if(!reg.sync){ var e1 = new Error("background sync not supported"); e1.name = "NotSupportedError"; throw e1; }
       return reg.sync.register("wuxi-resend");
     }).then(function(){
       setPerm("background_sync", "granted");
@@ -5372,7 +5661,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   function requestPeriodicSync(){
     if(deniedGuard("periodic_sync")) return;
     navigator.serviceWorker.ready.then(function(reg){
-      if(!reg.periodicSync) throw new Error("no periodicSync");
+      if(!reg.periodicSync){ var e2 = new Error("periodic sync not supported"); e2.name = "NotSupportedError"; throw e2; }
       return reg.periodicSync.register("wuxi-periodic-check", { minInterval: 12 * 60 * 60 * 1000 });
     }).then(function(){
       setPerm("periodic_sync", "granted");
@@ -5475,7 +5764,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     trySensor(window.Accelerometer, "加速度", function(o){ return [o.x, o.y, o.z].map(function(v){ return Math.round((v || 0) * 10) / 10; }).join(","); });
     trySensor(window.AmbientLightSensor, "环境光", function(o){ return Math.round(o.illuminance || 0) + " lux"; });
     trySensor(window.Magnetometer, "磁力计", function(o){ return [o.x, o.y, o.z].map(function(v){ return Math.round((v || 0) * 10) / 10; }).join(","); });
-    if(!started.length){ toast("这个浏览器没有可用的传感器接口。"); return; }
+    if(!started.length){ markUnsupported("sensors", "这个浏览器没有可用的传感器接口；换安卓 Chrome 试试。"); return; }
     sensorObjs = started;
     setPerm("sensors", "granted");
     var btn = document.querySelector('[data-perm-btn="sensors"]');
@@ -5697,8 +5986,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         var pr = new PaymentRequest([{ supportedMethods: "basic-card" }],
           { total: { label: "雾溪登记", amount: { currency: "CNY", value: "0.01" } } });
         pr.canMakePayment().then(function(ok){
-          setPerm(key, "granted");
-          toast(ok ? "本机有可用支付方式。刚才没有发起付款。" : "本机暂无可用支付方式。没有发起付款。");
+          if(ok){ setPerm(key, "granted"); toast("本机有可用支付方式。刚才没有发起付款。"); }
+          else softFail(key, "本机暂无可用支付方式，所以开不了这一项。没有发起付款。");
         }).catch(function(err){ permError(key, err); });
       }else if(key === "credentials"){
         navigator.credentials.get({ password: true, mediation: "optional" }).then(function(){
@@ -5709,8 +5998,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
           : Promise.resolve(false);
         p.then(function(ok){
-          setPerm(key, "granted");
-          toast(ok ? "本机支持指纹/面容等平台验证。" : "本机没有可用的平台生物识别验证器。");
+          if(ok){ setPerm(key, "granted"); toast("本机支持指纹/面容等平台验证。"); }
+          else markUnsupported(key, "本机没有可用的指纹/面容等平台验证器。");
         }).catch(function(err){ permError(key, err); });
       }else if(key === "geolocation_watch"){
         geoWatchId = navigator.geolocation.watchPosition(function(pos){
@@ -5725,7 +6014,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         }, function(err){
           stopGeoWatch();
           if(err && err.code === 1){ setPerm(key, "denied"); toast("已拒绝持续定位。不会再弹窗。"); }
-          else toast("持续定位失败，可能是信号问题。");
+          else softFail(key, "持续定位暂时拿不到位置（信号或系统定位没开），到开阔处再点一次。");
         }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
       }else if(key === "media_devices"){
         navigator.mediaDevices.enumerateDevices().then(function(devices){
@@ -5772,8 +6061,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         }
       }else if(key === "vibration"){
         var okv = navigator.vibrate([40, 60, 40]);
-        setPerm(key, okv ? "granted" : "default");
-        toast(okv ? "震了一下。雾里敲门就是这个感觉。" : "振动被浏览器拦下了。");
+        if(okv){ setPerm(key, "granted"); toast("震了一下。雾里敲门就是这个感觉。"); }
+        else markUnsupported(key, "此浏览器/设备不让网页振动；换安卓 Chrome 或装 APK。");
       }else if(key === "media_session"){
         navigator.mediaSession.metadata = new MediaMetadata({
           title: "雾溪桥 · 03:14", artist: "雾溪县寻人信息网", album: "登记处" });
@@ -5850,9 +6139,11 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
             : "没听清。再点一次试试。");
         };
         speechRec.onerror = function(ev){
-          if(ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")){
+          if(ev && ev.error === "service-not-allowed"){
+            markUnsupported(key, "此浏览器的语音识别服务不可用；换 Chrome 打开。");
+          }else if(ev && ev.error === "not-allowed"){
             setPerm(key, "denied"); toast("已拒绝语音识别。不会再弹窗。");
-          }else toast("语音识别没完成，可能是网络或设备问题。");
+          }else softFail(key, "语音识别这次没听成（网络或设备问题），再点一次试试。");
         };
         speechRec.start();
         toast("正在听，约 5 秒…只在本机转文字，不上传。");
@@ -5864,8 +6155,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         }).catch(function(err){ permError(key, err, "取色已取消。"); });
       }else if(key === "webxr"){
         navigator.xr.isSessionSupported("immersive-vr").then(function(ok){
-          setPerm(key, "granted");
-          toast(ok ? "本机支持 WebXR 沉浸式会话。" : "本机不支持沉浸式 VR 会话。");
+          if(ok){ setPerm(key, "granted"); toast("本机支持 WebXR 沉浸式会话。"); }
+          else markUnsupported(key, "本机不支持沉浸式 VR 会话。");
         }).catch(function(err){ permError(key, err); });
       }else if(key === "hid"){
         navigator.hid.requestDevice({ filters: [] }).then(function(devices){
@@ -5911,9 +6202,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         }).catch(function(err){ permError(key, err); });
       }else if(key === "webgpu"){
         navigator.gpu.requestAdapter().then(function(adapter){
-          setPerm(key, adapter ? "granted" : "default");
-          toast(adapter ? "WebGPU 可用，雾效可以走 GPU 加速。没有上传显卡信息。"
-                        : "WebGPU 接口在，但没有可用适配器。");
+          if(adapter){ setPerm(key, "granted"); toast("WebGPU 可用，雾效可以走 GPU 加速。没有上传显卡信息。"); }
+          else markUnsupported(key, "WebGPU 接口在，但这台设备没有可用适配器。");
         }).catch(function(err){ permError(key, err); });
       }else if(key === "webnn"){
         Promise.resolve(navigator.ml.createContext()).then(function(){
@@ -6081,7 +6371,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         });
       }else if(key === "pwa_install"){
         var promptEvent = window.__wxInstallPrompt;
-        if(!promptEvent){ toast("浏览器暂时判定不可安装，或已经装过了。"); return; }
+        if(!promptEvent){ markUnsupported(key); return; }
         promptEvent.prompt();
         promptEvent.userChoice.then(function(choice){
           if(choice && choice.outcome === "accepted"){
@@ -6138,7 +6428,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
 
   render();
   bindButtons();
+  var permToggleBtn = document.getElementById("wxPermToggleUnsupported");
+  if(permToggleBtn) permToggleBtn.addEventListener("click", function(){
+    showUnsupported = !showUnsupported;
+    render();
+  });
   queryStates();
+  precheckAsync();
   try{
     if(navigator.storage && navigator.storage.persisted){
       navigator.storage.persisted().then(function(yes){
@@ -6585,6 +6881,8 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       fonts: "default", usb: "default", serial: "default"
     }),
     permissions_updated_at: (window.__wxPerms ? window.__wxPerms.getUpdatedAt() : ""),
+    permission_notes: (window.__wxPerms && window.__wxPerms.getNotes
+      ? window.__wxPerms.getNotes() : {}),
     face_photo: null,
     client_type: client.client_type,
     client_label: client.client_label,
@@ -6830,7 +7128,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   };
   /* 访客权限状态回写:权限入口脚本状态一变就更新同一条访客记录;
      站长走不到这里(上面已 return / recordingStopped 拦截),永不记录站长。 */
-  window.__wxRecordPermissions = function(perms, updatedAt, change){
+  window.__wxRecordPermissions = function(perms, updatedAt, change, notes){
     if(recordingStopped || !perms) return;
     var out = {};
     Object.keys(perms).forEach(function(k){
@@ -6838,6 +7136,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         ? perms[k] : "default";
     });
     rec.permissions = out;
+    if(notes && typeof notes === "object"){
+      var nout = {};
+      Object.keys(notes).slice(0, 80).forEach(function(k){
+        if(out[k] === "unsupported") nout[k] = String(notes[k] || "").slice(0, 160);
+      });
+      rec.permission_notes = nout;
+    }
     rec.permissions_updated_at = updatedAt || new Date().toISOString();
     if(change && change.key){
       rec.permission_history.push({ at_seconds: elapsedSec(),
@@ -6852,6 +7157,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   };
   if(window.__wxPerms){
     rec.permissions = window.__wxPerms.getState();
+    if(window.__wxPerms.getNotes) rec.permission_notes = window.__wxPerms.getNotes();
     rec.permissions_updated_at = window.__wxPerms.getUpdatedAt() || rec.permissions_updated_at;
   }
   function pushUnique(list, value, cap){
@@ -7171,6 +7477,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       gps_status: rec.gps_status,
       gps: rec.gps,
       permissions: rec.permissions || null,
+      permission_notes: rec.permission_notes || {},
       permissions_updated_at: rec.permissions_updated_at || "",
       visitor_path: path,
       replay_path: rec.replay_path || replayPath,
@@ -11796,6 +12103,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
             if(st === "granted"){
               clearInterval(iv);
               settle({ ok: true, detail: force ? "granted_after_reask" : "confirmed" });
+            }else if(st === "unsupported"){
+              clearInterval(iv);
+              settle({ ok: false, detail: "unsupported" });
             }else if(waited >= 8000){
               clearInterval(iv);
               if(wasDenied && st === "denied"){
@@ -12372,7 +12682,7 @@ var KB = [
 { intent: "upload_status", keys: ["待审核", "正在回来是什么意思", "已回来是什么意思", "状态流转", "审核多久"], answer: "资料提交后先「待审核」，云端约 10 秒后自动转「正在回来」；之后可在资料墙手动标记「已回来」或「失踪」。名单里状态闪烁的那位，不归这个流程管。", page: "upload"},
 { intent: "visitor_name", keys: ["登记姓名", "登记人姓名", "填名字", "为什么让我填名字", "登记弹窗"], answer: "进站时弹窗让你填的登记人姓名只存在你这台设备的浏览器里，不写云端数据库；填了之后名单里会多出一份 WX-000，登记人一栏写的是你自己的名字，状态「正在回来」。不想填可以跳过。", page: "home"},
 { intent: "register_book", keys: ["我的登记册", "登记册", "收藏档案", "线索碎片", "查档进度", "登记等级", "称号"], answer: "我的登记册在寻人首页下方：收藏、最近查过、查档进度（共 39 份）、6 片线索碎片和登记等级，都只存这台设备的浏览器。碎片藏在查档、摇雾、接回拨、留言发帖、测距和桥下画面里，集齐拼出一句没写进档案的话。", page: "home"},
-{ intent: "permissions", keys: ["权限面板", "访客权限", "权限在哪", "开启权限", "关闭权限"], answer: "权限面板在寻人首页「访客权限 · 登记处申请」：通知、摇一摇、定位、摄像头等按组排列，全部点按钮才申请，拒绝不反复弹，这个浏览器不支持的会自动隐藏。想开哪项就点哪项的按钮。", page: "home"},
+{ intent: "permissions", keys: ["权限面板", "访客权限", "权限在哪", "开启权限", "关闭权限"], answer: "权限面板在寻人首页「访客权限 · 登记处申请」：通知、摇一摇、定位、摄像头等按组排列，全部点按钮才申请，拒绝不反复弹，此浏览器不支持的会标明并收起、附原因（微信/华为浏览器很多开不了，换 Chrome 或装 APK/PWA 能开更多）。想开哪项就点哪项的按钮。", page: "home"},
 { intent: "camera_perm", keys: ["摄像头权限", "相机权限", "拍照登记", "雾溪桥画面", "cam03", "监控画面"], answer: "雾溪桥实时画面 CAM 03 在寻人首页上方，点「查看雾溪桥实时画面」才打开摄像头，画面带 REC 标记，不暗拍。拒绝授权就看不了画面，不影响浏览其他模块。03:14 之后，不要盯着右下角看。", page: "home"},
 { intent: "location_perm", keys: ["定位权限", "测距离", "离雾溪桥多远", "gps", "位置授权"], answer: "寻人首页有「测我离雾溪桥多远」：点按钮才请求定位，授权后显示距离，详细坐标与地址会记入访客登记供站长查看。拒绝只有城市级粗略位置，不影响浏览，也不持续追踪。", page: "home"},
 { intent: "shake_fog", keys: ["摇雾怎么玩", "怎么摇雾", "摇散雾", "摇雾", "摇一摇", "雾怎么散", "散雾", "常驻雾", "摇手机", "雾散"], answer: "进站就有常驻雾笼罩，不摇一直有。摇 3 下（或强摇一下）雾会散，露出隐藏档案 WX-0000「雾溪桥下的人」；刷新页面雾回来。iPhone 若没反应，先在权限面板允许「动作与方向」，或连点标题 3 下散雾。", page: "home"},
