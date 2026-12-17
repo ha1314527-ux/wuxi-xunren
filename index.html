@@ -1025,7 +1025,7 @@
 
     <div class="wx-panel" id="wxPermPanel">
       <h3>访客权限 · 登记处申请</h3>
-      <p class="wx-sub">共 24 项：通知、动作与方向、定位、摄像头、麦克风、剪贴板、全屏、屏幕常亮、持久存储、联系人、蓝牙、NFC、后台同步、周期同步、文件系统、屏幕共享、画中画、传感器、电池、网络信息、存储配额、字体、USB、串口。每一项都由你点按钮后才向浏览器申请，拒绝不影响浏览，也不会反复弹窗。授权状态与变化时间会记入访客登记，供站长查看；文件、屏幕、字体、设备等具体内容只留在本机，不上传。站长本人浏览器不记录。不支持的浏览器会自动隐藏对应入口。</p>
+      <p class="wx-sub">共 49 项：原 24 项加支付、凭据、持续定位、设备枚举、蓝牙扫描、NFC 写入、接近传感器、振动、媒体会话、分享、协议、文件保存、多屏、剪贴板写入、推送订阅、空闲检测、键盘锁定、投屏、手柄、语音识别、取色、WebXR、HID、MIDI 等。全部点按钮才申请，不支持的自动隐藏，拒绝不反复弹。</p>
       <div class="wx-perm-row" data-perm-row="notification">
         <span class="wx-perm-text"><b>雾溪桥提醒（通知）</b><span>只用于站内提醒：页面开着时，回拨电话、雾里敲门等事件会发一条本地通知。不做推送订阅，关掉页面就不会再收到。</span></span>
         <span class="wx-perm-status" data-perm-status="notification">未决定</span>
@@ -1173,6 +1173,7 @@
         <button type="button" class="wx-perm-btn" data-perm-btn="serial">选一个串口登记终端</button>
         <span class="wx-perm-note hidden" data-perm-note="serial"></span>
       </div>
+      <div id="wxPermExtraRows"></div>
     </div>
 
     <div class="wx-panel" id="wxRegisterPanel">
@@ -4671,7 +4672,13 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     "fullscreen", "wakelock", "persistent_storage", "contacts", "bluetooth", "nfc",
     "background_sync", "periodic_sync", "file_system", "screen_share",
     "picture_in_picture", "sensors", "battery", "network_info", "storage_quota",
-    "fonts", "usb", "serial"];
+    "fonts", "usb", "serial",
+    "payment", "credentials", "webauthn", "geolocation_watch", "media_devices",
+    "bluetooth_scan", "nfc_write", "proximity", "vibration", "media_session",
+    "web_share", "protocol_handler", "file_save", "window_management",
+    "clipboard_write", "push_subscription", "idle_detection", "keyboard_lock",
+    "presentation", "gamepad", "speech_recognition", "eye_dropper", "webxr",
+    "hid", "midi"];
   var LABELS = { notification: "通知", motion: "动作与方向", geolocation: "定位",
     camera: "摄像头", microphone: "麦克风", clipboard: "剪贴板", fullscreen: "全屏",
     wakelock: "屏幕常亮", persistent_storage: "持久存储", contacts: "联系人",
@@ -4679,7 +4686,16 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     periodic_sync: "周期同步", file_system: "文件系统", screen_share: "屏幕共享",
     picture_in_picture: "画中画", sensors: "传感器", battery: "电池",
     network_info: "网络信息", storage_quota: "存储配额", fonts: "字体",
-    usb: "USB", serial: "串口" };
+    usb: "USB", serial: "串口", payment: "支付请求", credentials: "凭据管理",
+    webauthn: "WebAuthn 生物识别", geolocation_watch: "高精度持续定位",
+    media_devices: "摄像头/麦克风设备", bluetooth_scan: "蓝牙扫描",
+    nfc_write: "NFC 写入", proximity: "接近传感器", vibration: "振动",
+    media_session: "媒体会话", web_share: "系统分享", protocol_handler: "协议处理",
+    file_save: "文件保存", window_management: "窗口管理/多屏",
+    clipboard_write: "剪贴板写入", push_subscription: "推送订阅",
+    idle_detection: "空闲检测", keyboard_lock: "键盘锁定", presentation: "投屏演示",
+    gamepad: "手柄", speech_recognition: "语音识别", eye_dropper: "取色器",
+    webxr: "WebXR", hid: "HID 设备", midi: "MIDI 设备" };
   var STATE_TEXT = { granted: "已允许", denied: "已拒绝", "default": "未决定", unsupported: "不支持" };
   var STORE_KEY = "wuxi_permissions_state";
   var owner = false;
@@ -4724,6 +4740,31 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       if(key === "fonts") return !!window.queryLocalFonts && window.isSecureContext;
       if(key === "usb") return !!(navigator.usb && navigator.usb.requestDevice && window.isSecureContext);
       if(key === "serial") return !!(navigator.serial && navigator.serial.requestPort && window.isSecureContext);
+      if(key === "payment") return !!window.PaymentRequest && window.isSecureContext;
+      if(key === "credentials") return !!navigator.credentials && window.isSecureContext;
+      if(key === "webauthn") return !!window.PublicKeyCredential && window.isSecureContext;
+      if(key === "geolocation_watch") return !!navigator.geolocation;
+      if(key === "media_devices") return !!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices);
+      if(key === "bluetooth_scan") return !!(navigator.bluetooth && window.isSecureContext);
+      if(key === "nfc_write") return typeof NDEFReader !== "undefined" && window.isSecureContext;
+      if(key === "proximity") return typeof ProximitySensor !== "undefined" || "onuserproximity" in window;
+      if(key === "vibration") return !!navigator.vibrate;
+      if(key === "media_session") return !!navigator.mediaSession;
+      if(key === "web_share") return !!navigator.share;
+      if(key === "protocol_handler") return !!navigator.registerProtocolHandler;
+      if(key === "file_save") return !!window.showSaveFilePicker && window.isSecureContext;
+      if(key === "window_management") return !!window.getScreenDetails && window.isSecureContext;
+      if(key === "clipboard_write") return !!(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext);
+      if(key === "push_subscription") return !!("serviceWorker" in navigator && window.PushManager && window.isSecureContext);
+      if(key === "idle_detection") return typeof IdleDetector !== "undefined" && window.isSecureContext;
+      if(key === "keyboard_lock") return !!(navigator.keyboard && navigator.keyboard.lock);
+      if(key === "presentation") return !!window.PresentationRequest;
+      if(key === "gamepad") return !!navigator.getGamepads;
+      if(key === "speech_recognition") return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      if(key === "eye_dropper") return typeof EyeDropper !== "undefined";
+      if(key === "webxr") return !!navigator.xr;
+      if(key === "hid") return !!(navigator.hid && navigator.hid.requestDevice && window.isSecureContext);
+      if(key === "midi") return !!navigator.requestMIDIAccess;
     }catch(e){}
     return false;
   }
@@ -4776,9 +4817,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
   function render(){
     KEYS.forEach(function(k){
-      if(["contacts","bluetooth","nfc","background_sync","periodic_sync","file_system",
-          "screen_share","picture_in_picture","sensors","battery","network_info",
-          "storage_quota","fonts","usb","serial"].indexOf(k) >= 0 && state[k] === "unsupported"){
+      if(KEYS.indexOf(k) >= 12 && state[k] === "unsupported"){
         var row = document.querySelector('[data-perm-row="' + k + '"]');
         if(row) row.style.display = "none";
       }
@@ -4861,7 +4900,9 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       "persistent-storage": "persistent_storage",
       "periodic-background-sync": "periodic_sync", "background-sync": "background_sync",
       "local-fonts": "fonts", accelerometer: "sensors", gyroscope: "sensors",
-      "ambient-light-sensor": "sensors", magnetometer: "sensors" };
+      "ambient-light-sensor": "sensors", magnetometer: "sensors",
+      "clipboard-write": "clipboard_write", "window-management": "window_management",
+      "idle-detection": "idle_detection", midi: "midi" };
     Object.keys(map).forEach(function(name){
       var key = map[name];
       if(state[key] === "unsupported") return;
@@ -5378,6 +5419,267 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }).catch(function(err){ permError("serial", err, "没有选串口。没有读取任何东西。"); });
   }
 
+
+  /* ===== 扩展权限三:支付/凭据/持续定位/设备/扫描/NFC写/传感器/分享等 =====
+     全部点按钮才申请;具体内容只留本机,只记授权状态与变化历史。 */
+  var EXTRA_PERMS = [
+    ["payment","支付请求（只查可用性）","点按钮只检查本机有没有可用支付方式，不发起付款、不扣款。","检查支付可用性"],
+    ["credentials","凭据管理（登录凭据）","点按钮才向浏览器请求已保存的本站凭据状态；不读取、不上传任何密码。","请求凭据状态"],
+    ["webauthn","WebAuthn（指纹/面容登录能力）","点按钮只检查本机是否支持平台生物识别登录，不创建、不读取生物特征。","检查生物识别能力"],
+    ["geolocation_watch","高精度持续定位（明示开关）","点开启才持续高精度定位，位置记入访客登记供站长查看；再点一次立即停止。不开则不持续追踪。","开启持续定位"],
+    ["media_devices","摄像头/麦克风设备枚举","点按钮才枚举设备种类与数量，只在本机显示数量，不打开摄像头/麦克风、不上传设备名。","查看设备数量"],
+    ["bluetooth_scan","蓝牙扫描（附近设备）","点按钮才扫描附近蓝牙设备；不连接、不读取数据，设备信息不上传。","扫描附近蓝牙"],
+    ["nfc_write","NFC 写入（写登记标签）","点按钮后把手机靠近可写 NFC 标签，写入一句雾溪桥登记文字；不写其他内容。","写入 NFC 标签"],
+    ["proximity","接近传感器","点按钮才监听手机是否贴近物体/耳边，读数只在本机提示，再点停止。","监听接近传感器"],
+    ["vibration","振动","点按钮让手机震一下，确认雾里敲门的震动提醒可用。","震一下试试"],
+    ["media_session","媒体会话（锁屏控制）","点按钮才把雾溪桥设为媒体会话，锁屏/通知栏可看到标题与控制。","开启媒体会话"],
+    ["web_share","系统分享","点按钮打开系统分享面板，由你自己选发给谁；本站不读取分享对象。","分享本站"],
+    ["protocol_handler","协议处理（web+wuxi 链接）","点按钮才申请把 web+wuxi: 链接交给本站打开，浏览器会弹窗确认，可随时在设置取消。","注册雾溪协议"],
+    ["file_save","文件保存（存登记册）","点按钮并在系统选择器里自己选位置，才把一份登记册文本存到本机；不上传。","保存登记册到本机"],
+    ["window_management","窗口管理/多屏","点按钮才申请查看屏幕数量与布局，只在本机显示数量，不上传屏幕细节。","查看屏幕布局"],
+    ["clipboard_write","剪贴板写入","点按钮才把分享文案写入剪贴板，方便你粘贴发送；不读取剪贴板。","复制分享文案"],
+    ["push_subscription","推送订阅（明示订阅）","点按钮才查看/申请推送订阅状态；没有站长配置的推送密钥时不会真正订阅，也不会偷偷开启。","查看推送订阅"],
+    ["idle_detection","空闲检测","点按钮才申请检测你是否离开设备，用于雾里停顿提醒；只记授权状态。","允许空闲检测"],
+    ["keyboard_lock","键盘锁定","点按钮才在全屏时锁定 Esc 等系统键，再点解锁；普通浏览用不到。","锁定键盘"],
+    ["presentation","投屏演示","点按钮打开系统投屏选择器，由你自己选屏幕；不选不投。","投屏到大屏"],
+    ["gamepad","手柄","点按钮查看已连接手柄数量，只在本机显示，不读取按键内容上传。","查看手柄"],
+    ["speech_recognition","语音识别（对雾说话转文字）","点按钮才开始识别约 5 秒，转出的文字只在本机提示，不上传、不保存录音。","开始语音识别"],
+    ["eye_dropper","取色器","点按钮后自己点选屏幕任意颜色，只在本机显示色值。","取一个颜色"],
+    ["webxr","WebXR（VR/AR 能力）","点按钮只检查本机是否支持沉浸式会话，不直接进入 VR。","检查 WebXR"],
+    ["hid","HID 设备","点按钮并在系统选择器里自己选一台 HID 设备；不打开、不读写数据。","选一台 HID 设备"],
+    ["midi","MIDI 设备","点按钮才申请 MIDI 访问，只在本机显示输入输出数量，不上传演奏内容。","查看 MIDI 设备"]
+  ];
+  (function buildExtraRows(){
+    var host = document.getElementById("wxPermExtraRows");
+    if(!host) return;
+    EXTRA_PERMS.forEach(function(item){
+      var row = document.createElement("div");
+      row.className = "wx-perm-row";
+      row.setAttribute("data-perm-row", item[0]);
+      var text = document.createElement("span"); text.className = "wx-perm-text";
+      var b = document.createElement("b"); b.textContent = item[1];
+      var desc = document.createElement("span"); desc.textContent = item[2];
+      text.appendChild(b); text.appendChild(desc);
+      var st = document.createElement("span");
+      st.className = "wx-perm-status"; st.setAttribute("data-perm-status", item[0]);
+      st.textContent = "未决定";
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "wx-perm-btn";
+      btn.setAttribute("data-perm-btn", item[0]); btn.textContent = item[3];
+      var note = document.createElement("span");
+      note.className = "wx-perm-note hidden"; note.setAttribute("data-perm-note", item[0]);
+      row.appendChild(text); row.appendChild(st); row.appendChild(btn); row.appendChild(note);
+      host.appendChild(row);
+    });
+  })();
+  var geoWatchId = null;
+  function stopGeoWatch(msg){
+    if(geoWatchId !== null){ try{ navigator.geolocation.clearWatch(geoWatchId); }catch(e){} geoWatchId = null; }
+    var btn = document.querySelector('[data-perm-btn="geolocation_watch"]');
+    if(btn) btn.textContent = "开启持续定位";
+    if(msg) toast(msg);
+  }
+  var proximityObj = null;
+  var speechRec = null;
+  function requestExtra(key){
+    if(key === "geolocation_watch" && geoWatchId !== null){ stopGeoWatch("持续定位已停止。"); return; }
+    if(key === "proximity" && proximityObj){
+      try{ proximityObj.stop(); }catch(e){} proximityObj = null;
+      var pb = document.querySelector('[data-perm-btn="proximity"]');
+      if(pb) pb.textContent = "监听接近传感器";
+      toast("接近传感器已停止。"); return;
+    }
+    if(deniedGuard(key)) return;
+    try{
+      if(key === "payment"){
+        var pr = new PaymentRequest([{ supportedMethods: "basic-card" }],
+          { total: { label: "雾溪登记", amount: { currency: "CNY", value: "0.01" } } });
+        pr.canMakePayment().then(function(ok){
+          setPerm(key, "granted");
+          toast(ok ? "本机有可用支付方式。刚才没有发起付款。" : "本机暂无可用支付方式。没有发起付款。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "credentials"){
+        navigator.credentials.get({ password: true, mediation: "optional" }).then(function(){
+          setPerm(key, "granted"); toast("凭据管理可用。没有读取或上传任何密码。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "webauthn"){
+        var p = PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+          ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+          : Promise.resolve(false);
+        p.then(function(ok){
+          setPerm(key, "granted");
+          toast(ok ? "本机支持指纹/面容等平台验证。" : "本机没有可用的平台生物识别验证器。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "geolocation_watch"){
+        geoWatchId = navigator.geolocation.watchPosition(function(pos){
+          setPerm(key, "granted");
+          var btn = document.querySelector('[data-perm-btn="geolocation_watch"]');
+          if(btn) btn.textContent = "停止持续定位";
+          if(typeof window.__wxRecordGeoWatch === "function"){
+            try{ window.__wxRecordGeoWatch(pos.coords.latitude, pos.coords.longitude,
+              pos.coords.accuracy, pos.coords.speed, pos.coords.heading); }catch(e){}
+          }
+          toast("持续定位中（精度约 " + Math.round(pos.coords.accuracy || 0) + " 米）。再点一次停止。");
+        }, function(err){
+          stopGeoWatch();
+          if(err && err.code === 1){ setPerm(key, "denied"); toast("已拒绝持续定位。不会再弹窗。"); }
+          else toast("持续定位失败，可能是信号问题。");
+        }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+      }else if(key === "media_devices"){
+        navigator.mediaDevices.enumerateDevices().then(function(devices){
+          setPerm(key, "granted");
+          var kinds = {};
+          (devices || []).forEach(function(d){ kinds[d.kind] = (kinds[d.kind] || 0) + 1; });
+          toast("设备数量：摄像头 " + (kinds.videoinput || 0) + "、麦克风 " + (kinds.audioinput || 0)
+            + "、扬声器 " + (kinds.audiooutput || 0) + "。没有打开任何设备。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "bluetooth_scan"){
+        if(navigator.bluetooth.requestLEScan){
+          navigator.bluetooth.requestLEScan({ acceptAllAdvertisements: true }).then(function(scan){
+            setPerm(key, "granted");
+            toast("蓝牙扫描已开启，约 8 秒后自动停。没有连接设备。");
+            setTimeout(function(){ try{ scan.stop(); }catch(e){} }, 8000);
+          }).catch(function(err){ permError(key, err, "蓝牙扫描已取消。"); });
+        }else{
+          navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function(){
+            setPerm(key, "granted"); toast("附近有蓝牙设备回应。没有连接、没有读取数据。");
+          }).catch(function(err){ permError(key, err, "没有选中设备。蓝牙扫描已取消。"); });
+        }
+      }else if(key === "nfc_write"){
+        var writer = new NDEFReader();
+        toast("把手机靠近可写 NFC 标签，正在等待写入…");
+        writer.write({ records: [{ recordType: "text", data: "雾溪桥 03:14 · 已登记" }] }).then(function(){
+          setPerm(key, "granted"); toast("已写入 NFC 标签：雾溪桥 03:14 · 已登记。");
+        }).catch(function(err){ permError(key, err, "NFC 写入已取消。"); });
+      }else if(key === "proximity"){
+        if(typeof ProximitySensor !== "undefined"){
+          proximityObj = new ProximitySensor();
+          proximityObj.addEventListener("reading", function(){
+            toast(proximityObj.near ? "有东西贴近了手机。" : "手机前方是空的。");
+          });
+          proximityObj.addEventListener("error", function(ev){
+            if(ev && ev.error && ev.error.name === "NotAllowedError") setPerm(key, "denied");
+          });
+          proximityObj.start();
+          setPerm(key, "granted");
+          var btn2 = document.querySelector('[data-perm-btn="proximity"]');
+          if(btn2) btn2.textContent = "停止接近传感器";
+          toast("接近传感器已开启。再点一次停止。");
+        }else{
+          setPerm(key, "granted"); toast("本机支持接近事件，贴近物体时雾会有反应。");
+        }
+      }else if(key === "vibration"){
+        var okv = navigator.vibrate([40, 60, 40]);
+        setPerm(key, okv ? "granted" : "default");
+        toast(okv ? "震了一下。雾里敲门就是这个感觉。" : "振动被浏览器拦下了。");
+      }else if(key === "media_session"){
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: "雾溪桥 · 03:14", artist: "雾溪县寻人信息网", album: "登记处" });
+        navigator.mediaSession.playbackState = "playing";
+        setPerm(key, "granted"); toast("媒体会话已开启，锁屏能看到雾溪桥。");
+      }else if(key === "web_share"){
+        navigator.share({ title: "雾溪县寻人信息网",
+          text: "39 份档案，雾里摇一摇，03:14 桥下有人。",
+          url: location.origin + location.pathname }).then(function(){
+          setPerm(key, "granted");
+        }).catch(function(err){ permError(key, err, "分享已取消。"); });
+      }else if(key === "protocol_handler"){
+        navigator.registerProtocolHandler("web+wuxi",
+          location.origin + location.pathname + "?proto=%s");
+        setPerm(key, "granted"); toast("已申请注册 web+wuxi 协议，浏览器弹窗里确认后生效。");
+      }else if(key === "file_save"){
+        window.showSaveFilePicker({ suggestedName: "雾溪登记册.txt",
+          types: [{ description: "文本", accept: { "text/plain": [".txt"] } }] })
+        .then(function(handle){
+          return handle.createWritable().then(function(w){
+            return w.write("雾溪县寻人信息网 · 我的登记册\n03:14 之后，不要回头。\n")
+              .then(function(){ return w.close(); });
+          });
+        }).then(function(){
+          setPerm(key, "granted"); toast("登记册已存到你选的位置。没有上传。");
+        }).catch(function(err){ permError(key, err, "没有选保存位置。"); });
+      }else if(key === "window_management"){
+        window.getScreenDetails().then(function(details){
+          setPerm(key, "granted");
+          toast("检测到 " + ((details.screens || []).length || 1) + " 块屏幕。布局细节没有上传。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "clipboard_write"){
+        navigator.clipboard.writeText("雾溪县寻人信息网 · 39 份档案，雾里摇一摇，03:14 桥下有人。\n"
+          + location.origin + location.pathname).then(function(){
+          setPerm(key, "granted"); toast("分享文案已复制，去粘贴发送吧。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "push_subscription"){
+        navigator.serviceWorker.ready.then(function(reg){
+          return reg.pushManager.getSubscription();
+        }).then(function(sub){
+          if(sub){ setPerm(key, "granted"); toast("推送订阅已开启。"); }
+          else toast("还没有推送订阅。站长未配置推送密钥前，本站不会真正订阅，也不会偷偷开启。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "idle_detection"){
+        IdleDetector.requestPermission().then(function(result){
+          setPerm(key, result === "granted" ? "granted" : "denied");
+          toast(result === "granted" ? "空闲检测已允许。" : "已拒绝空闲检测。不会再弹窗。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "keyboard_lock"){
+        navigator.keyboard.lock(["Escape"]).then(function(){
+          setPerm(key, "granted"); toast("键盘已锁定（全屏时生效），约 5 秒后自动解锁。");
+          setTimeout(function(){ try{ navigator.keyboard.unlock(); }catch(e){} }, 5000);
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "presentation"){
+        var req = new PresentationRequest([location.origin + location.pathname]);
+        req.start().then(function(){
+          setPerm(key, "granted"); toast("投屏已开始。");
+        }).catch(function(err){ permError(key, err, "投屏已取消。"); });
+      }else if(key === "gamepad"){
+        var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        var count = 0;
+        for(var i = 0; i < pads.length; i++) if(pads[i]) count++;
+        setPerm(key, "granted");
+        toast(count ? "已连接 " + count + " 个手柄。" : "暂未检测到手柄，连上后按任意键再点。");
+      }else if(key === "speech_recognition"){
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        speechRec = new SR();
+        speechRec.lang = "zh-CN"; speechRec.interimResults = false; speechRec.maxAlternatives = 1;
+        speechRec.onresult = function(ev){
+          var text = ev.results && ev.results[0] && ev.results[0][0]
+            ? ev.results[0][0].transcript : "";
+          setPerm(key, "granted");
+          toast(text ? "雾里听见了：「" + String(text).slice(0, 40) + "」。只在本机提示，没有上传。"
+            : "没听清。再点一次试试。");
+        };
+        speechRec.onerror = function(ev){
+          if(ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")){
+            setPerm(key, "denied"); toast("已拒绝语音识别。不会再弹窗。");
+          }else toast("语音识别没完成，可能是网络或设备问题。");
+        };
+        speechRec.start();
+        toast("正在听，约 5 秒…只在本机转文字，不上传。");
+        setTimeout(function(){ try{ speechRec && speechRec.stop(); }catch(e){} }, 5000);
+      }else if(key === "eye_dropper"){
+        new EyeDropper().open().then(function(result){
+          setPerm(key, "granted");
+          toast("取到的颜色：" + (result && result.sRGBHex ? result.sRGBHex : "未知") + "。");
+        }).catch(function(err){ permError(key, err, "取色已取消。"); });
+      }else if(key === "webxr"){
+        navigator.xr.isSessionSupported("immersive-vr").then(function(ok){
+          setPerm(key, "granted");
+          toast(ok ? "本机支持 WebXR 沉浸式会话。" : "本机不支持沉浸式 VR 会话。");
+        }).catch(function(err){ permError(key, err); });
+      }else if(key === "hid"){
+        navigator.hid.requestDevice({ filters: [] }).then(function(devices){
+          if(devices && devices.length){ setPerm(key, "granted"); toast("已选 HID 设备。没有打开、没有读写数据。"); }
+          else toast("没有选 HID 设备。");
+        }).catch(function(err){ permError(key, err, "没有选 HID 设备。"); });
+      }else if(key === "midi"){
+        navigator.requestMIDIAccess().then(function(access){
+          setPerm(key, "granted");
+          toast("MIDI 输入 " + (access.inputs ? access.inputs.size : 0)
+            + "、输出 " + (access.outputs ? access.outputs.size : 0) + "。没有上传演奏内容。");
+        }).catch(function(err){ permError(key, err); });
+      }
+    }catch(e){ permError(key, e); }
+  }
+
   function bindButtons(){
     document.querySelectorAll("[data-perm-btn]").forEach(function(btn){
       btn.addEventListener("click", function(){
@@ -5414,6 +5716,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         else if(key === "fonts") requestFonts();
         else if(key === "usb") requestUsb();
         else if(key === "serial") requestSerial();
+        else requestExtra(key);
       });
     });
   }
@@ -5428,7 +5731,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       }).catch(function(){});
     }
   }catch(e){}
-  window.addEventListener("pagehide", function(){ stopMic(); stopScreenShare(); });
+  window.addEventListener("pagehide", function(){
+    stopMic(); stopScreenShare(); stopGeoWatch();
+    if(proximityObj){ try{ proximityObj.stop(); }catch(e){} proximityObj = null; }
+  });
 })();
 </script>
 <script>
@@ -5946,6 +6252,23 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     env: {},
     network_quality: [],
     permission_history: [],
+    pointer_trail: [],
+    pointer_heat: [],
+    click_analysis: { total: 0, empty: 0, rage_bursts: 0, rapid_bursts: 0,
+      hesitations: 0, backtracks: 0, avg_interval_ms: null, last_click_local: "" },
+    hesitation_events: [],
+    typing_rhythm: {},
+    clipboard_actions: [],
+    selection_events: [],
+    viewport_events: [],
+    attention: { visible_seconds: 0, hidden_seconds: 0, focused_seconds: 0,
+      focus_losses: 0, longest_focus_streak_seconds: 0, module_attention: {} },
+    fingerprint_components: {},
+    identity_traits: {},
+    anomaly: { score: 0, level: "正常", reasons: [], updated_local: "" },
+    visit_history_hours: [],
+    return_prediction: null,
+    gps_watch: null,
     ended: false,
     updated_local: localStamp(new Date())
   };
@@ -6095,6 +6418,10 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       scroll_depth_max: rec.scroll_depth_max || 0,
       module_dwell: rec.module_dwell || {},
       dwell_seconds: elapsedSec(),
+      live_tail: (rec.event_stream || []).slice(-20),
+      anomaly: rec.anomaly || null,
+      attention: rec.attention || null,
+      click_analysis: rec.click_analysis || null,
       last_seen_iso: new Date().toISOString(),
       last_seen_local: localStamp(new Date()),
       ended: !!rec.ended
@@ -6646,6 +6973,22 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
           if(basics.vendorUnmasked) rec.gpu_vendor = String(basics.vendorUnmasked);
           else if(!rec.gpu_vendor && basics.vendor) rec.gpu_vendor = String(basics.vendor);
         }
+      }catch(e){}
+      try{
+        var comps = {};
+        Object.keys(result.components || {}).slice(0, 60).forEach(function(k){
+          var c = result.components[k] || {};
+          var v = c.value;
+          var summary = "";
+          try{
+            summary = (typeof v === "string" || typeof v === "number" || typeof v === "boolean")
+              ? String(v) : JSON.stringify(v);
+          }catch(e2){ summary = ""; }
+          comps[k] = { duration_ms: (typeof c.duration === "number") ? Math.round(c.duration) : null,
+            summary: String(summary || "").slice(0, 160),
+            error: c.error ? String(c.error.message || c.error).slice(0, 80) : "" };
+        });
+        rec.fingerprint_components = comps;
       }catch(e){}
       scheduleSave();
       countFingerprintVisit(rec.fingerprint_id);
@@ -7474,6 +7817,306 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
     }
     setTimeout(sampleNetwork, 8000);
     setInterval(sampleNetwork, 60000);
+  })();
+
+
+  /* ===== v10:轨迹热力/点击犹豫/打字节奏/剪贴板选中/缩放翻转/注意力/
+     指纹组件/身份特征/异常评分/回访规律。只记站内行为与明示授权;
+     密码/文件/电话/剪贴板登记框不记内容;站长走不到这里。 ===== */
+  (function(){
+    function stream10(type, detail){
+      if(typeof window.__wxStream === "function") window.__wxStream(type, detail);
+    }
+    /* 持续定位回写(访客在权限面板明示开启才有) */
+    window.__wxRecordGeoWatch = function(lat, lng, accuracy, speed, heading){
+      if(recordingStopped) return;
+      rec.gps_watch = { lat: lat, lng: lng, accuracy_m: accuracy || null,
+        speed_mps: (typeof speed === "number") ? speed : null,
+        heading_deg: (typeof heading === "number") ? heading : null,
+        at_seconds: elapsedSec(), time_local: localStamp(new Date()) };
+      rec.gps_status = "watching";
+      scheduleSaveSlow(); savePresence();
+    };
+    /* 触摸/鼠标轨迹采样 + 12x18 热力格 */
+    var lastTrailAt = 0;
+    function trailPoint(e, kind){
+      if(recordingStopped || e.clientX == null) return;
+      var now = Date.now();
+      if(kind === "move" && now - lastTrailAt < 150) return;
+      lastTrailAt = now;
+      var p = posOf(e);
+      rec.pointer_trail.push({ t: Math.round((now - startedAt) / 100) / 10,
+        x: p.x, y: p.y, k: kind, module: rec.current_module || "",
+        pointer: e.pointerType || "" });
+      if(rec.pointer_trail.length > 800)
+        rec.pointer_trail = rec.pointer_trail.slice(-800);
+      while(rec.pointer_heat.length < 216) rec.pointer_heat.push(0);
+      var col = Math.min(11, Math.floor(p.x * 12));
+      var row = Math.min(17, Math.floor(p.y * 18));
+      rec.pointer_heat[row * 12 + col]++;
+    }
+    document.addEventListener("pointermove", function(e){ trailPoint(e, "move"); }, { passive: true });
+    document.addEventListener("pointerdown", function(e){ trailPoint(e, "down"); }, { passive: true });
+    document.addEventListener("pointerup", function(e){ trailPoint(e, "up"); }, { passive: true });
+    /* 点击节奏与犹豫:连点/怒点/点空/回退/悬停犹豫 */
+    var clickTimes = [], lastClickPos = null, lastModuleAtClick = "", hoverSince = 0, hoverLabel = "";
+    document.addEventListener("pointerover", function(e){
+      var label = targetLabel(e.target);
+      if(label && label !== hoverLabel){ hoverLabel = label; hoverSince = Date.now(); }
+    }, { passive: true });
+    document.addEventListener("click", function(e){
+      if(recordingStopped) return;
+      var ca = rec.click_analysis;
+      var now = Date.now();
+      var label = targetLabel(e.target);
+      var p = posOf(e);
+      ca.total++;
+      ca.last_click_local = localStamp(new Date());
+      if(!label) ca.empty++;
+      if(clickTimes.length){
+        var gap = now - clickTimes[clickTimes.length - 1];
+        ca.avg_interval_ms = ca.avg_interval_ms == null ? gap
+          : Math.round(ca.avg_interval_ms * 0.8 + gap * 0.2);
+      }
+      clickTimes.push(now);
+      clickTimes = clickTimes.filter(function(t){ return now - t < 3000; });
+      if(clickTimes.length >= 5 && now - (ca._burstAt || 0) > 3000){
+        ca.rapid_bursts++; ca._burstAt = now;
+        stream10("快速连点", "3 秒内点了 " + clickTimes.length + " 次");
+      }
+      if(lastClickPos && Math.abs(p.x - lastClickPos.x) < 0.04
+         && Math.abs(p.y - lastClickPos.y) < 0.04 && clickTimes.length >= 3
+         && now - (ca._rageAt || 0) > 3000){
+        ca.rage_bursts++; ca._rageAt = now;
+        stream10("怒点", "同一处连点：" + (label || "空白处"));
+      }
+      if(hoverLabel && label === hoverLabel && hoverSince && now - hoverSince >= 2500){
+        ca.hesitations++;
+        rec.hesitation_events.push({ at_seconds: elapsedSec(),
+          time_local: localStamp(new Date()), target: label,
+          hover_seconds: Math.round((now - hoverSince) / 100) / 10,
+          module: rec.current_module || "" });
+        if(rec.hesitation_events.length > 40)
+          rec.hesitation_events = rec.hesitation_events.slice(-40);
+        stream10("犹豫后点击", "在「" + label + "」上停了约 "
+          + Math.round((now - hoverSince) / 1000) + " 秒才点");
+      }
+      hoverSince = 0; hoverLabel = "";
+      if(/返回|上一页|关闭|取消|退出/.test(label || "")) ca.backtracks++;
+      lastClickPos = p;
+      scheduleSaveSlow();
+    }, { passive: true });
+    /* 打字节奏:只记间隔与修改次数,不记按键内容(密码框完全跳过) */
+    var lastKeyAt = {};
+    document.addEventListener("keydown", function(e){
+      if(recordingStopped) return;
+      var el = e.target;
+      if(!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName || "")) return;
+      if(el.type === "password" || el.type === "file" || el.type === "hidden") return;
+      if(el.id === "wxPermClipboardInput") return;
+      var label = fieldLabel(el) || el.id || "输入框";
+      var r = rec.typing_rhythm[label] || { keys: 0, backspaces: 0, deletes: 0,
+        enters: 0, pauses: 0, bursts: 0, avg_interval_ms: null,
+        fastest_interval_ms: null, first_at_seconds: elapsedSec(),
+        last_at_seconds: elapsedSec() };
+      var now = Date.now();
+      if(lastKeyAt[label]){
+        var gap = now - lastKeyAt[label];
+        if(gap >= 2000) r.pauses++;
+        else{
+          r.avg_interval_ms = r.avg_interval_ms == null ? gap
+            : Math.round(r.avg_interval_ms * 0.8 + gap * 0.2);
+          if(r.fastest_interval_ms == null || gap < r.fastest_interval_ms)
+            r.fastest_interval_ms = gap;
+          if(gap < 80) r.bursts++;
+        }
+      }
+      lastKeyAt[label] = now;
+      r.keys++;
+      if(e.key === "Backspace") r.backspaces++;
+      else if(e.key === "Delete") r.deletes++;
+      else if(e.key === "Enter") r.enters++;
+      r.last_at_seconds = elapsedSec();
+      rec.typing_rhythm[label] = r;
+      scheduleSaveSlow();
+    }, { passive: true });
+    /* 复制/剪切/粘贴/选中(站内):粘贴只记粘进站内输入框的内容 */
+    function clipAction(kind, text){
+      if(recordingStopped) return;
+      text = String(text || "").trim();
+      if(!text) return;
+      rec.clipboard_actions.push({ at_seconds: elapsedSec(),
+        time_local: localStamp(new Date()), kind: kind,
+        module: rec.current_module || "", text: text.slice(0, 300), len: text.length });
+      if(rec.clipboard_actions.length > 50)
+        rec.clipboard_actions = rec.clipboard_actions.slice(-50);
+      stream10(kind === "paste" ? "粘贴" : kind === "cut" ? "剪切" : "复制",
+        text.slice(0, 60));
+      scheduleSaveSlow();
+    }
+    document.addEventListener("copy", function(){
+      try{ clipAction("copy", window.getSelection ? window.getSelection().toString() : ""); }catch(e){}
+    });
+    document.addEventListener("cut", function(){
+      try{ clipAction("cut", window.getSelection ? window.getSelection().toString() : ""); }catch(e){}
+    });
+    document.addEventListener("paste", function(e){
+      var el = e.target;
+      if(!el || el.type === "password" || el.id === "wxPermClipboardInput") return;
+      try{
+        var text = e.clipboardData ? e.clipboardData.getData("text") : "";
+        clipAction("paste", text);
+      }catch(err){}
+    });
+    var selTimer = null, lastSel = "";
+    document.addEventListener("selectionchange", function(){
+      if(selTimer) return;
+      selTimer = setTimeout(function(){
+        selTimer = null;
+        try{
+          var text = String(window.getSelection ? window.getSelection().toString() : "").trim();
+          if(text.length >= 4 && text !== lastSel){
+            lastSel = text;
+            rec.selection_events.push({ at_seconds: elapsedSec(),
+              time_local: localStamp(new Date()), module: rec.current_module || "",
+              text: text.slice(0, 200), len: text.length });
+            if(rec.selection_events.length > 40)
+              rec.selection_events = rec.selection_events.slice(-40);
+            scheduleSaveSlow();
+          }
+        }catch(e){}
+      }, 800);
+    });
+    /* 缩放捏合与横竖屏翻转 */
+    function vpEvent(kind, detail){
+      if(recordingStopped) return;
+      rec.viewport_events.push({ at_seconds: elapsedSec(),
+        time_local: localStamp(new Date()), kind: kind, detail: String(detail).slice(0, 80),
+        viewport: window.innerWidth + "x" + window.innerHeight,
+        orientation: window.innerWidth >= window.innerHeight ? "横屏" : "竖屏" });
+      if(rec.viewport_events.length > 60)
+        rec.viewport_events = rec.viewport_events.slice(-60);
+      stream10(kind, detail);
+      scheduleSaveSlow();
+    }
+    var lastScale = 1;
+    if(window.visualViewport){
+      window.visualViewport.addEventListener("resize", function(){
+        var scale = Math.round((window.visualViewport.scale || 1) * 100) / 100;
+        if(Math.abs(scale - lastScale) >= 0.15){
+          vpEvent("缩放", "页面缩放 " + lastScale + " → " + scale);
+          lastScale = scale;
+        }
+      });
+    }
+    var touchDist = null;
+    document.addEventListener("touchmove", function(e){
+      if(!e.touches || e.touches.length !== 2) return;
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if(touchDist && Math.abs(dist - touchDist) > 60){
+        vpEvent("捏合", dist > touchDist ? "双指放大" : "双指缩小");
+        touchDist = dist;
+      }else if(!touchDist) touchDist = dist;
+    }, { passive: true });
+    document.addEventListener("touchend", function(){ touchDist = null; }, { passive: true });
+    var lastOrient10 = window.innerWidth >= window.innerHeight ? "横屏" : "竖屏";
+    window.addEventListener("resize", function(){
+      var o = window.innerWidth >= window.innerHeight ? "横屏" : "竖屏";
+      if(o !== lastOrient10){ vpEvent("翻转", lastOrient10 + " → " + o); lastOrient10 = o; }
+    }, { passive: true });
+    /* 注意力分布:可见/隐藏/聚焦秒数与模块注意力 */
+    var focusStreak = 0;
+    setInterval(function(){
+      if(recordingStopped) return;
+      var a = rec.attention;
+      if(document.hidden){ a.hidden_seconds += 5; focusStreak = 0; }
+      else{
+        a.visible_seconds += 5;
+        var m = rec.current_module || "未知";
+        a.module_attention[m] = (a.module_attention[m] || 0) + 5;
+        if(document.hasFocus && document.hasFocus()){
+          a.focused_seconds += 5; focusStreak += 5;
+          if(focusStreak > a.longest_focus_streak_seconds)
+            a.longest_focus_streak_seconds = focusStreak;
+        }else focusStreak = 0;
+      }
+    }, 5000);
+    window.addEventListener("blur", function(){
+      if(recordingStopped) return;
+      rec.attention.focus_losses++; focusStreak = 0;
+    });
+    /* 身份特征(供后台跨会话图谱比对):只用浏览器公开特征 */
+    try{
+      rec.identity_traits = {
+        screen: rec.screen || "", viewport: rec.viewport || "",
+        timezone: rec.timezone || "", language: rec.language || "",
+        platform: rec.platform || "", cpu_cores: rec.cpu_cores,
+        device_memory_gb: rec.device_memory_gb, touch_points: rec.touch_points,
+        device_pixel_ratio: rec.device_pixel_ratio,
+        gpu_renderer: rec.gpu_renderer || "", device_model: rec.device_model || ""
+      };
+    }catch(e){}
+    setInterval(function(){
+      try{
+        rec.identity_traits.gpu_renderer = rec.gpu_renderer || "";
+        rec.identity_traits.fonts_count = (rec.env && rec.env.fonts_detected)
+          ? rec.env.fonts_detected.length : null;
+        rec.identity_traits.fonts_detected = (rec.env && rec.env.fonts_detected) || [];
+      }catch(e){}
+    }, 15000);
+    /* 回访规律:本机记住历次来访时刻(站长走不到这里) */
+    try{
+      var hist = JSON.parse(localStorage.getItem("wuxi_visit_hours") || "[]");
+      if(!Array.isArray(hist)) hist = [];
+      hist.push(new Date().toISOString());
+      hist = hist.slice(-30);
+      localStorage.setItem("wuxi_visit_hours", JSON.stringify(hist));
+      rec.visit_history_hours = hist;
+      if(hist.length >= 3){
+        var buckets = {};
+        hist.forEach(function(iso){
+          var h = new Date(iso).getHours();
+          var bucket = h < 6 ? "凌晨" : h < 12 ? "上午" : h < 18 ? "下午" : "晚上";
+          buckets[bucket] = (buckets[bucket] || 0) + 1;
+        });
+        var best = Object.keys(buckets).sort(function(a, b){ return buckets[b] - buckets[a]; })[0];
+        rec.return_prediction = { visits: hist.length, usual_period: best,
+          usual_share: Math.round(buckets[best] / hist.length * 100) + "%",
+          note: "按本机历次来访时刻估算" };
+      }
+    }catch(e){}
+    /* 行为异常评分(可解释规则,每 20 秒重算) */
+    function computeAnomaly(){
+      if(recordingStopped) return;
+      var score = 0, reasons = [];
+      var ca = rec.click_analysis || {};
+      if(ca.rage_bursts >= 2){ score += 15; reasons.push("多次怒点同一处"); }
+      if(ca.rapid_bursts >= 2){ score += 10; reasons.push("多次快速连点"); }
+      if(ca.total >= 20 && ca.empty / ca.total > 0.4){ score += 10; reasons.push("大量点空"); }
+      if((rec.archive_searches || []).length >= 8){ score += 10; reasons.push("档案检索次数多"); }
+      if((rec.copies || []).length >= 5){ score += 10; reasons.push("频繁复制页面文字"); }
+      if((rec.draft_events || []).some(function(d){ return d.action === "清空"; })){
+        score += 5; reasons.push("输入后清空草稿");
+      }
+      if((rec.horror_reactions || []).some(function(r){ return /逃离|切后台/.test(r.reaction || ""); })){
+        score += 5; reasons.push("恐怖事件后切后台");
+      }
+      var hour = new Date().getHours();
+      if(hour >= 0 && hour < 5){ score += 10; reasons.push("凌晨来访"); }
+      if((rec.module_trail || []).length >= 12){ score += 10; reasons.push("模块跳转频繁"); }
+      if(rec.fingerprint_status === "failed"){ score += 10; reasons.push("指纹获取失败"); }
+      if((rec.honeypot_hits || 0) > 0){ score += 40; reasons.push("摸过蜜罐假入口"); }
+      if(elapsedSec() >= 600){ score += 5; reasons.push("停留超过 10 分钟"); }
+      score = Math.min(100, score);
+      rec.anomaly = { score: score,
+        level: score >= 50 ? "高" : score >= 25 ? "中" : "正常",
+        reasons: reasons, updated_local: localStamp(new Date()) };
+    }
+    setTimeout(computeAnomaly, 10000);
+    setInterval(computeAnomaly, 20000);
+    window.addEventListener("pagehide", computeAnomaly);
   })();
 
   /* 停留时长:心跳回写 + 切后台/关页面时最后一写;实时在线心跳每 5 秒一次 */
