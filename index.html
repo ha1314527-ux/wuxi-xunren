@@ -13452,6 +13452,18 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
     b.addEventListener("click", fn); return b;
   }
   function p(text, cls){ var d = document.createElement("div"); d.className = cls || "wx-quest-text"; d.textContent = text; return d; }
+  /* 选项每次打开随机打乱(Fisher-Yates):正确答案位置均匀分布,不再固定第一项 */
+  function shuffled(arr){
+    var a = arr.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function appendShuffled(row, items){
+    shuffled(items).forEach(function(it){ row.appendChild(btn(it[0], it[1], it[2])); });
+  }
 
   function openQuest(id){
     if(id === "rules") return questRules();
@@ -13497,8 +13509,10 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
       clock.textContent = sec >= 60 ? "03:14:0" + (sec-60) : "03:13:" + sec;
       if(sec === 60){
         msg.textContent = "03:14。雾里有人说：「我在。」";
-        row.appendChild(btn("应答：你在哪？", function(){ finish(false, "你应答了。雾里安静下来，像在记你的声音。守则第三条：不要应答。"); }));
-        row.appendChild(btn("不应答，装没听见", function(){ finish(true, "你没应答。03:14 过后，雾里那句「我在」散了。过关。"); }));
+        appendShuffled(row, [
+          ["应答：你在哪？", function(){ finish(false, "你应答了。雾里安静下来，像在记你的声音。守则第三条：不要应答。"); }],
+          ["不应答，装没听见", function(){ finish(true, "你没应答。03:14 过后，雾里那句「我在」散了。过关。"); }]
+        ]);
         waitTimer = setTimeout(function(){ finish(true, "你忍住了 5 秒没点。03:14 过后，声音散了。过关。"); }, 5000);
       }
     }, 1000);
@@ -13513,16 +13527,18 @@ window.__wxAiAssistant = { kbSize: KB.length, ask: answerQuestion};
     function draw(){ line.textContent = "🧍".repeat(9 - step) + "👤" + "·".repeat(step) + " 登记桌"; }
     draw();
     var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
-    row.appendChild(btn("往前挪一步", function(){
+    appendShuffled(row, [
+    ["往前挪一步", function(){
       step++; draw();
       var lines = ["队伍动了一格。没人说话。","前面的人回头看了一眼，又转回去。","雾更浓了，登记桌还看不清。","有人小声说：03:14 前后队伍最长。","你听见队尾有人说「我在队尾」。别应答。","快到了。不要数还剩几个。","登记桌上有一本册子，翻开的那页是空的。","最后一步。"];
       msg.textContent = lines[Math.min(step-1, lines.length-1)];
       if(step >= 8){ msg.textContent = "轮到你了。册子上写着你的名字，墨还没干。过关。"; row.innerHTML = ""; complete("queue"); }
-    }));
-    row.appendChild(btn("数一数前面几个人", function(){
+    }],
+    ["数一数前面几个人", function(){
       step = 0; draw();
       msg.textContent = "你刚数到第三个，队伍就散了，你又站回了最后。守则第七条：不要数人数。重排。";
-    }));
+    }]
+    ]);
   }
 
   function questSuyu(){
@@ -13534,7 +13550,7 @@ var links = [
 { t:"wuxi-xian.net/news/WX-039", ok:false, why:"域名对了，人不对：WX-039 是林晓东，状态正在回来。别点他的。"},
 { t:"wuxi://notice/WX-0000?from=offline", ok:false, why:"WX-0000 不在名单里。点开之前，先想想守则。"}
 ];
-    links.sort(function(){ return Math.random() - 0.5; });
+    links = shuffled(links);
     var msg = p(""); 
     links.forEach(function(l){
       var b = btn(l.t, function(){
@@ -13578,7 +13594,7 @@ var links = [
       }
       add("him", rounds[i].ask);
       row.innerHTML = "";
-      rounds[i].opts.forEach(function(o){
+      shuffled(rounds[i].opts).forEach(function(o){
         row.appendChild(btn(o.t, function(){
           add("me", o.t);
           if(o.ok){ i++; setTimeout(round, 500); }
@@ -13602,14 +13618,16 @@ var links = [
     var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
     function choices(){
       row.innerHTML = "";
-      row.appendChild(btn("等雨，不冒雾", function(){
+      appendShuffled(row, [
+      ["等雨，不冒雾", function(){
         day++;
         if(day > 3){ msg.textContent = "第三日夜里，雨落下来了。雾散了一半，名单上的名字清晰了一点。过关。"; row.innerHTML = ""; complete("fog3"); }
         else{ msg.textContent = "第" + ["","一","二","三"][day] + "日：" + (day === 2 ? "雾更重了，有人在雾里喊全名，没人应。" : "天阴得像傍晚，03:14 的钟声闷闷的。"); choices(); }
-      }));
-      row.appendChild(btn("冒雾赶路", function(){
+      }],
+      ["冒雾赶路", function(){
         day = 1; msg.textContent = "你在雾里走了很久，又回到桥头。守则第二条：雨未降，雾不可冒行。重来。"; choices();
-      }));
+      }]
+      ]);
     }
     choices();
   }
@@ -13619,7 +13637,7 @@ var links = [
     body.appendChild(p("引雨散雾要付代价，谁去登记抉择，谁的名字就会从名单上淡下去。选一个人，结局写进你的登记册。可以改选，结局跟着变。"));
     var msg = p(state.ending ? ENDINGS[state.ending] : "", "wx-quest-big"); body.appendChild(msg);
     var row = document.createElement("div"); row.className = "wx-quest-btns"; body.appendChild(row);
-    [["akai","让阿凯去"],["tanshouyi","让谭守一去"],["suyu","让苏雨去"]].forEach(function(pair){
+    shuffled([["akai","让阿凯去"],["tanshouyi","让谭守一去"],["suyu","让苏雨去"]]).forEach(function(pair){
       row.appendChild(btn(pair[1], function(){
         state.ending = pair[0]; msg.textContent = ENDINGS[pair[0]];
         report(); complete("jiaoji", pair[1]); render();
@@ -13633,7 +13651,7 @@ var links = [
     var pairs = [["苏雨","11月14日"],["陈志强","11月3日"],["林晓东","11月21日"],["范小春","11月5日"]];
     var cards = [];
     pairs.forEach(function(pr, idx){ cards.push({ t:pr[0], k:idx }); cards.push({ t:pr[1], k:idx }); });
-    cards.sort(function(){ return Math.random() - 0.5; });
+    cards = shuffled(cards);
     var grid = document.createElement("div"); grid.className = "wx-quest-grid"; body.appendChild(grid);
     var msg = p(""); body.appendChild(msg);
     var open = [], matched = 0, lock = false;
@@ -13853,7 +13871,10 @@ play:function(i,step){var e=EPS[i];this.title("QQ — "+e.who);
   +"</p><button class='choice' onclick='V2.qq()'>回 QQ 选下一集</button>"
   +(i===0?"<button class='choice' onclick='V2.ie()'>去寻人网注册登录</button>":"");return}
  var st=e.steps[step],h="<div class='sys'>"+esc(e.t)+" · "+(step+1)+"/"+e.steps.length+" · 凌晨 03:14 信号窗口</div><div class='msg them'><b>"+esc(e.who)+"</b><br>"+esc(st.m)+"</div>";
- st.c.forEach(function(c,j){h+="<button class='choice' onclick='V2.pick("+i+","+step+","+j+")'>"+esc(c[0])+"</button>"});
+ /* 选项每次打开随机打乱(Fisher-Yates),正确项位置均匀,不再固定第一项 */
+ var order=st.c.map(function(_,j){return j});
+ for(var k=order.length-1;k>0;k--){var r=Math.floor(Math.random()*(k+1)),tmp=order[k];order[k]=order[r];order[r]=tmp}
+ order.forEach(function(j){var c=st.c[j];h+="<button class='choice' onclick='V2.pick("+i+","+step+","+j+")'>"+esc(c[0])+"</button>"});
  el("v2body").innerHTML=h;el("v2body").scrollTop=0},
 pick:function(i,step,j){var c=EPS[i].steps[step].c[j],self=this;
  if(c[1]===1){el("v2body").innerHTML+="<div class='msg me'>"+esc(c[0])+"</div>";setTimeout(function(){self.play(i,step+1)},450)}
@@ -14019,10 +14040,11 @@ V2.timeline=function(){cur="timeline";V2.title("时间线调查");
 V2.timelineRun=function(){var c=[].slice.call(document.querySelectorAll(".v20tl:checked")).map(function(x){return +x.value});
  document.getElementById("v20tlout").textContent=(c.indexOf(4)>=0&&c.indexOf(5)>=0)?"已发现联系：26日消失、27/28重现，死亡早于引路——时间矛盾成立。":"证据不足：再看看陈志强消失与重现的日期。03:14 与 15:14 是两个锚点，15:13 不存在。"};
 V2.memoryCheck=function(){cur="memory";V2.title("记忆校验");
+ var memOpts=[[0,"她的生日变了"],[1,"她的名字被从集体记录抹掉，但登记册还在"],[2,"什么都没变"]];
+ for(var k=memOpts.length-1;k>0;k--){var r=Math.floor(Math.random()*(k+1)),tmp=memOpts[k];memOpts[k]=memOpts[r];memOpts[r]=tmp}
  body().innerHTML="<h3>记忆校验</h3><p>旧笔记：苏雨，四川人，20岁，生日3月14。当前档案：苏雨，状态正在回来，分班表无此人。哪项变了？</p>"
- +"<button class='choice' onclick='V2.memRun(0)'>她的生日变了</button>"
- +"<button class='choice' onclick='V2.memRun(1)'>她的名字被从集体记录抹掉，但登记册还在</button>"
- +"<button class='choice' onclick='V2.memRun(2)'>什么都没变</button><div class='v20-out' id='v20mem'></div>"};
+ +memOpts.map(function(o){return "<button class='choice' onclick='V2.memRun("+o[0]+")'>"+o[1]+"</button>"}).join("")
+ +"<div class='v20-out' id='v20mem'></div>"};
 V2.memRun=function(i){document.getElementById("v20mem").textContent=i===1?"校验通过：名字被抹、登记留档。所有人忘了苏雨，只有林晓东还记得。":"校验未通过：对照旧笔记与当前档案，变化在集体记录，不在生日。"};
 })();
 </script>
