@@ -1008,7 +1008,7 @@
   .auth-card input{width:100%;padding:10px;border:1px solid var(--line);background:#fffdf4;font-family:inherit;font-size:16px;min-height:44px;}
   .auth-submit{width:100%;padding:10px;background:#245c35;color:#f4efdf;border:1px solid #0d1d13;font-family:inherit;font-size:15px;letter-spacing:3px;cursor:pointer;}
   .auth-submit:disabled{opacity:.6;cursor:default;}
-  .auth-turnstile{display:none;margin:4px 0 12px;min-height:52px;max-height:76px;overflow:hidden;align-items:center;justify-content:center;}
+  .auth-turnstile{display:flex;margin:4px 0 12px;min-height:52px;max-height:76px;overflow:hidden;align-items:center;justify-content:center;}
   .auth-turnstile .cf-turnstile{width:100%;}
   .auth-turnstile-hint{font-size:12px;color:var(--muted,#6b6b5a);text-align:center;line-height:1.6;}
   .auth-msg{min-height:22px;font-size:13px;color:var(--warn);margin:8px 0 0;}
@@ -1198,7 +1198,7 @@
       <details class="auth-legal" role="note"><summary>法律公告（点开看，登录前请知悉）</summary><div class="auth-legal-more"><b>虚构演示，非真实寻人网、非官方机构</b>，人物档案事件均为虚构；禁止冒充官方、模仿真实寻人、上传他人隐私照片/个人信息，内容责任自负，站长可删内容、禁言、封禁。访客将被登记记录（IP/城市/运营商、设备指纹、设备浏览器、电量网络、来访停留、模块、点击滑动轨迹、输入又删除内容、复制文字、时间来源等，供站长查看）；拍照、定位、摄像头、麦克风另行单独同意。数据存云端，服务器可能在境外并跨境传输。未成年须监护人陪同。恐怖/闪烁内容可能致心理不适，光敏闪烁敏感者勿玩，深夜量力，勿模仿剧情、勿线下寻人，保管密码防诈骗假链接，不适立即停止。撤回同意、删除账号、投诉侵权请点下方「举报/投诉」。不同意请关闭离开。完整条款见《用户协议》《隐私政策》。</div></details>
       <label class="auth-remember"><input type="checkbox" id="authRemember" checked onchange="onRememberToggle(this)"><span>记住密码<br><small>仅在自己的设备勾选</small></span></label>
       <label class="auth-remember auth-agree"><input type="checkbox" id="authAgree" onchange="onAuthAgreeToggle(this)"><span>我已阅读并同意<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('terms')">《用户协议》</a>和<a href="#" onclick="event.preventDefault();event.stopPropagation();openAuthDoc('privacy')">《隐私政策》</a>，知悉上述登记记录范围；未勾选不能登录或注册。</span></label>
-      <div class="auth-turnstile" id="authTurnstile" hidden aria-hidden="true"></div>
+      <div class="auth-turnstile" id="authTurnstile"></div>
       <button type="submit" class="auth-submit" id="authSubmitBtn" disabled>登录进入</button>
       <p class="auth-msg" id="authMsg"></p>
       <p class="auth-note">注册账号即登录名，系统按伪邮箱「用户名@wuxi.local」登录；输入含 @ 的邮箱则原样使用。与豆包版同一账号库，账号互通。请勿使用真实姓名、电话作账号，密码不要与重要账号相同。勾选记住密码后，本机加密保存，下次打开自动填好；拿到已解锁手机的人也能一键登录，请仅在自己的设备勾选。<br><a href="#" onclick="event.preventDefault();openWxReport()">举报 / 投诉（内容·账号·侵权隐私）</a></p>
@@ -4836,7 +4836,7 @@ async function insertWithIdentity(table, payload, selectSingle){
 }
 /* Cloudflare Turnstile 人机验证:Site Key 为公开钥匙。后台未开启 CAPTCHA 时服务端忽略 token;
    组件加载失败时允许无 token 提交,不把访客锁在墙外。 */
-const TURNSTILE_ENABLED = false; /* 后台 CAPTCHA 未开启,token 被服务端忽略;华为 WebView 加载卡/失败,默认关闭不挡登录。后台开启后改 true 并显示容器。 */
+const TURNSTILE_ENABLED = true; /* 2026-12-20 站长要求开启:登录/注册须完成人机验证(组件加载失败时仍允许无 token 提交,不把访客锁死)。服务端校验须在 Supabase 后台开启 CAPTCHA 并填 Turnstile secret 后才真正生效。 */
 window.__WX_TURNSTILE_ENABLED = TURNSTILE_ENABLED;
 const TURNSTILE_SITE_KEY = "0x4AAAAAAGwsq8vkvEjXqRMg";
 let turnstileToken = "";
