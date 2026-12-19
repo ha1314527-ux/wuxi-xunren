@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://dxktfoptrkdkyrcilpsj.supabase.co" crossorigin>
 <link rel="preconnect" href="https://uyixbibowisghhtpjogv.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://challenges.cloudflare.com">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https://uyixbibowisghhtpjogv.supabase.co wss://uyixbibowisghhtpjogv.supabase.co https://dxktfoptrkdkyrcilpsj.supabase.co wss://dxktfoptrkdkyrcilpsj.supabase.co https://api64.ipify.org https://api.ipify.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https://uyixbibowisghhtpjogv.supabase.co wss://uyixbibowisghhtpjogv.supabase.co https://dxktfoptrkdkyrcilpsj.supabase.co wss://dxktfoptrkdkyrcilpsj.supabase.co https://api64.ipify.org https://api.ipify.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <style>
   :root{
     --bg:#d8d2bd;
@@ -3341,11 +3341,11 @@ function renderHomeList(keyword){
   });
   tbody.innerHTML = list.length ? list.map(p=>`
     <tr${p.source === "cloud-upload" ? ' class="cloud-upload-row"' : ""}>
-      <td><a onclick="openArchive('${escapeHtml(p.id)}')">${escapeHtml(p.name)}</a>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}${(p.contact_name || p.contact_phone) ? `<div class="small cloud-contact">联系人：${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ 电话：${escapeHtml(maskPhone(p.contact_phone))}` : ""}</div>` : ""}</td>
+      <td><a onclick="openArchive('${wxSafeId(p.id)}')">${escapeHtml(p.name)}</a>${p.source === "cloud-upload" ? ' <span class="cloud-tag">云端新增</span>' : ""}${(p.contact_name || p.contact_phone) ? `<div class="small cloud-contact">联系人：${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ 电话：${escapeHtml(maskPhone(p.contact_phone))}` : ""}</div>` : ""}</td>
       <td>${escapeHtml(p.missing)}</td>
       <td>${escapeHtml(p.place)}</td>
       <td>${statusBadge(p)}</td>
-      <td><a onclick="openArchive('${escapeHtml(p.id)}')">查看档案</a></td>
+      <td><a onclick="openArchive('${wxSafeId(p.id)}')">查看档案</a></td>
     </tr>
   `).join("") : `<tr><td colspan="5">没有找到匹配档案。</td></tr>`;
   const homeTip = document.getElementById("homeTip");
@@ -3384,7 +3384,7 @@ function renderNoticeBoard(){
       ${(p.contact_name || p.contact_phone) ? `<div class="paper-row"><b>联系人：</b>${escapeHtml(p.contact_name || "未填写")}${p.contact_phone ? ` ｜ <b>联系电话：</b>${escapeHtml(maskPhone(p.contact_phone))}` : ""}</div>` : ""}
       <div class="paper-row"><b>档案编号：</b>${escapeHtml(p.id)}</div>
       <div class="paper-status">状态：${p.source === "visitor" ? `<span class="status returning visitor-returning">正在回来</span>` : p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${["back","returning","missing","pending"].includes(p.statusClass) ? p.statusClass : "pending"}">${escapeHtml(p.status)}</span>`}</div>
-      <span class="paper-link" onclick="openArchive('${escapeHtml(p.id)}')">查看完整档案</span>
+      <span class="paper-link" onclick="openArchive('${wxSafeId(p.id)}')">查看完整档案</span>
     </article>
   `).join("") : `<div class="card">没有符合条件的寻人启事。</div>`;
 
@@ -3414,16 +3414,16 @@ function renderTeamList(keyword=""){
   });
   box.innerHTML = list.length ? list.map(p=>`
     <div class="card team-file">
-      <div class="photo team-photo" data-team-id="${p.id}" role="button" tabindex="0" aria-label="点击放大查看${p.name}照片">${p.photo ? `<img loading="lazy" decoding="async" src="${p.photo}" alt="${p.name}证件照" style="width:100%;height:100%;object-fit:cover;display:block;border:0">` : `雾溪调查团<br>档案占位`}<span class="photo-zoom">点击放大</span></div>
+      <div class="photo team-photo" data-team-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="点击放大查看${escapeHtml(p.name)}照片">${p.photo ? `<img loading="lazy" decoding="async" src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}证件照" style="width:100%;height:100%;object-fit:cover;display:block;border:0">` : `雾溪调查团<br>档案占位`}<span class="photo-zoom">点击放大</span></div>
       <h3>${escapeHtml(p.name)} <span class="small">${escapeHtml(p.id)}</span></h3>
-      <div class="meta">称呼：${p.alias} ｜ 身份：${p.role} ｜ 状态：${p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${p.statusClass}">${p.status}</span>`}</div>
+      <div class="meta">称呼：${escapeHtml(p.alias)} ｜ 身份：${escapeHtml(p.role)} ｜ 状态：${p.name === "林晓东" ? `<span class="status glitch-status" data-glitch-status="1" data-back="已回来" data-returning="正在回来">正在回来</span>` : `<span class="status ${escapeHtml(p.statusClass)}">${escapeHtml(p.status)}</span>`}</div>
       <div class="team-grid">
-        <div><b>生日：</b>${p.birth || "资料待补"}</div>
-        <div><b>登记时间：</b>${p.filed}</div>
-        <div><b>核查状态：</b>${p.verify}</div>
-        <div><b>资料来源：</b>${p.source}</div>
-        <div><b>交叉索引：</b>${p.cross}</div>
-        <div><b>资料页警示：</b>${p.warning || "暂无"}</div>
+        <div><b>生日：</b>${escapeHtml(p.birth || "资料待补")}</div>
+        <div><b>登记时间：</b>${escapeHtml(p.filed)}</div>
+        <div><b>核查状态：</b>${escapeHtml(p.verify)}</div>
+        <div><b>资料来源：</b>${escapeHtml(p.source)}</div>
+        <div><b>交叉索引：</b>${escapeHtml(p.cross)}</div>
+        <div><b>资料页警示：</b>${escapeHtml(p.warning || "暂无")}</div>
       </div>
       <div class="clear"></div>
       <p class="small">本档案为虚构剧情整理，不对应任何真实人物、机构或事件；“核查状态”仅表示本站剧情资料完整度。</p>
@@ -3441,9 +3441,9 @@ function openTeamPhoto(id){
   document.getElementById("lbTitle").textContent = `${p.name} · ${p.id}${p.alias ? "（"+p.alias+"）" : ""}`;
   const needBlur = p.faceBlur !== false;
   const ghost = needBlur
-    ? `<div class="lb-face" aria-hidden="true" style="--lb-src:url('${p.photo}')"><span class="g g1"></span><span class="g g2"></span><span class="g g3"></span></div>`
+    ? `<div class="lb-face" aria-hidden="true" style="--lb-src:url('${escapeHtml(p.photo)}')"><span class="g g1"></span><span class="g g2"></span><span class="g g3"></span></div>`
     : "";
-  stage.innerHTML = `<img class="lb-img" src="${p.photo}" alt="${p.name}照片">` + ghost;
+  stage.innerHTML = `<img class="lb-img" src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}照片">` + ghost;
   hint.textContent = needBlur ? "面部影像抖动 · 再次点击照片或空白处退出" : "点击照片或空白处退出";
   mask.classList.remove("hidden");
   document.body.style.overflow = "hidden";
@@ -3478,7 +3478,7 @@ function renderForum(){
   const box = document.getElementById("forumList");
   box.innerHTML = posts.map(post=>`
     <div class="forum-post">
-      <div class="title" onclick="togglePost('${escapeHtml(post.id)}')">${escapeHtml(post.title)}</div>
+      <div class="title" onclick="togglePost('${wxSafeId(post.id)}')">${escapeHtml(post.title)}</div>
       <div class="info">发帖人：${escapeHtml(post.author)} ｜ 时间：${escapeHtml(post.time)} ｜ 编号：${escapeHtml(post.id)}</div>
       <div class="reply hidden" id="post-${escapeHtml(post.id)}">
         <div style="white-space:pre-wrap;margin:8px 0">${escapeHtml(post.content)}</div>
@@ -4084,13 +4084,15 @@ function formatCloudTime(value){
 async function uploadImageToBucket(file){
   if(!supabase) throw new Error("Supabase 客户端未加载");
   const extMap = { "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp", "image/gif":"gif" };
-  const ext = extMap[file.type] || "jpg";
+  if(!file || !extMap[file.type]) throw new Error("只支持 JPG、PNG、WebP、GIF 图片");
+  if(file.size > 2 * 1024 * 1024) throw new Error("图片超过 2MB");
+  const ext = extMap[file.type];
   const safeName = `${Date.now()}-${Math.random().toString(36).slice(2,10)}.${ext || "jpg"}`;
   const path = `${new Date().getFullYear()}/${String(new Date().getMonth()+1).padStart(2,"0")}/${safeName}`;
   const { error } = await supabase.storage.from(SUPABASE_BUCKET).upload(path, file, {
     cacheControl: "3600",
     upsert: false,
-    contentType: extMap[file.type] ? file.type : "image/jpeg"
+    contentType: file.type
   });
   if(error) throw error;
   const { data } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(path);
@@ -4352,7 +4354,7 @@ function renderLocalUploads(){
           <div class="record-meta">登记日期：${escapeHtml(r.date)} ｜ 地点：${escapeHtml(r.place)} ｜ 状态：${escapeHtml(r.status)} ｜ 提交时间：${escapeHtml(r.createdAt)}</div>
           ${(r.contactName || r.contactPhone) ? `<div class="record-meta">联系人：${escapeHtml(r.contactName || "未填写")} ｜ 联系电话：${escapeHtml(maskPhone(r.contactPhone) || "未填写")}</div>` : ""}
         </div>
-        <button type="button" class="delete-btn" onclick="deleteUploadRecord('${escapeHtml(r.id)}')">删除本机记录</button>
+        <button type="button" class="delete-btn" onclick="deleteUploadRecord('${wxSafeId(r.id)}')">删除本机记录</button>
       </div>
       ${r.image && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(r.image.dataUrl || "") ? `<img src="${escapeHtml(r.image.dataUrl)}" alt="${escapeHtml(r.name)}上传图片">` : ""}
       <div class="record-desc">${escapeHtml(r.desc)}</div>
@@ -4539,9 +4541,12 @@ function renderUploads(){
 function escapeHtml(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+/* onclick 内 JS 字符串上下文:HTML 实体转义会被浏览器先解码,必须只留安全字符 */
+function wxSafeId(v){ return String(v == null ? "" : v).replace(/[^A-Za-z0-9_-]/g, ""); }
 /* 只允许 http/https 图片地址,挡 javascript:/data: 等伪协议注入 */
 function safeHttpUrl(u){
   const t = String(u == null ? "" : u).trim();
+  if(/[\s"'`<>\\]/.test(t)) return "";
   return /^https?:\/\//i.test(t) ? t : "";
 }
 /* 公共资料墙不展示完整联系电话,只露前三后二 */
