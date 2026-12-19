@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>快传</title>
+<style>body{font-family:system-ui;background:#0f1420;color:#eee;margin:0;padding:16px;max-width:720px;margin:auto}#list{height:55vh;overflow:auto;background:#171e30;border-radius:12px;padding:12px}.m{margin:8px 0}.me{text-align:right}.b{display:inline-block;background:#263354;padding:8px 12px;border-radius:12px;max-width:80%;word-break:break-all}input,button{padding:11px;border-radius:9px;border:0;margin:4px}button{background:#2e7dff;color:#fff}#msg{width:62%}</style>
+<h2>快传 · 你和Y</h2><p>房间 <b id=room></b>，把链接发给Y，打开就能聊、传文件链接。</p>
+<input id=name placeholder=昵称 value=唸阖>
+<div id=list></div>
+<input id=msg placeholder=输入消息 onkeydown="if(event.key=='Enter')send()"><button onclick=send()>发送</button>
+<input type=file id=file><button onclick=up()>传文件</button>
+<script>
+const SB='https://uyixbibowisghhtpjogv.supabase.co',KEY='sb_publishable_L6Dfn38HhoB76yr7MOF4RQ_Ld904WSP';
+const R=new URLSearchParams(location.search).get('room')||'ny2026';room.textContent=R;
+let msgs=[];
+async function load(){try{let r=await fetch(`${SB}/storage/v1/object/public/photos/chat/${R}.json?t=`+Date.now());if(r.ok)msgs=await r.json()}catch(e){}render()}
+function render(){list.innerHTML=msgs.map(m=>`<div class="m ${m.n==name.value?'me':''}"><span class=b><b>${m.n}</b> ${m.t}</span></div>`).join('');list.scrollTop=1e9}
+async function save(){await fetch(`${SB}/storage/v1/object/photos/chat/${R}.json`,{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json','x-upsert':'true'},body:JSON.stringify(msgs.slice(-200))})}
+async function send(){if(!msg.value.trim())return;msgs.push({n:name.value,t:msg.value.replace(/</g,'&lt;')});msg.value='';render();await save()}
+async function up(){let f=file.files[0];if(!f)return;let p=`chat-files/${R}/${Date.now()}-${f.name}`;let r=await fetch(`${SB}/storage/v1/object/photos/${p}`,{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'x-upsert':'true'},body:f});if(r.ok){msgs.push({n:name.value,t:`<a href="${SB}/storage/v1/object/public/photos/${p}" target=_blank>文件：${f.name}</a>`});render();save()}else alert('上传失败')}
+load();setInterval(load,3000);
+</script>
