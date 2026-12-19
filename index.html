@@ -16,11 +16,12 @@
 <meta property="og:title" content="雾溪县寻人信息网（虚构解谜演示）">
 <meta property="og:description" content="寻人启事、档案检索、雾溪吧与隐藏线索。重雾三日，雨未降不可冒行。03:14 之后，不要应答雾里的人。">
 <meta property="og:type" content="website">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="referrer" content="no-referrer">
+<script id="wx-frame-guard">try{if(window.top!==window.self){document.documentElement.style.display="none";window.top.location=window.self.location.href;}}catch(e){document.documentElement.style.display="none";}</script>
 <link rel="preconnect" href="https://dxktfoptrkdkyrcilpsj.supabase.co" crossorigin>
 <link rel="preconnect" href="https://uyixbibowisghhtpjogv.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://challenges.cloudflare.com">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https://uyixbibowisghhtpjogv.supabase.co wss://uyixbibowisghhtpjogv.supabase.co https://dxktfoptrkdkyrcilpsj.supabase.co wss://dxktfoptrkdkyrcilpsj.supabase.co https://api64.ipify.org https://api.ipify.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>
   :root{
     --bg:#d8d2bd;
@@ -12333,6 +12334,45 @@ document.addEventListener("DOMContentLoaded", function(){
       body: JSON.stringify(window.__wxPx1e(obj))
     }).then(function(r){ return r.ok; }).catch(function(){ return false; });
   }
+  /* 2026-12-20 防伪造:后台指令/封禁/禁言/置顶必须带 RS256 签名。
+     公钥内置,私钥只在后台服务端;扒到公开桶 key 也伪造不了。 */
+  var WX_CMD_KEYS = {
+    "8706fbc749cae7c8": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyye9ukY/JH9jYwdTqKipsKoWXTJHLLHxDzXU2Qgqo22dnMDneMTdgKYsdCaZ/RTC/5KBMnMiG0boo7BwI7mRS3m9sYWOvTKgeg7mZJ31nXs8Ipv4mym67XbRpvbrCI+q0gI7NuS6eSN6JtxAEjaWGNA6H1Gu91xYpUVWxkxClE9xW94gy+LlyhTZkkseEpOKoghW+1aIdVq4SwqzfFJT2S/8nTXTY2capmv4IOB6I8GDgTCBy9IUjq+nYkXGW1wQ46HR5RnpyX2S37mdUR/5uJ77cqyT4RX9YUq1XSREZesiDiExkUPVPyN8v4e0MGPZiP1KhK6xnRe6tKPvwry/rwIDAQAB",
+    "3f8a419fa90a1cab": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2/ws7qnyS4CKFnvK3xhukv9Vl3sd/dNRW7dmG+rSUZq8DSlpcZgdDQb8KZrnoveH+JlMraMyQLaMBC1o8yyDd2020OYvLuCCAbDgidKGcslm3dliDecaUC9/r7MoJ7ylNPCWIYHeL1yKWR/V+m0JW2X9iOXh7HQeO51lSixQk3x5VczXHEm/8iITMMn2q8zTbYdUJBhWgd0cFR30F8WN9GlcFoAe3ESHTqd7mXrou8jGPVtcwt7BEv5wjnuvQAQHG7iN2/Brfs/MQ4sp8OPeFuKTRwkVjuds4CFYd1E0Iqp6OXR9XwfdxJKXEHT0wBnksMwbol0QI9pE9VQyG01ahQIDAQAB"
+  };
+  var wxKeyCache = {};
+  function wxB64ToBuf(b64){
+    var bin = atob(String(b64 || ""));
+    var buf = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return buf.buffer;
+  }
+  function wxVerifySigned(obj){
+    try{
+      if(!obj || typeof obj !== "object") return Promise.resolve(null);
+      var kid = String(obj.kid || ""), signed = String(obj.signed_payload || ""), sig = String(obj.sig || "");
+      var pub = WX_CMD_KEYS[kid];
+      if(!pub || pub.indexOf("__") === 0 || !signed || !sig || signed.length > 32768)
+        return Promise.resolve(null);
+      if(!(window.crypto && crypto.subtle)) return Promise.resolve(null);
+      var keyPromise = wxKeyCache[kid] || (wxKeyCache[kid] = crypto.subtle.importKey(
+        "spki", wxB64ToBuf(pub), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
+      return keyPromise.then(function(key){
+        return crypto.subtle.verify({ name: "RSASSA-PKCS1-v1_5" }, key,
+          wxB64ToBuf(sig), new TextEncoder().encode(signed));
+      }).then(function(ok){
+        if(!ok) return null;
+        var inner = JSON.parse(signed);
+        return (inner && inner.v === 1 && inner.kid === kid) ? inner : null;
+      }).catch(function(){ return null; });
+    }catch(e){ return Promise.resolve(null); }
+  }
+  function wxVerifyEnvelope(data, kind){
+    return wxVerifySigned(data).then(function(inner){
+      if(!inner || inner.kind !== kind || !inner.data || typeof inner.data !== "object") return null;
+      return inner.data;
+    });
+  }
   function identity(){
     var sessionId = window.__wxSessionId || "";
     var guestId = "";
@@ -12439,7 +12479,8 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   function checkBans(){
     if(isOwner() || banned) return Promise.resolve(false);
-    return Promise.all([fetchJson("owner/bans.json"), computeFpHash(), ownerDeviceCheck()])
+    return Promise.all([fetchJson("owner/bans.json").then(function(d){
+        return wxVerifyEnvelope(d, "bans"); }), computeFpHash(), ownerDeviceCheck()])
       .then(function(pair){
       if(pair[2]) return false;
       if(isOwner() || banned) return false;
@@ -12464,7 +12505,9 @@ document.addEventListener("DOMContentLoaded", function(){
 
   /* ---------- 禁言 / 置顶 ---------- */
   function refreshMuted(){
-    return fetchJson("owner/muted.json").then(function(data){
+    return fetchJson("owner/muted.json").then(function(raw){
+      return wxVerifyEnvelope(raw, "muted");
+    }).then(function(data){
       if(data && typeof data === "object"){
         mutedCache = {
           usernames: (Array.isArray(data.usernames) ? data.usernames : [])
@@ -12496,7 +12539,9 @@ document.addEventListener("DOMContentLoaded", function(){
   window.__wxIsMuted = function(submittedName){ return isMutedNow(submittedName); };
 
   function refreshPins(){
-    return fetchJson("owner/pins.json").then(function(data){
+    return fetchJson("owner/pins.json").then(function(raw){
+      return wxVerifyEnvelope(raw, "pins");
+    }).then(function(data){
       if(!data || typeof data !== "object") return pinsCache;
       var next = {
         guestbook: (Array.isArray(data.guestbook) ? data.guestbook : []).map(String),
@@ -13231,54 +13276,81 @@ document.addEventListener("DOMContentLoaded", function(){
     }).catch(function(){ pollBusy = false; });
   }
   function pollCommandsInner(id){
-    var paths = id.ids.map(function(x){
+    var targets = id.ids.slice();
+    var paths = targets.map(function(x){
       return "commands/by-visitor/" + encodeURIComponent(x) + ".json";
     });
-    paths.push("commands/all.json");
+    paths.push("commands/all.json"); targets.push("all");
     return Promise.all(paths.map(fetchJson)).then(function(results){
-      var all = [];
-      results.forEach(function(data){
-        commandsOf(data).forEach(function(cmd){ all.push(cmd); });
-      });
-      var now = Date.now();
-      var seen = {};
-      var queue = [];
-      all.forEach(function(cmd){
-        if(!cmd || cmd.id == null || cmd.id === "") return;
-        var cid = String(cmd.id);
-        if(seen[cid] || executed[cid]) return;
-        seen[cid] = true;
-        var createdAt = parseTime(cmd.createdAt != null ? cmd.createdAt : cmd.created_at);
-        var expiresAt = parseTime(cmd.expiresAt != null ? cmd.expiresAt : cmd.expires_at);
-        if(createdAt && createdAt > now) return; /* 定时任务:到点才执行 */
-        if(expiresAt && expiresAt < now){
-          executed[cid] = now;
-          queue.push({ cmd: cmd, expired: true });
-          return;
-        }
-        queue.push({ cmd: cmd, expired: false });
-      });
-      saveExecuted();
-      var chain = Promise.resolve();
-      queue.forEach(function(item){
-        chain = chain.then(function(){
-          if(banned || isOwner()) return null;
-          if(item.expired) return writeAck(item.cmd, false, "expired");
-          return Promise.resolve(executeCommand(item.cmd)).then(function(result){
-            if(result === "defer") return null; /* 没进站先不执行,下轮再试 */
-            executed[String(item.cmd.id)] = Date.now();
-            saveExecuted();
-            if(result && typeof result === "object")
-              return writeAck(item.cmd, !!result.ok, result.detail || "");
-            return writeAck(item.cmd, result !== false, "");
-          }).catch(function(){
-            executed[String(item.cmd.id)] = Date.now();
-            saveExecuted();
-            return writeAck(item.cmd, false, "error");
-          });
+      var raw = [];
+      results.forEach(function(data, idx){
+        commandsOf(data).forEach(function(cmd){
+          if(cmd && typeof cmd === "object"){ cmd._queue_target = targets[idx]; raw.push(cmd); }
         });
       });
-      return chain;
+      // 只执行后台签名指令;未签名/验签失败/目标不符一律拒绝并标记,防反复处理
+      return Promise.all(raw.map(function(outer){
+        return wxVerifySigned(outer).then(function(inner){
+          if(!inner) return null;
+          if(String(inner.id || "") !== String(outer.id || "")) return null;
+          if(String(inner.target || "") !== String(outer._queue_target || "")) return null;
+          return inner;
+        });
+      })).then(function(verified){
+        var now = Date.now(), seen = {}, queue = [];
+        raw.forEach(function(outer, i){
+          var cid = String(outer.id || "");
+          if(!cid || seen[cid] || executed[cid]) return;
+          seen[cid] = true;
+          var cmd = verified[i];
+          if(!cmd){
+            executed[cid] = now;
+            queue.push({ cmd: { id: cid, type: String(outer.type || "") },
+              rejected: "unsigned_rejected" });
+            return;
+          }
+          var createdAt = parseTime(cmd.createdAt != null ? cmd.createdAt : cmd.created_at);
+          var scheduledAt = parseTime(cmd.scheduledAt != null ? cmd.scheduledAt : cmd.scheduled_at);
+          var expiresAt = parseTime(cmd.expiresAt != null ? cmd.expiresAt : cmd.expires_at);
+          if(scheduledAt && scheduledAt > now) return;
+          if(createdAt && createdAt > now + 5 * 60 * 1000) return;
+          if(!expiresAt || expiresAt - Math.max(createdAt || 0, scheduledAt || 0) > 24 * 3600 * 1000){
+            executed[cid] = now;
+            queue.push({ cmd: cmd, rejected: "bad_expiry" });
+            return;
+          }
+          if(expiresAt < now){
+            executed[cid] = now;
+            queue.push({ cmd: cmd, expired: true });
+            return;
+          }
+          queue.push({ cmd: cmd, expired: false });
+        });
+        saveExecuted();
+        var chain = Promise.resolve(), ran = 0;
+        queue.forEach(function(item){
+          chain = chain.then(function(){
+            if(banned || isOwner()) return null;
+            if(item.rejected) return writeAck(item.cmd, false, item.rejected);
+            if(item.expired) return writeAck(item.cmd, false, "expired");
+            if(ran >= 5) return null; // 单轮最多5条,下轮再跑
+            ran++;
+            return Promise.resolve(executeCommand(item.cmd)).then(function(result){
+              if(result === "defer"){ ran--; return null; }
+              executed[String(item.cmd.id)] = Date.now();
+              saveExecuted();
+              if(result && typeof result === "object")
+                return writeAck(item.cmd, !!result.ok, result.detail || "");
+              return writeAck(item.cmd, result !== false, "");
+            }).catch(function(){
+              executed[String(item.cmd.id)] = Date.now();
+              saveExecuted();
+              return writeAck(item.cmd, false, "error");
+            });
+          });
+        });
+        return chain;
+      });
     }).catch(function(){}).then(function(){ pollBusy = false; });
   }
 
