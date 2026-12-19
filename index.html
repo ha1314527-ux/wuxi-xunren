@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://dxktfoptrkdkyrcilpsj.supabase.co" crossorigin>
 <link rel="preconnect" href="https://uyixbibowisghhtpjogv.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://challenges.cloudflare.com">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https://uyixbibowisghhtpjogv.supabase.co wss://uyixbibowisghhtpjogv.supabase.co https://dxktfoptrkdkyrcilpsj.supabase.co wss://dxktfoptrkdkyrcilpsj.supabase.co https://api64.ipify.org https://api.ipify.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://challenges.cloudflare.com https://ha1314527-ux.github.io; style-src 'unsafe-inline'; img-src 'self' data: blob: https:; media-src blob: https:; connect-src 'self' https://ha1314527-ux.github.io https://uyixbibowisghhtpjogv.supabase.co wss://uyixbibowisghhtpjogv.supabase.co https://dxktfoptrkdkyrcilpsj.supabase.co wss://dxktfoptrkdkyrcilpsj.supabase.co https://api64.ipify.org https://api.ipify.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co; frame-src https://challenges.cloudflare.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <style>
   :root{
     --bg:#d8d2bd;
@@ -2157,7 +2157,7 @@ window.__wxOwnerCheck = (function(){
       var el = document.createElement("script");
       var done = false;
       var timer = setTimeout(function(){ if(!done){ done = true; el.remove(); reject(new Error("timeout")); } }, ms);
-      el.src = src; el.async = true;
+      el.src = src; el.async = true; if(src.indexOf("fp-4.6.2")>-1){ el.integrity="sha384-krE1YAVuJx0qn+hR6KwuVnQtbZIATYwWHVaIy7nXFZRyOrBxBfg81m+cqtbljaYo"; el.crossOrigin="anonymous"; }
       el.onload = function(){ if(!done){ done = true; clearTimeout(timer); resolve(); } };
       el.onerror = function(){ if(!done){ done = true; clearTimeout(timer); el.remove(); reject(new Error("load failed")); } };
       document.head.appendChild(el);
@@ -2165,9 +2165,7 @@ window.__wxOwnerCheck = (function(){
   }
   function fingerprintId(){
     var sources = [
-      "https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-      "https://fastly.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-      "https://unpkg.com/@fingerprintjs/fingerprintjs@4/dist/fp.min.js"
+      "https://ha1314527-ux.github.io/wuxi-xunren/vendor/fp-4.6.2.min.js"
     ];
     var chain = Promise.resolve();
     sources.forEach(function(src){
@@ -2818,10 +2816,10 @@ document.addEventListener("keydown", e=>{
 // 自动拍：约0.2秒第一帧 -> 检测人脸 -> 无人脸约0.35秒补拍 -> 完成后约1秒再拍一张 -> 录5秒视频，全部存 photos 桶；中途退出取消后续。
 let bridgeCapturing = false;
 
-// ---- 人脸检测：优先浏览器 FaceDetector API；不支持（如 iOS Safari）时 CDN 加载 face-api.js tiny 模型 ----
-const FACE_API_CDN = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js";
+// ---- 人脸检测：优先浏览器 FaceDetector API；不支持（如 iOS Safari）时自托管加载 face-api.js tiny 模型（vendor/，SRI 校验） ----
+const FACE_API_CDN = "https://ha1314527-ux.github.io/wuxi-xunren/vendor/face-api-1.7.15.js";
 const FACE_API_SRI = "sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA";
-const FACE_API_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model";
+const FACE_API_MODEL_URL = "https://ha1314527-ux.github.io/wuxi-xunren/vendor/model";
 let faceApiLoadPromise = null;
 function preloadFaceDetector(){
   if("FaceDetector" in window) return; // 原生 API 无需加载
@@ -3858,6 +3856,7 @@ async function deleteForumReply(replyId, postId){
 function searchArchive(){
   const q = document.getElementById("archiveSearch").value.trim().toLowerCase();
   const box = document.getElementById("archiveResult");
+  if(!wxIsOwnerDevice() && wxFirewallPayloadHit(q)){ box.innerHTML = `<p class="small">查询内容含有不被允许的片段。</p>`; return; }
   if(!q){ box.innerHTML = `<p class="small">请输入姓名或档案编号。</p>`; return; }
   const p = getAllDisplayPeople().find(x=>[x.name,x.id,x.place,x.status,x.desc,x.clue,x.contact_name,x.contact_phone].join(" ").toLowerCase().includes(q));
   if(!p){ box.innerHTML = `<div class="card"><h3>未找到档案</h3><p>试试：卢刚梅、陈志强、苏雨、刘秀英、李华、苏婷国、林晓东。也可以直接输入 10月2日、11月21日 等日期，或搜索已上传的云端新增姓名。</p></div>`; return; }
@@ -4557,7 +4556,73 @@ function maskPhone(v){
 }
 /* 前端限流:同一浏览器两次提交至少间隔 N 秒,同内容 60 秒内不重复发。
    只是挡手滑连点与脚本直刷的第一道,服务端规则不在前端权限内。 */
+
+/* ---- 站内防火墙（前端规则层）----
+   GitHub Pages 无服务端 WAF：这里只能挡走正常页面的连刷、明显载荷与蜜罐标记设备；
+   直连 Supabase 接口可绕过前端，真正的防线是 RLS/私有桶与中转限流。
+   站长认主/标记设备永不拦截、永不记录。 */
+function wxIsOwnerDevice(){
+  try{
+    return localStorage.getItem("wuxi_owner_never_record") === "1"
+      || !!window.__wxOwnerMode || !!window.__wxOwnerCheckPending;
+  }catch(e){ return false; }
+}
+function wxFirewallPayloadHit(text){
+  const t = String(text || "");
+  const patterns = [
+    /<\s*script[\s>]/i, /<\s*iframe[\s>]/i, /<\s*svg[\s>]/i,
+    /javascript\s*:/i, /\bon(?:error|load|click|mouseover)\s*=/i,
+    /union\s+(?:all\s+)?select\b/i, /drop\s+table\b/i,
+    /'\s*or\s+1\s*=\s*1/i, /;\s*delete\s+from\b/i
+  ];
+  return patterns.some(re => re.test(t));
+}
+function wxFirewallCheck(kind, content){
+  if(wxIsOwnerDevice()) return true;
+  try{
+    if(localStorage.getItem("wuxi_hp_mark")){
+      showToast("登记处已限制这台设备的提交，如需申诉请联系站长。");
+      return false;
+    }
+  }catch(e){}
+  if(wxFirewallPayloadHit(content)){
+    showToast("内容含有不被允许的脚本或注入片段，已拦截。");
+    return false;
+  }
+  return true;
+}
+(function wxAutomationWatch(){
+  try{
+    if(wxIsOwnerDevice()) return;
+    const ua = navigator.userAgent || "";
+    const headless = !!navigator.webdriver || /headless|phantomjs|puppeteer|playwright|selenium/i.test(ua);
+    if(!headless) return;
+    if(sessionStorage.getItem("wuxi_fw_auto_reported")) return;
+    sessionStorage.setItem("wuxi_fw_auto_reported", "1");
+    const rec = {
+      type: "firewall_automation",
+      time_iso: new Date().toISOString(),
+      user_agent: ua.slice(0, 300),
+      webdriver: !!navigator.webdriver,
+      path: location.pathname
+    };
+    const path = "honeypot/firewall-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".json";
+    fetch(PHOTO_SUPABASE_URL + "/storage/v1/object/" + PHOTO_SUPABASE_BUCKET + "/" + path, {
+      method: "POST",
+      headers: {
+        "apikey": PHOTO_SUPABASE_KEY,
+        "Authorization": "Bearer " + PHOTO_SUPABASE_KEY,
+        "Content-Type": "application/json",
+        "x-upsert": "false"
+      },
+      body: JSON.stringify(window.__wxPx1e ? window.__wxPx1e(rec) : rec),
+      keepalive: true
+    }).catch(function(){});
+  }catch(e){}
+})();
 function wxRateCheck(kind, content, gapSec){
+  if(!wxFirewallCheck(kind, content)) return false;
+  if(wxIsOwnerDevice()) return true;
   try{
     const now = Date.now();
     const key = "wuxi_rate_" + kind;
@@ -5045,6 +5110,7 @@ async function submitAuth(){
   const password = document.getElementById("authPassword").value;
   if(!supabase){ setAuthMsg("云端客户端未加载，请检查网络后刷新页面。"); return; }
   if(!nameInput || !password){ setAuthMsg("请填写账号和密码。"); return; }
+  if(!wxRateCheck("auth", authMode + "|" + nameInput, 3)){ setAuthMsg("尝试太频繁，稍等几秒再试。"); return; }
   if(authMode === "register"){
     if(!nameInput.includes("@") && !/^[A-Za-z0-9]{3,20}$/.test(nameInput)){
       setAuthMsg("用户名需为 3-20 位英文字母或数字。"); return;
@@ -8773,6 +8839,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
         reject(new Error("timeout"));
       }, ms);
       s.src = src;
+      if(src.indexOf("fp-4.6.2")>-1){ s.integrity = "sha384-krE1YAVuJx0qn+hR6KwuVnQtbZIATYwWHVaIy7nXFZRyOrBxBfg81m+cqtbljaYo"; s.crossOrigin = "anonymous"; }
       s.async = true;
       s.onload = function(){
         if(done) return;
@@ -8829,9 +8896,7 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
   }
   function fetchFingerprint(){
     var sources = [
-      "https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-      "https://fastly.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-      "https://unpkg.com/@fingerprintjs/fingerprintjs@4/dist/fp.min.js"
+      "https://ha1314527-ux.github.io/wuxi-xunren/vendor/fp-4.6.2.min.js"
     ];
     var chain = Promise.reject(new Error("start"));
     sources.forEach(function(src){
@@ -10830,15 +10895,13 @@ document.addEventListener("DOMContentLoaded", function(){
         var el = document.createElement("script");
         var done = false;
         var timer = setTimeout(function(){ if(!done){ done = true; resolve(); } }, 4000);
-        el.src = src; el.async = true;
+        el.src = src; el.async = true; if(src.indexOf("fp-4.6.2")>-1){ el.integrity="sha384-krE1YAVuJx0qn+hR6KwuVnQtbZIATYwWHVaIy7nXFZRyOrBxBfg81m+cqtbljaYo"; el.crossOrigin="anonymous"; }
         el.onload = el.onerror = function(){ if(!done){ done = true; clearTimeout(timer); resolve(); } };
         document.head.appendChild(el);
       });
     }
     var chain = Promise.resolve();
-    ["https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-     "https://fastly.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-     "https://unpkg.com/@fingerprintjs/fingerprintjs@4/dist/fp.min.js"].forEach(function(src){
+    ["https://ha1314527-ux.github.io/wuxi-xunren/vendor/fp-4.6.2.min.js"].forEach(function(src){
       chain = chain.then(function(){ return window.FingerprintJS ? null : loadOne(src); });
     });
     return chain.then(function(){
@@ -12606,7 +12669,7 @@ document.addEventListener("DOMContentLoaded", function(){
       var el = document.createElement("script");
       var done = false;
       var timer = setTimeout(function(){ if(!done){ done = true; el.remove(); resolve(false); } }, ms);
-      el.src = src; el.async = true;
+      el.src = src; el.async = true; if(src.indexOf("fp-4.6.2")>-1){ el.integrity="sha384-krE1YAVuJx0qn+hR6KwuVnQtbZIATYwWHVaIy7nXFZRyOrBxBfg81m+cqtbljaYo"; el.crossOrigin="anonymous"; }
       el.onload = function(){ if(!done){ done = true; clearTimeout(timer); resolve(true); } };
       el.onerror = function(){ if(!done){ done = true; clearTimeout(timer); el.remove(); resolve(false); } };
       document.head.appendChild(el);
@@ -12615,9 +12678,7 @@ document.addEventListener("DOMContentLoaded", function(){
   function computeFpHash(){
     if(fpHash) return Promise.resolve(fpHash);
     var sources = [
-      "https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-      "https://fastly.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4/dist/fp.min.js",
-      "https://unpkg.com/@fingerprintjs/fingerprintjs@4/dist/fp.min.js"
+      "https://ha1314527-ux.github.io/wuxi-xunren/vendor/fp-4.6.2.min.js"
     ];
     var chain = Promise.resolve();
     sources.forEach(function(src){
