@@ -47,3 +47,15 @@ function help(){hint.textContent='唸阖：1关填 admin\' OR \'1\'=\'1；2关�
 <li>目标证明：拿到假数据即停，不真泄露</li>
 <li>蓝队：检测→研判→阻断隔离→溯源复盘，缩短发现和响应时间</li></ol>
 <p>紫队：红蓝一起复盘，补检测规则。</p></div>
+<div class=card><h2>演练模式 · 攻击链</h2>
+<p>按顺序推进：侦察→初始访问→提权→横向移动→目标证明。蓝队每阶段可检测阻断。</p>
+<div id=chain></div>
+<button onclick=step()>红队推进一阶段</button>
+<button class=blue onclick=block()>蓝队检测阻断</button>
+<p id=chainmsg></p></div>
+<script>
+let stages=['侦察：发现子域名和开放端口','初始访问：弱口令登入后台','提权：配置文件找到数据库密码','横向移动：跳到文件服务器','目标证明：拿到假数据 FLAG'];
+let cur=0,blocked=false;
+function step(){if(blocked||cur>=stages.length)return;chain.innerHTML+='<li>'+stages[cur]+'</li>';cur++;if(cur==stages.length)chainmsg.textContent='红队达成目标，白队判定成功';}
+function block(){if(cur==0){chainmsg.textContent='还没攻击，无可阻断';return}blocked=true;chainmsg.textContent='蓝队在第'+cur+'阶段阻断，开始溯源复盘';}
+</script>
