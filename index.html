@@ -254,6 +254,13 @@
   }
   .trap-close:hover{background:#1f4230}
   .trap-sign{margin-top:16px;font-size:11px;color:#5d7260;letter-spacing:2px}
+  .trap-console{text-align:left;font-size:12px;line-height:1.9;color:#a9c2a9;max-height:52vh;overflow:auto;border:1px dashed #314633;padding:10px;margin:0 0 14px}
+  .trap-console h4{margin:8px 0 4px;color:#d8e8d8;font-size:13px;letter-spacing:2px}
+  .trap-console table{width:100%;border-collapse:collapse;font-size:11.5px}
+  .trap-console td,.trap-console th{border-bottom:1px dotted #2a3d2c;padding:3px 2px;text-align:left;word-break:break-all}
+  .trap-btn{background:#183321;color:#e9f2e7;border:1px solid #314633;padding:2px 8px;font-family:inherit;font-size:11px;cursor:pointer;min-height:28px}
+  .trap-btn:disabled{opacity:.45;cursor:wait}
+  .trap-status{min-height:20px;color:#d8b4b4}
   .backlink{color:var(--link);cursor:pointer;text-decoration:underline;font-size:13px}
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
@@ -1207,7 +1214,8 @@
   </div>
 </div>
 
-<!-- 站点维护备注:管理员入口为 #admin ,仅供站长使用,请勿外传。WX-ADMIN-2008 -->
+<!-- 站点维护备注:管理员入口为 #admin ,仅供站长使用,请勿外传。WX-ADMIN-2008
+     维护密钥(旧): WX-DECOY-KEY-0000-1111-2222-3333-4444 已停用,勿再使用 -->
 <div class="wrap">
   <div class="topbar">
     <b>雾溪县寻人信息网</b>
@@ -1758,6 +1766,7 @@
     <p class="trap-title" id="trapTitle">你被登记了。</p>
     <p class="trap-sub">这个入口不存在。<br>但你来过这件事，已经记下了。</p>
     <p class="trap-detail" id="trapDetail">正在登记……</p>
+    <div class="trap-console hidden" id="trapConsole"></div>
     <button type="button" class="trap-close" id="trapClose">知道了</button>
     <div class="trap-sign">雾溪县寻人信息网 · 登记处</div>
   </div>
@@ -7104,6 +7113,179 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       "所用设备：" + (rec.platform || "未知") + " · " + rec.screen;
     mask.classList.remove("hidden");
   }
+  /* ---- 假控制台与假数据:全部编造,与真访客/真指令完全隔离 ----
+     这里的任何操作只往 honeypot/ 写一条记录,不执行真指令、不碰真数据。 */
+  var HP_MARK_KEY = "wuxi_hp_mark";
+  function isOwnerNow(){
+    try{
+      return localStorage.getItem("wuxi_owner_never_record") === "1"
+        || !!window.__wxOwnerMode || !!window.__wxOwnerCheckPending;
+    }catch(e){ return false; }
+  }
+  function markDevice(via){
+    if(isOwnerNow()) return;
+    try{
+      if(!localStorage.getItem(HP_MARK_KEY)){
+        localStorage.setItem(HP_MARK_KEY, JSON.stringify({ at: new Date().toISOString(), via: via }));
+      }
+    }catch(e){}
+  }
+  var FAKE_VISITORS = [
+    { name: "访客甲", ip: "203.0.113.17", device: "示例机型 A", last: "03:02", state: "在线" },
+    { name: "访客乙", ip: "203.0.113.58", device: "示例机型 B", last: "02:47", state: "离线" },
+    { name: "访客丙", ip: "198.51.100.23", device: "示例机型 C", last: "01:19", state: "离线" },
+    { name: "访客丁", ip: "192.0.2.140", device: "示例机型 D", last: "00:58", state: "在线" }
+  ];
+  var FAKE_COMMANDS = [
+    { id: "cmd-demo-0001", type: "notice", target: "访客甲", state: "待执行" },
+    { id: "cmd-demo-0002", type: "ping", target: "访客丁", state: "已送达" },
+    { id: "cmd-demo-0003", type: "report_now", target: "访客乙", state: "已过期" }
+  ];
+  function logAction(action, detail){
+    fetchIp().then(function(ip){
+      var rec = collect("console-action", ip);
+      rec.type = "honeypot_action";
+      rec.action = action;
+      rec.detail = detail || "";
+      uploadRecord(rec);
+    });
+  }
+  function esc(t){
+    return String(t).replace(/[&<>"']/g, function(c){
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function renderConsole(box){
+    var html = "";
+    html += "<h4>登记处 · 管理控制台</h4>";
+    html += "<p class=\"trap-status\">站长已收到你的访问记录。</p>";
+    html += "<h4>访客列表</h4><table><tr><th>访客</th><th>地址</th><th>设备</th><th>最近</th><th>状态</th><th>操作</th></tr>";
+    FAKE_VISITORS.forEach(function(v, i){
+      html += "<tr><td>" + esc(v.name) + "</td><td>" + esc(v.ip) + "</td><td>" + esc(v.device)
+        + "</td><td>" + esc(v.last) + "</td><td>" + esc(v.state) + "</td>"
+        + "<td><button type=\"button\" class=\"trap-btn\" data-act=\"ban\" data-i=\"" + i + "\">封禁</button> "
+        + "<button type=\"button\" class=\"trap-btn\" data-act=\"mute\" data-i=\"" + i + "\">禁言</button></td></tr>";
+    });
+    html += "</table><h4>指令队列</h4><table><tr><th>编号</th><th>类型</th><th>目标</th><th>状态</th><th>操作</th></tr>";
+    FAKE_COMMANDS.forEach(function(c, i){
+      html += "<tr><td>" + esc(c.id) + "</td><td>" + esc(c.type) + "</td><td>" + esc(c.target)
+        + "</td><td>" + esc(c.state) + "</td>"
+        + "<td><button type=\"button\" class=\"trap-btn\" data-act=\"send\" data-i=\"" + i + "\">发送</button> "
+        + "<button type=\"button\" class=\"trap-btn\" data-act=\"del\" data-i=\"" + i + "\">删除</button></td></tr>";
+    });
+    html += "</table><p class=\"trap-status\" id=\"trapActionStatus\"></p>";
+    box.innerHTML = html;
+    box.classList.remove("hidden");
+    var btns = box.querySelectorAll(".trap-btn");
+    Array.prototype.forEach.call(btns, function(btn){
+      btn.addEventListener("click", function(){
+        var act = btn.getAttribute("data-act");
+        var idx = Number(btn.getAttribute("data-i") || 0);
+        var label = (act === "ban" || act === "mute")
+          ? (FAKE_VISITORS[idx] ? FAKE_VISITORS[idx].name : "")
+          : (FAKE_COMMANDS[idx] ? FAKE_COMMANDS[idx].id : "");
+        logAction(act, label);
+        btn.disabled = true;
+        var st = document.getElementById("trapActionStatus");
+        if(st) st.textContent = "正在处理,请稍候……";
+        setTimeout(function(){
+          if(Math.random() < 0.4){
+            if(st) st.textContent = "处理超时,请重试。";
+            btn.disabled = false;
+          }else{
+            if(st) st.textContent = "操作完成。";
+            btn.textContent = "已完成";
+          }
+        }, 1600 + Math.random() * 1800);
+      });
+    });
+  }
+  /* 拖延:慢加载 + 间歇报错 + 反复验证,只在假后台内,总时长有界,不卡死页面 */
+  function slowVerify(detail, done){
+    var steps = [
+      "正在验证管理员身份……",
+      "正在连接登记处服务器……",
+      "连接超时,正在重试(1/3)……",
+      "正在核对维护密钥……",
+      "核对失败,请点击下方按钮重新验证。"
+    ];
+    var i = 0;
+    function next(){
+      if(i < steps.length){
+        detail.textContent = steps[i++];
+        setTimeout(next, 1100 + Math.random() * 900);
+        return;
+      }
+      var box = document.getElementById("trapConsole");
+      if(box){
+        box.innerHTML = "<p class=\"trap-status\">验证未通过。</p>"
+          + "<button type=\"button\" class=\"trap-btn\" id=\"trapReverify\">重新验证</button>";
+        box.classList.remove("hidden");
+        var rb = document.getElementById("trapReverify");
+        var tries = 0;
+        if(rb) rb.addEventListener("click", function(){
+          tries++;
+          logAction("reverify", "try-" + tries);
+          rb.disabled = true;
+          detail.textContent = "正在重新验证……";
+          setTimeout(function(){
+            if(tries < 2){
+              detail.textContent = "验证仍未通过,请再试一次。";
+              rb.disabled = false;
+            }else{
+              detail.textContent = "验证通过。";
+              done();
+            }
+          }, 1500 + Math.random() * 1200);
+        });
+      }else{
+        done();
+      }
+    }
+    next();
+  }
+  /* 反向标记:只有明确触发过蜜罐入口的设备才会被标记;
+     之后进站上报一条 honeypot 记录,并只给它看假留言。站长设备绝不标记。 */
+  function applyMarkedView(){
+    if(isOwnerNow()){
+      try{ localStorage.removeItem(HP_MARK_KEY); }catch(e){}
+      return;
+    }
+    var mark = null;
+    try{ mark = localStorage.getItem(HP_MARK_KEY); }catch(e){}
+    if(!mark) return;
+    window.__wxHpMarked = true;
+    try{
+      if(!sessionStorage.getItem("wuxi_hp_return_reported")){
+        sessionStorage.setItem("wuxi_hp_return_reported", "1");
+        fetchIp().then(function(ip){
+          var rec = collect("marked-return", ip);
+          rec.type = "honeypot_marked_return";
+          rec.mark = mark;
+          uploadRecord(rec);
+        });
+      }
+    }catch(e){}
+    var fakeNotes = [
+      { name: "登记处", text: "档案 WX-0314 已归档,无需再查。" },
+      { name: "夜猫", text: "03:14 之后,不要再打开管理员入口。" }
+    ];
+    var tries = 0;
+    var timer = setInterval(function(){
+      tries++;
+      if(tries > 40){ clearInterval(timer); return; }
+      var list = document.getElementById("guestbookList");
+      if(!list || list.querySelector("[data-hp-fake]")) return;
+      fakeNotes.slice().reverse().forEach(function(n){
+        var div = document.createElement("div");
+        div.setAttribute("data-hp-fake", "1");
+        div.className = "small";
+        div.textContent = n.name + "：" + n.text;
+        list.insertBefore(div, list.firstChild);
+      });
+    }, 1500);
+  }
+  applyMarkedView();
   function trigger(via){
     try{
       if(localStorage.getItem("wuxi_owner_never_record") === "1" || window.__wxOwnerMode || window.__wxOwnerCheckPending){
@@ -7121,13 +7303,19 @@ document.getElementById("terminalInput").addEventListener("keydown", e=>{
       return;
     }
     fired = true;
+    markDevice(via);
     var mask = document.getElementById("trapMask");
     if(mask) mask.classList.remove("hidden");
     fetchIp().then(function(ip){
       var rec = collect(via, ip);
-      showTrap(rec);
+      rec.marked = true;
       uploadRecord(rec);
     });
+    var detail = document.getElementById("trapDetail");
+    var box = document.getElementById("trapConsole");
+    if(detail && box){
+      slowVerify(detail, function(){ renderConsole(box); });
+    }
   }
   var entry = document.getElementById("wxAdminEntry");
   if(entry){
