@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>红蓝对抗</title>
+<style>body{font-family:system-ui;background:#0b1020;color:#eee;margin:0;padding:20px}button,input{padding:10px;border-radius:8px;border:0;margin:4px}button{background:#e33;color:#fff}.blue{background:#36c}.card{background:#161d33;padding:16px;border-radius:12px;margin:12px 0}</style>
+<h1>红蓝对抗平台</h1>
+<p>房间码 <b id=room></b> · 分享链接给朋友 · 私有靶场，仅授权练习</p>
+<div class=card><h2>红队关卡</h2>
+<p>1 登录绕过：试 admin' OR '1'='1</p><input id=u placeholder=用户名><input id=p placeholder=密码><button onclick=login()>登录</button><span id=r1></span>
+<p>2 XSS：搜索框输入 &lt;script&gt;alert(1)&lt;/script&gt;</p><input id=q placeholder=搜索><button onclick=search()>搜索</button><span id=r2></span>
+<p>3 IDOR：改 id 看别人资料</p><input id=i value=1><button onclick=user()>查看</button><span id=r3></span></div>
+<div class=card><h2>蓝队</h2><button class=blue onclick=alert('已封禁攻击IP，日志已保存')">封禁</button><button class=blue onclick=alert('已修复：参数化查询+输出转义+权限校验')">修复漏洞</button></div>
+<div class=card><button onclick=help()>切换唸阖上场</button><p id=hint></p></div>
+<script>
+room.textContent=new URLSearchParams(location.search).get('room')||Math.random().toString(36).slice(2,6).toUpperCase();
+function login(){r1.textContent=(u.value.includes("'")?'绕过成功！':'登录失败')}
+function search(){r2.innerHTML=q.value.includes('<script>')?'XSS 触发！':'无结果'}
+function user(){r3.textContent=i.value=='2'?'看到他人资料，IDOR 成功！':'自己的资料'}
+function help(){hint.textContent='唸阖：先试注入，再试 XSS，最后改 id。蓝队记得修复。'}
+</script>
