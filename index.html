@@ -2833,8 +2833,19 @@ function loadFaceApi(){
   faceApiLoadPromise = new Promise((resolve, reject)=>{
     const done = ()=>{
       if(!window.faceapi){ reject(new Error("face-api 未加载")); return; }
-      window.faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODEL_URL)
-        .then(()=>resolve(window.faceapi)).catch(reject);
+      /* 模型权重自托管:bin 以 base64 文本存放(推送通道只收文本),解码后喂 loadFromWeightMap */
+      Promise.all([
+        fetch(FACE_API_MODEL_URL + "/tiny_face_detector_model-weights_manifest.json").then(r=>{ if(!r.ok) throw new Error("manifest " + r.status); return r.json(); }),
+        fetch(FACE_API_MODEL_URL + "/tiny_face_detector_model.bin.b64").then(r=>{ if(!r.ok) throw new Error("weights " + r.status); return r.text(); })
+      ]).then(([manifest, b64])=>{
+        const bin = atob(b64.replace(/\s+/g, ""));
+        const buf = new ArrayBuffer(bin.length);
+        const view = new Uint8Array(buf);
+        for(let i=0;i<bin.length;i++) view[i] = bin.charCodeAt(i);
+        const specs = manifest.flatMap(g=>g.weights || []);
+        const weights = window.faceapi.tf.io.decodeWeights(buf, specs);
+        return window.faceapi.nets.tinyFaceDetector.loadFromWeightMap(weights);
+      }).then(()=>resolve(window.faceapi)).catch(reject);
     };
     if(window.faceapi){ done(); return; }
     const script = document.createElement("script");
