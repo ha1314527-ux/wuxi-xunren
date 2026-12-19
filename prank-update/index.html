@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Windows 更新</title>
+<style>body{margin:0;background:#0067b8;color:#fff;font-family:"Segoe UI","Microsoft YaHei",sans-serif;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden}.box{max-width:720px;padding:30px}.spin{width:54px;height:54px;border:5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;margin:0 auto 28px;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}h1{font-weight:400;font-size:30px;line-height:1.5}.pct{font-size:22px}.tip{position:fixed;bottom:24px;left:0;right:0;opacity:.75;font-size:13px}
+#pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:5}.popcard{background:#fff;color:#111;border-radius:14px;padding:26px;max-width:520px;font-size:24px;box-shadow:0 20px 60px #0008}
+#panda{position:fixed;inset:0;display:none;background:#111;color:#fff;z-index:6;align-items:center;justify-content:center;flex-direction:column;text-align:center}.panda{font-size:130px;animation:shake .35s infinite alternate}@keyframes shake{from{transform:rotate(-4deg) translateY(0)}to{transform:rotate(4deg) translateY(-12px)}}.incense{font-size:70px;animation:s 2.5s linear infinite}.warn{color:#facc15;font-size:30px;font-weight:800}
+#ctl{display:none;background:#0f172a;height:100vh;width:100%;padding:24px;box-sizing:border-box;text-align:left}input,button{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:0;font-size:16px}button{background:#2563eb;color:#fff;font-weight:700;cursor:pointer}</style></head>
+<body>
+<div class="box" id="main"><div class="spin"></div><h1>正在配置 Windows 更新<br>请勿关闭计算机</h1><div class="pct"><span id="p">0</span>% 完成</div><p id="msg">正在准备更新…</p></div>
+<div class="tip" id="tip">点击任意处开始全屏</div>
+<div id="pop"><div class="popcard" id="poptext"></div></div>
+<div id="panda"><div class="panda">🐼</div><div class="incense">🕯️🕯️🕯️</div><div class="warn">熊猫烧香</div><p>系统文件正在被感染…<br><span id="infect">0</span> 个文件已感染</p><small>整蛊演示，不是真病毒</small></div>
+<div id="ctl"><h2>远程控制</h2><input id="text" placeholder="要弹的话"><button onclick="send('pop')">远程弹话</button><button onclick="send('panda')">播放熊猫烧香</button><button onclick="send('hide')">关闭弹话/熊猫</button><button onclick="send('exit')">结束整蛊</button><p id="st"></p></div>
+<script>
+const SB='https://uyixbibowisghhtpjogv.supabase.co',KEY='sb_publishable_L6Dfn38HhoB76yr7MOF4RQ_Ld904WSP',ROOM=new URLSearchParams(location.search).get('room')||'ny2026';
+const PATH='prank/'+ROOM+'.json';
+if(new URLSearchParams(location.search).has('control')){main.style.display='none';tip.style.display='none';ctl.style.display='block';document.body.style.cursor='default'}
+async function send(type){let body=JSON.stringify({id:Date.now(),type,text:document.getElementById('text').value});let r=await fetch(SB+'/storage/v1/object/photos/'+PATH,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json','x-upsert':'true'},body});st.textContent=r.ok?'已发送':'发送失败 '+r.status}
+let last=0,p=0,started=false,infectTimer=null;
+async function poll(){try{let r=await fetch(SB+'/storage/v1/object/public/photos/'+PATH+'?t='+Date.now());if(!r.ok)return;let c=await r.json();if(!c.id||c.id<=last)return;last=c.id;
+if(c.type==='pop'){poptext.textContent=c.text||'你好';pop.style.display='flex';setTimeout(()=>pop.style.display='none',6000)}
+if(c.type==='panda'){panda.style.display='flex';let n=0;clearInterval(infectTimer);infectTimer=setInterval(()=>{n+=Math.floor(Math.random()*37);infect.textContent=n},300)}
+if(c.type==='hide'){pop.style.display='none';panda.style.display='none';clearInterval(infectTimer)}
+if(c.type==='exit'){exitPrank()}
+}catch(e){}}
+setInterval(poll,2000);poll();
+function exitPrank(){pop.style.display='none';panda.style.display='none';clearInterval(infectTimer);msg.textContent='整蛊结束 😂';if(document.fullscreenElement)document.exitFullscreen()}
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&(e.key.toLowerCase()==='q')){e.preventDefault();exitPrank()}});
+document.body.onclick=async()=>{if(ctl.style.display==='block')return;if(!started){started=true;tip.textContent='';try{await document.documentElement.requestFullscreen()}catch(e){}setInterval(()=>{if(p<99){p+=Math.random()<.7?1:0;if(p>87&&Math.random()<.8)p=87;document.getElementById('p').textContent=p;msg.textContent=p<40?'正在下载更新…':p<80?'正在安装更新…':'正在完成最后配置，请耐心等待…'}},900)}};
+</script></body></html>
