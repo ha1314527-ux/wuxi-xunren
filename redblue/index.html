@@ -1,61 +1,28 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>红蓝对抗 · 正规版</title>
-<style>body{font-family:system-ui;background:#0b1020;color:#eee;margin:0;padding:18px;max-width:860px;margin:auto}h1{margin:6px 0}.card{background:#161d33;padding:16px;border-radius:14px;margin:14px 0}button,input,select{padding:11px;border-radius:9px;border:0;margin:5px}button{background:#e33;color:#fff;cursor:pointer}.blue{background:#36c}.gray{background:#445}.score{display:flex;gap:12px}.score div{flex:1;background:#1d2745;padding:12px;border-radius:12px;text-align:center;font-size:22px}small{color:#aab}li{margin:6px 0}.ok{color:#5f5}.bad{color:#f88}</style>
-<h1>红蓝对抗</h1>
-<p>两人玩法：一人红队进攻，一人蓝队防守。轮流操作，攻破得分，防住得分。房间码 <b id=room></b>，把链接发给朋友。</p>
-<div class=score><div>🔴 红队<br><b id=rs>0</b></div><div>🔵 蓝队<br><b id=bs>0</b></div><div>回合<br><b id=round>1/3</b></div></div>
-
-<div class=card><h2>第1关 · 登录绕过（SQL注入）</h2>
-<p>任务：你是红队。目标网站登录没过滤引号。试着不用密码登进 admin。</p>
-<small>提示：用户名填 admin' OR '1'='1 ，密码随便。原理：把查询条件改成永远为真。</small><br>
-<input id=u placeholder=用户名><input id=p placeholder=密码><button onclick=login()>红队进攻</button>
-<button class=blue onclick=defend(1)>蓝队修复：参数化查询</button><p id=r1></p></div>
-
-<div class=card><h2>第2关 · XSS 跨站脚本</h2>
-<p>任务：搜索框没转义。输入脚本，让页面执行。</p>
-<small>提示：输入 &lt;script&gt;alert(1)&lt;/script&gt; 。原理：用户输入被当代码执行。</small><br>
-<input id=q placeholder=搜索内容 style="width:60%"><button onclick=search()>红队进攻</button>
-<button class=blue onclick=defend(2)>蓝队修复：输出转义</button><p id=r2></p></div>
-
-<div class=card><h2>第3关 · IDOR 越权查看</h2>
-<p>任务：你 id=1，改成别人的 id 看资料。</p>
-<small>提示：输入 2 。原理：服务器没校验资料是不是你的。</small><br>
-<input id=i value=1><button onclick=user()>红队进攻</button>
-<button class=blue onclick=defend(3)>蓝队修复：权限校验</button><p id=r3></p></div>
-
-<div class=card><h2>蓝队日志</h2><ul id=log><li>系统启动，等待进攻…</li></ul>
-<button class=gray onclick=help()>切换唸阖上场帮我</button><p id=hint></p>
-<button class=gray onclick=location.reload()>重新开始</button></div>
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>红蓝对抗</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:linear-gradient(135deg,#0a0f1e,#131b36);color:#eef2ff;min-height:100vh}header{padding:28px 20px;text-align:center}h1{font-size:42px;margin:0;background:linear-gradient(90deg,#ff4d4d,#4da3ff);-webkit-background-clip:text;color:transparent}.sub{color:#9fb0d8}.wrap{max-width:980px;margin:auto;padding:0 16px 40px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:20px;backdrop-filter:blur(10px)}.score{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:16px 0}.score div{background:rgba(255,255,255,.07);border-radius:16px;padding:16px;text-align:center;font-size:28px}button,input{padding:12px 14px;border-radius:12px;border:0;margin:5px 4px;font-size:15px}input{background:#fff;color:#111;width:100%}button{background:#e63946;color:#fff;cursor:pointer;font-weight:600}.blue{background:#2563eb}.gray{background:#475569}small{color:#a8b6d8;line-height:1.6}.ok{color:#4ade80}.bad{color:#fca5a5}ol{line-height:1.9}</style>
+<header><h1>红蓝对抗</h1><p class=sub>正规演练 · 攻击链 · 攻防计分 · 房间 <b id=room></b></p></header>
+<div class=wrap>
+<div class=score><div>🔴 红队<br><b id=rs>0</b></div><div>🔵 蓝队<br><b id=bs>0</b></div><div>阶段<br><b id=round>1/3</b></div></div>
+<div class=grid>
+<div class=card><h2>① 登录绕过</h2><p>SQL 注入：不用密码登入 admin</p><small>提示 admin' OR '1'='1</small><input id=u placeholder=用户名><input id=p placeholder=密码><button onclick=login()>红队进攻</button><button class=blue onclick=defend(1)>蓝队修复</button><p id=r1></p></div>
+<div class=card><h2>② XSS</h2><p>跨站脚本：让页面执行你的代码</p><small>提示 &lt;script&gt;alert(1)&lt;/script&gt;</small><input id=q placeholder=搜索><button onclick=search()>红队进攻</button><button class=blue onclick=defend(2)>蓝队修复</button><p id=r2></p></div>
+<div class=card><h2>③ IDOR 越权</h2><p>改 id 看别人资料</p><small>提示 输入 2</small><input id=i value=1><button onclick=user()>红队进攻</button><button class=blue onclick=defend(3)>蓝队修复</button><p id=r3></p></div>
+</div>
+<div class=card style="margin-top:16px"><h2>演练攻击链</h2><ol><li>筹备授权</li><li>侦察</li><li>初始访问</li><li>提权持久化</li><li>横向移动</li><li>目标证明</li><li>蓝队检测→阻断→复盘</li></ol>
+<div id=chain></div><button onclick=step()>红队推进</button><button class=blue onclick=block()>蓝队阻断</button><p id=chainmsg></p></div>
+<div class=card style="margin-top:16px"><h2>日志</h2><ul id=log><li>演练开始</li></ul><button class=gray onclick=help()>切换唸阖上场</button><button class=gray onclick=location.reload()>重开</button><p id=hint></p></div>
+</div>
 <script>
 room.textContent=new URLSearchParams(location.search).get('room')||Math.random().toString(36).slice(2,6).toUpperCase();
 let rs=0,bs=0,done={};
-function addLog(t){log.innerHTML+='<li>'+t+'</li>'}
-function upd(){document.getElementById('rs').textContent=rs;document.getElementById('bs').textContent=bs;round.textContent=Math.min(3,Object.keys(done).length+1)+'/3';if(Object.keys(done).length==3)addLog(rs>bs?'🏆 红队胜':'🏆 蓝队胜')}
-function win(n,el,msg){if(done[n])return;done[n]=1;rs+=10;el.innerHTML='<span class=ok>'+msg+' 红队+10</span>';addLog('第'+n+'关被攻破');upd()}
-function login(){u.value.includes("'")?win(1,r1,'绕过成功，登入 admin！'):r1.innerHTML='<span class=bad>登录失败，再看提示</span>'}
-function search(){q.value.includes('<script>')?win(2,r2,'XSS 触发！'):r2.innerHTML='<span class=bad>没触发，再看提示</span>'}
-function user(){i.value=='2'?win(3,r3,'看到他人资料，越权成功！'):r3.innerHTML='<span class=bad>这是你自己的资料</span>'}
-function defend(n){if(done[n])return;done[n]=1;bs+=10;addLog('第'+n+'关蓝队修复成功');upd()}
-function help(){hint.textContent='唸阖：1关填 admin\' OR \'1\'=\'1；2关填 <script>alert(1)<\/script>；3关改 id=2。蓝队在红队攻破前点修复得分。'}
-</script>
-<div class=card><h2>正规演练流程</h2><ol>
-<li>筹备：定范围、授权、红线，白队裁判</li>
-<li>侦察：资产发现、端口扫描、指纹识别</li>
-<li>初始访问：漏洞/弱口令/钓鱼进第一个入口</li>
-<li>提权与持久化：拿更高权限、留后路</li>
-<li>横向移动：内网找核心资产</li>
-<li>目标证明：拿到假数据即停，不真泄露</li>
-<li>蓝队：检测→研判→阻断隔离→溯源复盘，缩短发现和响应时间</li></ol>
-<p>紫队：红蓝一起复盘，补检测规则。</p></div>
-<div class=card><h2>演练模式 · 攻击链</h2>
-<p>按顺序推进：侦察→初始访问→提权→横向移动→目标证明。蓝队每阶段可检测阻断。</p>
-<div id=chain></div>
-<button onclick=step()>红队推进一阶段</button>
-<button class=blue onclick=block()>蓝队检测阻断</button>
-<p id=chainmsg></p></div>
-<script>
-let stages=['侦察：发现子域名和开放端口','初始访问：弱口令登入后台','提权：配置文件找到数据库密码','横向移动：跳到文件服务器','目标证明：拿到假数据 FLAG'];
-let cur=0,blocked=false;
-function step(){if(blocked||cur>=stages.length)return;chain.innerHTML+='<li>'+stages[cur]+'</li>';cur++;if(cur==stages.length)chainmsg.textContent='红队达成目标，白队判定成功';}
-function block(){if(cur==0){chainmsg.textContent='还没攻击，无可阻断';return}blocked=true;chainmsg.textContent='蓝队在第'+cur+'阶段阻断，开始溯源复盘';}
-</script>
+function upd(){document.getElementById('rs').textContent=rs;document.getElementById('bs').textContent=bs;round.textContent=Math.min(3,Object.keys(done).length+1)+'/3'}
+function win(n,el,m){if(done[n])return;done[n]=1;rs+=10;el.innerHTML='<span class=ok>'+m+' +10</span>';log.innerHTML+='<li>第'+n+'关攻破</li>';upd()}
+function login(){u.value.includes("'")?win(1,r1,'绕过成功'):r1.innerHTML='<span class=bad>失败看提示</span>'}
+function search(){q.value.includes('<script>')?win(2,r2,'XSS触发'):r2.innerHTML='<span class=bad>失败看提示</span>'}
+function user(){i.value=='2'?win(3,r3,'越权成功'):r3.innerHTML='<span class=bad>自己的资料</span>'}
+function defend(n){if(done[n])return;done[n]=1;bs+=10;log.innerHTML+='<li>第'+n+'关蓝队修复</li>';upd()}
+let stages=['侦察完成','初始访问成功','提权成功','横向移动成功','拿到FLAG'],cur=0,blocked=false;
+function step(){if(blocked||cur>=5)return;chain.innerHTML+='<li>'+stages[cur]+'</li>';cur++;if(cur==5)chainmsg.textContent='红队达成目标'}
+function block(){blocked=true;chainmsg.textContent='蓝队阻断，开始复盘'}
+function help(){hint.textContent='唸阖：注入、XSS、改id，蓝队抢先修复得分。'}
+</script></html>
